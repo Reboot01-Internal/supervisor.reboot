@@ -67,20 +67,21 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type Participant struct {
-		MeetingID  int64  `json:"meeting_id"`
-		UserID     int64  `json:"user_id"`
-		Name       string `json:"name"`
-		Attendance string `json:"attendance"`
+		supervisorID int64
+		MeetingID    int64  `json:"meeting_id"`
+		UserID       int64  `json:"user_id"`
+		Name         string `json:"name"`
+		Attendance   string `json:"attendance"`
 	}
 	participants := []Participant{}
-	rows, err = a.conn.Query(`SELECT mp.meeting_id,mp.user_id,u.full_name,mp.attendance_status FROM meeting_participants mp JOIN users u ON u.id=mp.user_id JOIN meetings m ON m.id=mp.meeting_id JOIN boards b ON b.id=m.board_id JOIN supervisor_files sf ON sf.id=b.supervisor_file_id WHERE (?=0 OR sf.supervisor_user_id=?) AND datetime(m.starts_at)>=datetime(?) AND datetime(m.starts_at)<datetime(?) ORDER BY u.full_name`, scope, scope, from, to)
+	rows, err = a.conn.Query(`SELECT sf.supervisor_user_id,mp.meeting_id,mp.user_id,u.full_name,mp.attendance_status FROM meeting_participants mp JOIN users u ON u.id=mp.user_id JOIN meetings m ON m.id=mp.meeting_id JOIN boards b ON b.id=m.board_id JOIN supervisor_files sf ON sf.id=b.supervisor_file_id WHERE (?=0 OR sf.supervisor_user_id=?) AND datetime(m.starts_at)>=datetime(?) AND datetime(m.starts_at)<datetime(?) ORDER BY u.full_name`, scope, scope, from, to)
 	if err != nil {
 		writeErr(w, 500, "could not load participants")
 		return
 	}
 	for rows.Next() {
 		var p Participant
-		if err = rows.Scan(&p.MeetingID, &p.UserID, &p.Name, &p.Attendance); err != nil {
+		if err = rows.Scan(&p.supervisorID, &p.MeetingID, &p.UserID, &p.Name, &p.Attendance); err != nil {
 			break
 		}
 		participants = append(participants, p)
@@ -108,6 +109,8 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
 		MarkedAt         string `json:"marked_at"`
 	}
 	journeys := []Journey{}
+	type assignment struct{ supervisorID, studentID int64 }
+	deferredAssignments := make(map[assignment]bool)
 	rows, err = a.conn.Query(`SELECT ss.supervisor_user_id,u.id,u.full_name,
  COALESCE((SELECT b.name FROM board_members bm JOIN boards b ON b.id=bm.board_id WHERE bm.user_id=u.id AND datetime(bm.added_at)<datetime(?) ORDER BY datetime(bm.added_at) DESC,b.id DESC LIMIT 1),''),
  COALESCE((SELECT b.name FROM board_members bm JOIN boards b ON b.id=bm.board_id WHERE bm.user_id=u.id AND datetime(bm.added_at)<datetime(?) ORDER BY datetime(bm.added_at) DESC,b.id DESC LIMIT 1),'')
@@ -122,7 +125,12 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
 		if err = rows.Scan(&j.SupervisorID, &j.ID, &j.Name, &j.Start, &j.End, &j.InPiscine, &j.MarkedBy, &j.MarkedAt, &j.AssignedAt, &j.PiscineResumedAt); err != nil {
 			break
 		}
-		j.EligibleFrom, j.MeetingTarget = meetingEligibility(start, end, j.AssignedAt, j.PiscineResumedAt, j.InPiscine)
+		var deferred bool
+		j.EligibleFrom, j.MeetingTarget, deferred = meetingEligibility(start, end, j.AssignedAt, j.PiscineResumedAt, j.InPiscine)
+		if deferred {
+			deferredAssignments[assignment{j.SupervisorID, j.ID}] = true
+			continue
+		}
 		journeys = append(journeys, j)
 	}
 	if err == nil {
@@ -133,5 +141,11 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, "could not read talent journey")
 		return
 	}
-	writeJSON(w, 200, map[string]any{"tasks": evidence, "participants": participants, "journeys": journeys, "eligibility_warning": piscineWarning})
+	reportParticipants := participants[:0]
+	for _, p := range participants {
+		if !deferredAssignments[assignment{p.supervisorID, p.UserID}] {
+			reportParticipants = append(reportParticipants, p)
+		}
+	}
+	writeJSON(w, 200, map[string]any{"tasks": evidence, "participants": reportParticipants, "journeys": journeys, "eligibility_warning": piscineWarning})
 }

@@ -11,27 +11,30 @@ func TestMeetingTargetsUseLaterAssignmentAndPiscineDates(t *testing.T) {
 	end := start.AddDate(0, 1, 0)
 	for _, tc := range []struct {
 		name, assigned, resumed string
-		excluded                bool
+		excluded, deferred      bool
 		want                    int
 		day                     int
 	}{
-		{"full month", "2026-09-01T00:00:00Z", "", false, 4, 1},
-		{"week one", "2026-10-06T00:00:00+03:00", "", false, 4, 6},
-		{"week two", "2026-10-08T00:00:00+03:00", "", false, 3, 8},
-		{"week three", "2026-10-15T00:00:00+03:00", "", false, 2, 15},
-		{"week four", "2026-10-22T00:00:00+03:00", "", false, 1, 22},
-		{"month tail", "2026-10-31T23:00:00+03:00", "", false, 1, 31},
-		{"Bahrain boundary", "2026-10-07T21:00:00Z", "", false, 3, 8},
-		{"pass later", "2026-10-01 00:00:00", "2026-10-15T10:00:00Z", false, 2, 15},
-		{"assignment later", "2026-10-24T10:00:00Z", "2026-10-08T10:00:00Z", false, 1, 24},
-		{"still excluded", "2026-09-01T00:00:00Z", "", true, 0, 1},
-		{"future assignment", "2026-11-01T00:00:00+03:00", "", false, 0, 1},
+		{"full month", "2026-09-01T00:00:00Z", "", false, false, 4, 1},
+		{"week one", "2026-10-06T00:00:00+03:00", "", false, false, 4, 6},
+		{"week two", "2026-10-08T00:00:00+03:00", "", false, false, 3, 8},
+		{"week three", "2026-10-15T00:00:00+03:00", "", false, false, 2, 15},
+		{"week four", "2026-10-22T00:00:00+03:00", "", false, false, 1, 22},
+		{"exactly seven days", "2026-10-24T21:00:00Z", "", false, false, 1, 25},
+		{"late assignment", "2026-10-24T21:00:01Z", "", false, true, 0, 25},
+		{"late piscine completion", "2026-10-03T00:00:00Z", "2026-10-27T10:00:00Z", false, true, 0, 27},
+		{"month tail", "2026-10-31T23:00:00+03:00", "", false, true, 0, 31},
+		{"Bahrain boundary", "2026-10-07T21:00:00Z", "", false, false, 3, 8},
+		{"pass later", "2026-10-01 00:00:00", "2026-10-15T10:00:00Z", false, false, 2, 15},
+		{"assignment later", "2026-10-24T10:00:00Z", "2026-10-08T10:00:00Z", false, false, 1, 24},
+		{"still excluded", "2026-09-01T00:00:00Z", "", true, false, 0, 1},
+		{"future assignment", "2026-11-01T00:00:00+03:00", "", false, true, 0, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			eligible, target := meetingEligibility(start, end, tc.assigned, tc.resumed, tc.excluded)
+			eligible, target, deferred := meetingEligibility(start, end, tc.assigned, tc.resumed, tc.excluded)
 			parsed, err := time.Parse(time.RFC3339, eligible)
-			if target != tc.want || err != nil || parsed.In(zone).Day() != tc.day {
-				t.Fatalf("got %s / %d want day %d / %d", eligible, target, tc.day, tc.want)
+			if deferred != tc.deferred || target != tc.want || err != nil || parsed.In(zone).Day() != tc.day {
+				t.Fatalf("got %s / %d (deferred %t), want day %d / %d (deferred %t)", eligible, target, deferred, tc.day, tc.want, tc.deferred)
 			}
 		})
 	}

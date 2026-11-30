@@ -98,11 +98,13 @@ func TestPiscineSyncPreservesHistoryAndProratesReport(t *testing.T) {
 	if count != 2 {
 		t.Fatal("deleted historical marks")
 	}
-	// A later assignment further reduces the target and attendance start.
-	conn.Exec("UPDATE supervisor_students SET assigned_at='2025-02-24 12:00:00'")
+	// A later assignment with fewer than seven days left defers the talent to March.
+	if _, err := conn.Exec("UPDATE supervisor_students SET assigned_at='2025-02-24 12:00:00'"); err != nil {
+		t.Fatal(err)
+	}
 	feb = read("2025-02")
-	if len(feb) != 1 || feb[0].Target != 1 || feb[0].EligibleFrom != "2025-02-24T12:00:00Z" {
-		t.Fatalf("ignored later assignment: %+v", feb)
+	if len(feb) != 0 {
+		t.Fatalf("included a deferred assignment: %+v", feb)
 	}
 	if jan = read("2025-01"); len(jan) != 0 {
 		t.Fatal("assignment leaked into earlier report")
