@@ -14,10 +14,10 @@
 .support-export-dialog p { margin: .5rem 0; }
 .support-export-dialog .support-export-import { display: grid; gap: .3rem; margin: 1rem 0; }
 .support-export-list { max-height: 42dvh; overflow: auto; border-block: 1px solid #ded4e9; }
-.support-export-list section { padding: .65rem .2rem; }
+.support-export-list section { padding: .25rem 0; }
 .support-export-list section + section { border-top: 1px solid #eee8f2; }
-.support-export-list section > label { display: flex; align-items: center; gap: .6rem; }
-.support-export-fields { display: grid; grid-template-columns: 1fr 2fr; gap: .6rem; margin: .65rem 0 0 1.4rem; }
+.support-export-list section > label { display: flex; align-items: center; gap: .6rem; min-height: 3rem; padding: .35rem .55rem; border-radius: 8px; cursor: pointer; font-weight: 600; }
+.support-export-fields { display: grid; grid-template-columns: 1fr 2fr; gap: .6rem; margin: .45rem .55rem .55rem 2.15rem; }
 .support-export-fields label { display: grid; gap: .2rem; min-width: 0; }
 .support-export-fields input { width: 100%; padding: .4rem; border: 1px solid #cbbbd9; border-radius: 6px; }
 .support-export-dialog footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; padding: 0; }
@@ -28,3 +28,6 @@
 }
 .mm-export-toolbar > div { flex-wrap: wrap; }
 .mm-export-toolbar .support-export-dialog button[type="submit"] { background: #7954a2; color: #fff; border-color: #7954a2; }
+.support-export-list section > label:hover,
+.support-export-list section > label:has(input:checked) { background: #f3eef8; }
+.support-export-list input[type="checkbox"] { width: 1rem; height: 1rem; flex: none; accent-color: #7954a2; }

@@ -6,13 +6,14 @@ import {
   monthlyStipend, normalizePaymentDetails, normalizeSupervisorName, prepareSupportDownload,
   readSupportDocument, validPaymentDetails, type PaymentDetails,
 } from '../lib/supervisorSupportDocument';
+import UserAvatar from './UserAvatar';
 import './SupervisorSupportExport.css';
 
-type Supervisor = { supervisor_user_id: number; full_name: string };
+type Supervisor = { supervisor_user_id: number; full_name: string; nickname: string };
 type SavedDetails = Record<number, PaymentDetails>;
 const blankDetails = { cpr: '', iban: '' };
 
-export default function SupervisorSupportExport({ month, people, disabled }: { month: string; people: Supervisor[]; disabled: boolean }) {
+export default function SupervisorSupportExport({ month, people, avatars, disabled }: { month: string; people: Supervisor[]; avatars: Record<string, string>; disabled: boolean }) {
   const { email, login, jwt } = useAuth();
   const storageKey = `taskflow:supervisor-support:${(email || login).trim().toLowerCase()}`;
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -24,6 +25,7 @@ export default function SupervisorSupportExport({ month, people, disabled }: { m
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const selectedPeople = people.filter(person => selected.includes(person.supervisor_user_id));
   const monthLabel = new Date(`${month}-01T12:00:00Z`).toLocaleDateString('en-GB', {
     month: 'long', year: 'numeric', timeZone: 'Asia/Bahrain',
   });
@@ -109,7 +111,7 @@ export default function SupervisorSupportExport({ month, people, disabled }: { m
 
   async function download(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const recipients = people.filter(person => selected.includes(person.supervisor_user_id)).map(person => ({
+    const recipients = selectedPeople.map(person => ({
       id: person.supervisor_user_id, name: person.full_name,
       ...normalizePaymentDetails(details[person.supervisor_user_id] ?? blankDetails),
     }));
@@ -156,7 +158,7 @@ export default function SupervisorSupportExport({ month, people, disabled }: { m
         </label>
         {notice && <p role="status">{notice}</p>}
         <div className="support-export-list">
-          {people.map(({ supervisor_user_id: id, full_name: name }) => {
+          {people.map(({ supervisor_user_id: id, full_name: name, nickname }) => {
             const checked = selected.includes(id);
             const payment = details[id] ?? blankDetails;
             return <section key={id}>
@@ -164,7 +166,10 @@ export default function SupervisorSupportExport({ month, people, disabled }: { m
                 const include = event.currentTarget.checked;
                 setSelected(current => include ? [...current, id] : current.filter(value => value !== id));
                 if (include) void fillCPR(id);
-              }}/>{name}</label>
+              }}/>
+                <span aria-hidden="true"><UserAvatar src={avatars[nickname?.toLowerCase()]} alt="" fallback={name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()} sizeClass="h-9 w-9"/></span>
+                <span>{name}</span>
+              </label>
               {checked && <div className="support-export-fields">
                 <label>CPR number<input aria-label={`CPR number for ${name}`} inputMode="numeric" autoComplete="off" disabled={busy} value={payment.cpr}
                   onChange={event => {
@@ -182,9 +187,9 @@ export default function SupervisorSupportExport({ month, people, disabled }: { m
         </div>
         {error && <p role="alert">{error}</p>}
         <footer>
-          <span>{selected.length} selected · BHD {(selected.length * monthlyStipend).toFixed(3)}</span>
+          <span>{selectedPeople.length} selected · BHD {(selectedPeople.length * monthlyStipend).toFixed(3)}</span>
           <button type="button" disabled={busy} onClick={() => dialogRef.current?.close()}>Cancel</button>
-          <button type="submit" disabled={busy || !selected.length}>{busy ? 'Working…' : 'Done and download'}</button>
+          <button type="submit" disabled={busy || !selectedPeople.length}>{busy ? 'Working…' : 'Done and download'}</button>
         </footer>
       </form>
     </dialog>
