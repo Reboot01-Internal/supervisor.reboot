@@ -65,3 +65,11 @@
 .mm-payment-filter select { color: var(--rp-ink); font-size: 12px; background: var(--rp-paper); }
 .mm-payment-status { margin: 0 28px 12px; color: var(--rp-muted); font-size: 12px; }
 .mm-person .mm-row-payment { margin: 5px 0 0; }
+.mm-checks { display: grid; justify-items: start; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mm-check-badge { display: inline-block; padding: 4px 8px; border-radius: 6px; background: #edeaf0; color: #544a60; font-size: 11px; font-weight: 650; line-height: 1.45; }
+.mm-check-badge[data-tone="met"] { background: #e5f6ea; color: #19633a; }
+.mm-check-badge[data-tone="pending"] { background: #fff1d5; color: #795006; }
+.mm-check-badge[data-tone="missed"] { background: #fce7eb; color: #952b42; }
+.mm-checks .mm-status-reasons { margin: 4px 0 0; }
+.mm-requirement-details { margin-bottom: 16px; }
+.mm-requirement-details .mm-checks { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
