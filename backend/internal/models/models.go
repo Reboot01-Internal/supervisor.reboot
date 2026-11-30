@@ -124,6 +124,9 @@ type CardComment struct {
 }
 
 type StudentPrivateNote struct {
+	Category       string `json:"category"`
+	ResolvedAt     string `json:"resolved_at"`
+	StudentName    string `json:"student_name"`
 	ID             int64  `json:"id"`
 	StudentID      int64  `json:"student_id"`
 	AuthorUserID   int64  `json:"author_user_id"`

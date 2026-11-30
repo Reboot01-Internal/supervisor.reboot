@@ -48,6 +48,10 @@ func main() {
 		log.Fatal(err)
 	}
 
+	if err := db.EnsurePrivateNoteCategories(conn); err != nil {
+		log.Fatal(err)
+	}
+
 	if err := db.SeedAdmin(conn); err != nil {
 		log.Fatal(err)
 	}
@@ -218,6 +222,8 @@ func main() {
 		ar.Get("/users/js-status", api.JSPiscineStatuses)
 		ar.Get("/profile/notes", api.ListStudentPrivateNotes)
 		ar.Post("/profile/notes", api.AddStudentPrivateNote)
+		ar.Get("/dashboard/private-notes", api.AdminPrivateNotes)
+		ar.Post("/dashboard/private-notes/resolution", api.AdminResolvePrivateNote)
 
 		// supervisor-student assignments
 		ar.Get("/assign/supervisors", api.AdminAssignListSupervisors)

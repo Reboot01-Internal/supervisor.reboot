@@ -1,3 +1,4 @@
+import AdminPrivateNotes from "../components/AdminPrivateNotes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
@@ -65,6 +66,7 @@ export default function AdminDashboard() {
  const selectWeek=(next:number)=>{if(next===week)return;setActivityLoading(true);setActivityError('');setWeek(next);};
  return <AdminLayout active="dashboard" title="Admin workspace" hideHeader><div className="activity-desk">
  <header className="desk-heading"><div><span className="desk-eyebrow">REBOOT / ADMIN SPACE</span><h1>Supervisor activity<span>.</span></h1><p>A clear view of who’s active and how the team is doing.</p></div><Link to="/admin/reports">Reports <ArrowUpRight size={17}/></Link></header>
+ <AdminPrivateNotes/>
  <div className="desk-layout">
  <aside className="desk-sidebar">
  <section className="desk-pulse"><span className="desk-code-glow" aria-hidden="true">{"{ }"}</span><div className="desk-week"><button aria-label="Previous week" onClick={()=>selectWeek(week+1)}><ChevronLeft size={18}/></button><span>{formatActivityWeekLabel(week)}</span><button aria-label="Next week" disabled={!week} onClick={()=>selectWeek(Math.max(0,week-1))}><ChevronRight size={18}/></button></div>

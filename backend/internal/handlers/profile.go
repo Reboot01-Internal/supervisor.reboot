@@ -75,8 +75,9 @@ type profileSummaryResp struct {
 }
 
 type addStudentPrivateNoteReq struct {
-	UserID int64  `json:"user_id"`
-	Body   string `json:"body"`
+	Category string `json:"category"`
+	UserID   int64  `json:"user_id"`
+	Body     string `json:"body"`
 }
 
 type profileTaskRow struct {
@@ -100,7 +101,7 @@ type profileTaskSection struct {
 }
 
 func (a *API) authorizeStudentPrivateNotesAccess(viewerRole string, viewerID, studentID int64) error {
-	if studentID <= 0 {
+	if studentID <= 0 || viewerID == studentID {
 		return sql.ErrNoRows
 	}
 
@@ -244,8 +245,10 @@ func (a *API) ProfileSummary(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) ListStudentPrivateNotes(w http.ResponseWriter, r *http.Request) {
-	viewerID := actorID(r, a.conn)
-	viewerRole := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	viewerID, viewerRole, ok := a.privateNoteViewer(w, r)
+	if !ok {
+		return
+	}
 	studentID, err := strconv.ParseInt(strings.TrimSpace(r.URL.Query().Get("user_id")), 10, 64)
 	if err != nil || studentID <= 0 {
 		writeErr(w, http.StatusBadRequest, "invalid user_id")
@@ -261,7 +264,7 @@ func (a *API) ListStudentPrivateNotes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notes, err := db.ListStudentPrivateNotes(a.conn, studentID, 100)
+	notes, err := db.ListStudentPrivateNotes(a.conn, studentID, "", "", "", "", 100, 0)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "failed to load notes")
 		return
@@ -270,8 +273,10 @@ func (a *API) ListStudentPrivateNotes(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) AddStudentPrivateNote(w http.ResponseWriter, r *http.Request) {
-	viewerID := actorID(r, a.conn)
-	viewerRole := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	viewerID, viewerRole, ok := a.privateNoteViewer(w, r)
+	if !ok {
+		return
+	}
 	if viewerRole != "admin" && viewerRole != "supervisor" {
 		writeErr(w, http.StatusForbidden, "only admin or supervisor can add notes")
 		return
@@ -297,7 +302,14 @@ func (a *API) AddStudentPrivateNote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	id, err := db.CreateStudentPrivateNote(a.conn, req.UserID, viewerID, req.Body)
+	if req.Category == "" {
+		req.Category = "normal"
+	}
+	if !validPrivateNoteCategory(req.Category) {
+		writeErr(w, http.StatusBadRequest, "Choose a valid note category")
+		return
+	}
+	id, err := db.CreateStudentPrivateNote(a.conn, req.UserID, viewerID, req.Body, req.Category)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "failed to save note")
 		return

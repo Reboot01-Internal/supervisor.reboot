@@ -1,3 +1,5 @@
+import { setPrivateComplaintResolved } from "../lib/privateNotes";
+import PrivateNoteBadge, { privateNoteCategories, type PrivateNoteCategory } from "../components/PrivateNoteBadge";
 import ProfilePiscineControl from "../components/ProfilePiscineControl";
 import ProfileSyncButton from "../components/ProfileSyncButton";
 import { cachedProfileResource, peekProfileCache, clearProfileCache } from "../lib/profileCache";
@@ -7,7 +9,7 @@ import ProgramJourney from "../components/ProgramJourney";
 import LatestProject, { useAssignedLatestProjects } from "../components/LatestProject";
 import PiscineStatusBadges, { useAssignedPiscineStatuses } from "../components/PiscineStatusBadges";
 import ProfileProjects, { type ProjectMembership } from "../components/ProfileProjects";
-import { Mail, Phone, TrendingUp, Layers, ListTodo, UsersRound, UserRound } from "lucide-react";
+import { Check, ChevronDown, RotateCcw, Mail, Phone, TrendingUp, Layers, ListTodo, UsersRound, UserRound } from "lucide-react";
 import "../components/ProfileOverview.css";
 import GiteaProfileLink from "../components/GiteaProfileLink";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -134,6 +136,8 @@ const PROJECTS_BY_TRACK: Record<ProjectTrack, string[]> = {
 };
 
 type StudentPrivateNote = {
+  category: PrivateNoteCategory;
+  resolved_at: string;
   id: number;
   student_id: number;
   author_user_id: number;
@@ -526,7 +530,12 @@ export default function ProfilePage() {
   const [createBoardErr, setCreateBoardErr] = useState("");
   const [privateNotes, setPrivateNotes] = useState<StudentPrivateNote[]>([]);
   const [notesLoading, setNotesLoading] = useState(false);
+  const [noteCategory, setNoteCategory] = useState<PrivateNoteCategory>("normal");
+  const NoteCategoryIcon = privateNoteCategories[noteCategory].icon;
   const [noteDraft, setNoteDraft] = useState("");
+  const [resolvingNote, setResolvingNote] = useState<number | null>(null);
+  const [notesRevision, setNotesRevision] = useState(0);
+  const [noteResolutionNotice, setNoteResolutionNotice] = useState("");
   const [savingNote, setSavingNote] = useState(false);
 
   const loadProfileData = useCallback(async (initial?: LocalProfile, force = !initial) => {
@@ -658,7 +667,7 @@ export default function ProfilePage() {
 
       setNotesLoading(true);
       try {
-        const res = await apiFetch(`/admin/profile/notes?user_id=${targetUserID}`);
+        const res = await apiFetch(`/admin/profile/notes?user_id=${targetUserID}`, { headers: { Authorization: `Bearer ${jwt}` } });
         const notes = await resolveNoteAuthors(Array.isArray(res) ? res : []);
         if (!cancelled) setPrivateNotes(notes);
       } catch (e: any) {
@@ -675,7 +684,7 @@ export default function ProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, [canViewPrivateNotes, targetUserID]);
+  }, [canViewPrivateNotes, targetUserID, jwt, notesRevision]);
 
   useEffect(() => {
     let cancelled = false;
@@ -984,6 +993,22 @@ export default function ProfilePage() {
     }
   }
 
+  async function changePrivateComplaintResolution(note: StudentPrivateNote) {
+    const resolved = !note.resolved_at;
+    setResolvingNote(note.id);
+    setNoteResolutionNotice("");
+    setErr("");
+    try {
+      await setPrivateComplaintResolved(jwt, note.id, resolved);
+      setNotesRevision(revision => revision + 1);
+      setNoteResolutionNotice(resolved ? "Complaint marked resolved." : "Complaint reopened.");
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "Could not update complaint.");
+    } finally {
+      setResolvingNote(null);
+    }
+  }
+
   async function addPrivateNote() {
     if (!canViewPrivateNotes || !targetUserID || !noteDraft.trim()) return;
     setSavingNote(true);
@@ -991,9 +1016,10 @@ export default function ProfilePage() {
     try {
       await apiFetch("/admin/profile/notes", {
         method: "POST",
-        body: JSON.stringify({ user_id: targetUserID, body: noteDraft.trim() }),
+        headers: { Authorization: `Bearer ${jwt}` },
+        body: JSON.stringify({ user_id: targetUserID, body: noteDraft.trim(), category: noteCategory }),
       });
-      const res = await apiFetch(`/admin/profile/notes?user_id=${targetUserID}`);
+      const res = await apiFetch(`/admin/profile/notes?user_id=${targetUserID}`, { headers: { Authorization: `Bearer ${jwt}` } });
       setPrivateNotes(await resolveNoteAuthors(Array.isArray(res) ? res : []));
       setNoteDraft("");
     } catch (e: any) {
@@ -1121,7 +1147,7 @@ export default function ProfilePage() {
                 <div>
                   <div className="text-[18px] font-black text-slate-900">Private notes</div>
                   <div className="mt-1 text-[12px] font-bold text-slate-500">
-                    Visible to supervisors and admins only.
+                    Visible to admins and the currently assigned supervisor.
                   </div>
                 </div>
                 <span className="inline-flex h-7 items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-black text-slate-700">
@@ -1134,6 +1160,16 @@ export default function ProfilePage() {
                   <div className="text-[12px] font-black uppercase tracking-[0.12em] text-[#6d5efc]">
                     Add a note
                   </div>
+                  <label className="private-note-category">
+                    <span>Note category</span>
+                    <span className="private-note-select private-note-badge" data-category={noteCategory}>
+                      <NoteCategoryIcon size={15} aria-hidden="true"/>
+                      <select value={noteCategory} onChange={event => setNoteCategory(event.target.value as PrivateNoteCategory)}>
+                        {Object.entries(privateNoteCategories).map(([value, item]) => <option key={value} value={value}>{item.label}</option>)}
+                      </select>
+                      <ChevronDown size={13} aria-hidden="true"/>
+                    </span>
+                  </label>
                   <textarea
                     aria-label="Private supervisor note"
                     value={noteDraft}
@@ -1162,6 +1198,7 @@ export default function ProfilePage() {
                     </div>
                   </div>
 
+                  {noteResolutionNotice && <p role="status" className="mb-2 text-xs font-semibold text-emerald-700">{noteResolutionNotice}</p>}
                   {notesLoading ? (
                     <div className="text-[13px] font-semibold text-slate-500">Loading notes...</div>
                   ) : privateNotes.length === 0 ? (
@@ -1182,12 +1219,21 @@ export default function ProfilePage() {
                                   {roleDisplay(note.author_role || "staff")}
                                 </span>
                                 <span>{formatBahrainDateTime(note.created_at)}</span>
+                                <PrivateNoteBadge category={note.category} resolved={Boolean(note.resolved_at)}/>
+                                {role === "admin" && note.category === "complaint" && (
+                                  <button type="button" className="private-note-inline-action"
+                                    disabled={resolvingNote !== null || notesLoading} onClick={() => void changePrivateComplaintResolution(note)}>
+                                    {note.resolved_at ? <RotateCcw size={14} aria-hidden="true"/> : <Check size={14} aria-hidden="true"/>}
+                                    {resolvingNote === note.id ? "Saving…" : note.resolved_at ? "Reopen complaint" : "Mark resolved"}
+                                  </button>
+                                )}
                               </div>
                             </div>
                           </div>
                           <div className="mt-3 whitespace-pre-wrap text-[13px] font-semibold leading-6 text-slate-700">
                             {note.body}
                           </div>
+
                           </div>
                         </div>
                       ))}
