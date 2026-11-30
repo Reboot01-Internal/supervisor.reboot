@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { Banknote, Download, FileText } from 'lucide-react';
+import { Banknote, Download, FileText, Save } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { apiFetch } from '../lib/api';
 import {
@@ -29,6 +29,7 @@ export default function SupervisorSupportExport({
   const [cprStatus, setCPRStatus] = useState<Record<number, string>>({});
   const [selected, setSelected] = useState<number[]>([]);
   const [details, setDetails] = useState<SavedDetails>({});
+  const [savedDetails, setSavedDetails] = useState<SavedDetails>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -38,6 +39,11 @@ export default function SupervisorSupportExport({
     paymentFilter === 'all' || paid?.includes(id) === (paymentFilter === 'paid')
   );
   const selectedPeople = people.filter(person => selected.includes(person.supervisor_user_id));
+  const changedDetails = people.flatMap(({ supervisor_user_id: id }) => {
+    const current = normalizePaymentDetails(details[id] ?? blankDetails);
+    const saved = normalizePaymentDetails(savedDetails[id] ?? blankDetails);
+    return current.cpr === saved.cpr && current.iban === saved.iban ? [] : [{ id, ...current }];
+  });
   const monthLabel = new Date(`${month}-01T12:00:00Z`).toLocaleDateString('en-GB', {
     month: 'long', year: 'numeric', timeZone: 'Asia/Bahrain',
   });
@@ -52,9 +58,12 @@ export default function SupervisorSupportExport({
     setError('');
     setNotice('');
     try {
-      setDetails(JSON.parse(localStorage.getItem(storageKey) || '{}') ?? {});
+      const saved = readSavedDetails();
+      setDetails(saved);
+      setSavedDetails(saved);
     } catch {
       setDetails({});
+      setSavedDetails({});
     }
     dialogRef.current?.showModal();
   }
@@ -123,6 +132,32 @@ export default function SupervisorSupportExport({
     }
   }
 
+  function readSavedDetails(): SavedDetails {
+    return JSON.parse(localStorage.getItem(storageKey) || '{}') ?? {};
+  }
+
+  function persistDetails(entries: (PaymentDetails & { id: number })[]) {
+    const saved = readSavedDetails();
+    for (const { id, cpr, iban } of entries) saved[id] = { cpr, iban };
+    localStorage.setItem(storageKey, JSON.stringify(saved));
+    setSavedDetails(current => {
+      const next = { ...current };
+      for (const { id, cpr, iban } of entries) next[id] = { cpr, iban };
+      return next;
+    });
+  }
+
+  function saveChanges() {
+    setError('');
+    setNotice('');
+    try {
+      persistDetails(changedDetails);
+      setNotice('Payment details saved in this browser.');
+    } catch {
+      setError('Could not save payment details in this browser. Try again.');
+    }
+  }
+
   async function runAction(action: ReportAction) {
     const shouldApprove = action !== 'download';
     const shouldDownload = action !== 'approve';
@@ -145,9 +180,7 @@ export default function SupervisorSupportExport({
           return;
         }
         blob = await prepareSupportDownload(month, recipients);
-        const saved: SavedDetails = JSON.parse(localStorage.getItem(storageKey) || '{}') ?? {};
-        for (const { id, cpr, iban } of recipients) saved[id] = { cpr, iban };
-        localStorage.setItem(storageKey, JSON.stringify(saved));
+        persistDetails(recipients);
       }
       if (shouldApprove && idsToApprove.length) {
         await apiFetch(paymentsPath, {
@@ -189,7 +222,7 @@ export default function SupervisorSupportExport({
           <h2 id="support-export-title">Supervisor Support Program</h2>
           <p>{monthLabel} · BHD {monthlyStipend.toFixed(3)} per supervisor</p>
         </header>
-        <p>Select supervisors to download the Word report or mark them as paid for this month. Downloading saves their editable IBANs in this browser.</p>
+        <p>Select supervisors to download the Word report or mark them as paid for this month. Save keeps CPR and IBAN changes in this browser.</p>
         <label className="support-export-import">Import details from a previous Word report
           <input type="file" accept=".docx" disabled={busy} onChange={importDetails}/>
         </label>
@@ -242,6 +275,7 @@ export default function SupervisorSupportExport({
         <footer>
           <span>{selectedPeople.length} selected · BHD {(selectedPeople.length * monthlyStipend).toFixed(3)}</span>
           <button type="button" disabled={busy} onClick={() => dialogRef.current?.close()}>Cancel</button>
+          <button type="button" disabled={busy || !changedDetails.length} onClick={saveChanges}><Save size={15}/> Save</button>
           <button type="button" disabled={busy || !selectedPeople.length} onClick={() => void runAction('download')}><Download size={15}/> Download</button>
           <button type="button" disabled={busy || !paid || !selectedPeople.some(person => !paid.includes(person.supervisor_user_id))} onClick={() => void runAction('approve')}><Banknote size={15}/> Approve</button>
           <button type="button" className="support-payment-primary" disabled={busy || !paid || !selectedPeople.some(person => !paid.includes(person.supervisor_user_id))} onClick={() => void runAction('both')}>Download &amp; approve</button>
