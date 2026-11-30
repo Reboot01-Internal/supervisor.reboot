@@ -1,5 +1,5 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { FileText } from 'lucide-react';
+import { useRef, useState, type ChangeEvent } from 'react';
+import { Banknote, Download, FileText } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { apiFetch } from '../lib/api';
 import {
@@ -10,10 +10,17 @@ import UserAvatar from './UserAvatar';
 import './SupervisorSupportExport.css';
 
 type Supervisor = { supervisor_user_id: number; full_name: string; nickname: string };
+type PaymentFilter = 'all' | 'paid' | 'unpaid';
+type ReportAction = 'download' | 'approve' | 'both';
 type SavedDetails = Record<number, PaymentDetails>;
 const blankDetails = { cpr: '', iban: '' };
 
-export default function SupervisorSupportExport({ month, people, avatars, disabled }: { month: string; people: Supervisor[]; avatars: Record<string, string>; disabled: boolean }) {
+export default function SupervisorSupportExport({
+  month, people, avatars, disabled, paid, paymentStatus, onApproved,
+}: {
+  month: string; people: Supervisor[]; avatars: Record<string, string>; disabled: boolean;
+  paid: number[] | null; paymentStatus: string; onApproved: (ids: number[]) => void;
+}) {
   const { email, login, jwt } = useAuth();
   const storageKey = `taskflow:supervisor-support:${(email || login).trim().toLowerCase()}`;
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -25,6 +32,11 @@ export default function SupervisorSupportExport({ month, people, avatars, disabl
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all');
+  const paymentsPath = `/admin/reports/supervisor-support/payments?month=${month}`;
+  const visiblePeople = people.filter(({ supervisor_user_id: id }) =>
+    paymentFilter === 'all' || paid?.includes(id) === (paymentFilter === 'paid')
+  );
   const selectedPeople = people.filter(person => selected.includes(person.supervisor_user_id));
   const monthLabel = new Date(`${month}-01T12:00:00Z`).toLocaleDateString('en-GB', {
     month: 'long', year: 'numeric', timeZone: 'Asia/Bahrain',
@@ -35,6 +47,7 @@ export default function SupervisorSupportExport({ month, people, avatars, disabl
     lookupSession.current = new AbortController();
     pendingLookups.current.clear();
     setCPRStatus({});
+    setPaymentFilter('all');
     setSelected([]);
     setError('');
     setNotice('');
@@ -98,6 +111,7 @@ export default function SupervisorSupportExport({ month, people, avatars, disabl
         }
         return next;
       });
+      setPaymentFilter('all');
       setSelected(current => [...new Set([...current, ...matches.map(match => match.id)])]);
       setNotice(matches.length
         ? `Matched ${matches.length} supervisor${matches.length === 1 ? '' : 's'}. Review the selected details before downloading.`
@@ -109,36 +123,59 @@ export default function SupervisorSupportExport({ month, people, avatars, disabl
     }
   }
 
-  async function download(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const recipients = selectedPeople.map(person => ({
-      id: person.supervisor_user_id, name: person.full_name,
-      ...normalizePaymentDetails(details[person.supervisor_user_id] ?? blankDetails),
-    }));
-    if (!recipients.length) return;
-    const incomplete = recipients.find(person => !validPaymentDetails(person));
-    if (incomplete) {
-      setError(`Enter a 9-digit CPR and a 22-character Bahrain IBAN for ${incomplete.name}.`);
-      return;
-    }
+  async function runAction(action: ReportAction) {
+    const shouldApprove = action !== 'download';
+    const shouldDownload = action !== 'approve';
+    if (!selectedPeople.length || (shouldApprove && !paid)) return;
+
+    const idsToApprove = selectedPeople.map(person => person.supervisor_user_id).filter(id => !paid?.includes(id));
     setBusy(true);
     setError('');
+    setNotice('');
     try {
-      const blob = await prepareSupportDownload(month, recipients);
-      const saved: SavedDetails = JSON.parse(localStorage.getItem(storageKey) || '{}') ?? {};
-      for (const { id, cpr, iban } of recipients) saved[id] = { cpr, iban };
-      localStorage.setItem(storageKey, JSON.stringify(saved));
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `Supervisor Support Program - ${monthLabel}.docx`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      dialogRef.current?.close();
+      let blob: Blob | undefined;
+      if (shouldDownload) {
+        const recipients = selectedPeople.map(person => ({
+          id: person.supervisor_user_id, name: person.full_name,
+          ...normalizePaymentDetails(details[person.supervisor_user_id] ?? blankDetails),
+        }));
+        const incomplete = recipients.find(person => !validPaymentDetails(person));
+        if (incomplete) {
+          setError(`Enter a 9-digit CPR and a 22-character Bahrain IBAN for ${incomplete.name}.`);
+          return;
+        }
+        blob = await prepareSupportDownload(month, recipients);
+        const saved: SavedDetails = JSON.parse(localStorage.getItem(storageKey) || '{}') ?? {};
+        for (const { id, cpr, iban } of recipients) saved[id] = { cpr, iban };
+        localStorage.setItem(storageKey, JSON.stringify(saved));
+      }
+      if (shouldApprove && idsToApprove.length) {
+        await apiFetch(paymentsPath, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${jwt}` },
+          body: JSON.stringify({ supervisor_ids: idsToApprove }),
+        });
+        onApproved(idsToApprove);
+        if (paymentFilter === 'unpaid') setPaymentFilter('all');
+      }
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Supervisor Support Program - ${monthLabel}.docx`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }
+      const approvedMessage = `Marked ${idsToApprove.length} supervisor${idsToApprove.length === 1 ? '' : 's'} as paid.`;
+      setNotice(shouldApprove && idsToApprove.length
+        ? approvedMessage + (blob ? ' Word report downloaded.' : '')
+        : 'Word report downloaded.');
     } catch {
-      setError('The document could not be prepared or the payment details could not be saved. Try again.');
+      setError(shouldApprove
+        ? 'Could not complete the action. Try again.'
+        : 'The document could not be prepared or the payment details could not be saved. Try again.');
     } finally {
       setBusy(false);
     }
@@ -147,18 +184,31 @@ export default function SupervisorSupportExport({ month, people, avatars, disabl
   return <>
     <button type="button" disabled={disabled || !people.length} onClick={open}><FileText size={15}/> HR stipend report</button>
     <dialog className="support-export-dialog" ref={dialogRef} aria-labelledby="support-export-title" onClose={() => lookupSession.current?.abort()} onCancel={event => { if (busy) event.preventDefault(); }}>
-      <form onSubmit={download}>
+      <form onSubmit={event => event.preventDefault()}>
         <header>
           <h2 id="support-export-title">Supervisor Support Program</h2>
           <p>{monthLabel} · BHD {monthlyStipend.toFixed(3)} per supervisor</p>
         </header>
-        <p>Choose supervisors to look up their CPR in Reboot. Enter each IBAN once, then edit it whenever needed. Done saves the details in this browser and downloads the report.</p>
+        <p>Select supervisors to download the Word report or mark them as paid for this month. Downloading saves their editable IBANs in this browser.</p>
         <label className="support-export-import">Import details from a previous Word report
           <input type="file" accept=".docx" disabled={busy} onChange={importDetails}/>
         </label>
         {notice && <p role="status">{notice}</p>}
+        {paymentStatus && <p role="status">{paymentStatus}</p>}
+        <div className="support-payment-filters" role="group" aria-label="Payment status">
+          {(['all', 'paid', 'unpaid'] as const).map(filter =>
+            <button type="button" key={filter} aria-pressed={paymentFilter === filter}
+              disabled={busy || (filter !== 'all' && !paid)} onClick={() => {
+                if (filter === paymentFilter) return;
+                setPaymentFilter(filter);
+                setSelected([]);
+                setError('');
+              }}>{filter === 'all' ? 'All' : filter === 'paid' ? 'Paid' : 'Unpaid'}</button>
+          )}
+        </div>
         <div className="support-export-list">
-          {people.map(({ supervisor_user_id: id, full_name: name, nickname }) => {
+          {!visiblePeople.length && <p>No supervisors match this filter.</p>}
+          {visiblePeople.map(({ supervisor_user_id: id, full_name: name, nickname }) => {
             const checked = selected.includes(id);
             const payment = details[id] ?? blankDetails;
             return <section key={id}>
@@ -169,6 +219,9 @@ export default function SupervisorSupportExport({ month, people, avatars, disabl
               }}/>
                 <span aria-hidden="true"><UserAvatar src={avatars[nickname?.toLowerCase()]} alt="" fallback={name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()} sizeClass="h-9 w-9"/></span>
                 <span>{name}</span>
+                {paid && <span className="support-payment-badge" data-paid={paid.includes(id)}>
+                  <Banknote size={15} aria-hidden="true"/>{paid.includes(id) ? 'Paid' : 'Unpaid'}
+                </span>}
               </label>
               {checked && <div className="support-export-fields">
                 <label>CPR number<input aria-label={`CPR number for ${name}`} inputMode="numeric" autoComplete="off" disabled={busy} value={payment.cpr}
@@ -189,7 +242,9 @@ export default function SupervisorSupportExport({ month, people, avatars, disabl
         <footer>
           <span>{selectedPeople.length} selected · BHD {(selectedPeople.length * monthlyStipend).toFixed(3)}</span>
           <button type="button" disabled={busy} onClick={() => dialogRef.current?.close()}>Cancel</button>
-          <button type="submit" disabled={busy || !selectedPeople.length}>{busy ? 'Working…' : 'Done and download'}</button>
+          <button type="button" disabled={busy || !selectedPeople.length} onClick={() => void runAction('download')}><Download size={15}/> Download</button>
+          <button type="button" disabled={busy || !paid || !selectedPeople.some(person => !paid.includes(person.supervisor_user_id))} onClick={() => void runAction('approve')}><Banknote size={15}/> Approve</button>
+          <button type="button" className="support-payment-primary" disabled={busy || !paid || !selectedPeople.some(person => !paid.includes(person.supervisor_user_id))} onClick={() => void runAction('both')}>Download &amp; approve</button>
         </footer>
       </form>
     </dialog>

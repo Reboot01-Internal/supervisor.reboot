@@ -125,6 +125,8 @@ func main() {
 		ar.Get("/dashboard/supervisor-activity", api.AdminSupervisorActivity)
 		ar.Get("/reports/monthly", api.AdminMonthlyReport)
 		ar.Get("/reports/supervisor-support/cpr", api.AdminSupervisorSupportCPR)
+		ar.Get("/reports/supervisor-support/payments", api.AdminStipendPayments)
+		ar.Post("/reports/supervisor-support/payments", api.AdminStipendPayments)
 		ar.Get("/reports/piscine", api.MarkPiscineExclusion)
 		ar.Post("/reports/piscine", api.MarkPiscineExclusion)
 		ar.Get("/dashboard/task-completion", api.AdminTaskCompletionStats)
@@ -282,6 +284,7 @@ func runMigrations(conn *sql.DB) error {
 		"migrations/024_piscine_report_exclusions.sql",
 		"migrations/025_board_content_roles.sql",
 		"migrations/026_piscine_resume_dates.sql",
+		"migrations/027_supervisor_stipend_payments.sql",
 		// "migrations/006_users_nickname_cohort.sql",
 	}
 

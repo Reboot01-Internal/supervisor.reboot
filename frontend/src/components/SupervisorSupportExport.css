@@ -27,7 +27,12 @@
   .support-export-fields { grid-template-columns: 1fr; }
 }
 .mm-export-toolbar > div { flex-wrap: wrap; }
-.mm-export-toolbar .support-export-dialog button[type="submit"] { background: #7954a2; color: #fff; border-color: #7954a2; }
 .support-export-list section > label:hover,
 .support-export-list section > label:has(input:checked) { background: #f3eef8; }
 .support-export-list input[type="checkbox"] { width: 1rem; height: 1rem; flex: none; accent-color: #7954a2; }
+.support-payment-filters { display: flex; gap: .35rem; margin: .75rem 0; }
+.mm-export-toolbar .support-payment-filters button { padding: .35rem .7rem; border-radius: 999px; background: #fff; color: #5d4872; }
+.mm-export-toolbar .support-payment-filters button[aria-pressed="true"] { background: #eee6f6; border-color: #c6aedc; color: #573275; }
+.support-payment-badge { display: inline-flex; align-items: center; gap: .3rem; margin-left: auto; padding: .2rem .55rem; border-radius: 999px; background: #f2eef5; color: #64566f; font-size: .75rem; white-space: nowrap; }
+.support-payment-badge[data-paid="true"] { background: #e5f6ea; color: #19633a; }
+.mm-export-toolbar .support-export-dialog .support-payment-primary { background: #7954a2; color: #fff; border-color: #7954a2; }
