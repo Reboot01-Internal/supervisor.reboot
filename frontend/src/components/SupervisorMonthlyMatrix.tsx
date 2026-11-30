@@ -13,6 +13,13 @@ type Meeting = ReportMeeting;
 type Evidence = { eligibility_warning?: string; tasks: { board_id: number; supervisor_id: number; added: number; done: number }[]; participants: { user_id: number; meeting_id: number; name: string; attendance: string }[]; journeys: { supervisor_id: number; id: number; name: string; start: string; end: string; in_piscine?:boolean; meeting_target?:number; eligible_from?:string; piscine_resumed_at?:string; marked_by?:string; marked_at?:string }[] };
 const date = (value: string) => Date.parse(value.includes('T') ? value : value.replace(' ', 'T') + 'Z');
 const currentMonth = () => new Date(Date.now() + 10800000).toISOString().slice(0, 7);
+const excludedSupervisorNames = new Set([
+ 'ahmed abdeen',
+ 'noora qasim',
+ 'reem alhalwachi',
+ 'yaman almasri',
+ 'ahmed al jamal',
+]);
 function shiftMonth(month: string, offset: number) { const d = new Date(`${month}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + offset); return d.toISOString().slice(0, 7); }
 
 export default function SupervisorMonthlyMatrix({ people, boards, avatars, loading, sourceError, revision, personal = false, compact = false }: { people: Person[]; boards: Board[]; avatars: Record<string, string>; loading: boolean; sourceError: string; revision: number; personal?: boolean; compact?: boolean }) {
@@ -59,6 +66,9 @@ export default function SupervisorMonthlyMatrix({ people, boards, avatars, loadi
   return { ...person, reasons, projects, excluded, supervisees, meetingTargetMet, meets, opened, closed, working: owned.length - closed, tasks, activeBoards, journeys, moved, status };
  }), [people, boards, meetings, data, start, end, isCurrent]);
  const visible = rows.filter(r => `${r.full_name} ${r.nickname}`.toLowerCase().includes(query.toLowerCase()) && (filter === 'all' || (filter === 'met' ? r.status === 'On track' : r.status !== 'On track')));
+ const exportRows = personal ? visible : visible.filter(row =>
+  !excludedSupervisorNames.has(row.full_name.trim().replace(/\s+/g, ' ').toLowerCase())
+ );
  const unavailable = busy || loading || !!error || !!sourceError;
  const totalMeetings = meetings.filter(m => inMonth(m.starts_at) && m.status === 'completed').length;
  if (compact) {
@@ -70,7 +80,7 @@ export default function SupervisorMonthlyMatrix({ people, boards, avatars, loadi
  }
  return <section className="monthly-matrix" aria-label="Monthly supervisor performance">
   <header className="mm-header"><div><span className="mm-eyebrow"><ShieldCheck size={14}/> MONTHLY ACCOUNTABILITY</span><h2>{personal ? 'Your monthly report' : 'Supervisor performance'}</h2><p>{personal ? 'Your check-ins, board activity, and the next steps for each project.' : 'A clear view of the check-ins, work, and people behind every project.'}</p></div><div className="mm-month"><button aria-label="Previous report month" onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft size={17}/></button><label><CalendarDays size={16}/><input type="month" aria-label="Report month" value={month} max={currentMonth()} onChange={e => { if (/^\d{4}-\d{2}$/.test(e.target.value) && e.target.value <= currentMonth()) setMonth(e.target.value); }}/></label><button aria-label="Next report month" disabled={isCurrent} onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight size={17}/></button></div></header>
-  <div className="mm-export-toolbar"><span>Full report for the selected month · {personal ? 'Your performance' : 'Matches search and status filter'} · Includes all details</span><div><button disabled={unavailable || !visible.length} onClick={() => { setExportError(''); downloadMonthlyReport(buildMonthlyReport(month, visible, meetings, data?.participants || [], data?.eligibility_warning), month); }}><Download size={15}/> Export report</button><button disabled={unavailable || !visible.length} onClick={() => { const report = window.open('', '_blank'); if (!report) { setExportError('Allow pop-ups to open the printable report, or export and open the downloaded report to save as PDF.'); return; } report.opener = null; report.document.write(buildMonthlyReport(month, visible, meetings, data?.participants || [], data?.eligibility_warning)); report.document.close(); setExportError(''); }}><Printer size={15}/> Print / PDF</button></div><small>Export downloads an HTML report. Open it to read, print, or save as PDF.</small></div>
+  <div className="mm-export-toolbar"><span>Full report for the selected month · {personal ? 'Your performance' : 'Matches search and status filter · Export exclusions apply'} · Includes all details</span><div><button disabled={unavailable || !exportRows.length} onClick={() => { setExportError(''); downloadMonthlyReport(buildMonthlyReport(month, exportRows, meetings, data?.participants || [], data?.eligibility_warning), month); }}><Download size={15}/> Export report</button><button disabled={unavailable || !exportRows.length} onClick={() => { const report = window.open('', '_blank'); if (!report) { setExportError('Allow pop-ups to open the printable report, or export and open the downloaded report to save as PDF.'); return; } report.opener = null; report.document.write(buildMonthlyReport(month, exportRows, meetings, data?.participants || [], data?.eligibility_warning)); report.document.close(); setExportError(''); }}><Printer size={15}/> Print / PDF</button></div><small>Export downloads an HTML report. Open it to read, print, or save as PDF.</small></div>
   {exportError && <p className="mm-empty" role="alert">{exportError}</p>}
   {data?.eligibility_warning && <p className="mm-empty" role="status">{data.eligibility_warning}</p>}
   <div className="mm-period"><span>{isCurrent ? 'MONTH IN PROGRESS' : 'MONTHLY REVIEW'}</span> Bahrain time · {isCurrent ? 'Results so far; targets apply to the full month.' : 'Based on retained records; later edits can affect results.'}</div>
