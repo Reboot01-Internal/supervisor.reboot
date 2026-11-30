@@ -51,7 +51,7 @@ func verifiedAttendanceLogin(w http.ResponseWriter, r *http.Request) (string, bo
 			Login string `json:"login"`
 		} `json:"user"`
 	}
-	if json.Unmarshal(data, &result) != nil || len(result.User) != 1 {
+	if json.Unmarshal(data, &result) != nil || len(result.User) != 1 || strings.TrimSpace(result.User[0].Login) == "" {
 		writeErr(w, 403, "Could not verify your Reboot identity")
 		return "", false
 	}

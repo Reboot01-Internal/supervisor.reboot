@@ -1,0 +1,30 @@
+.support-export-dialog {
+  width: min(690px, calc(100vw - 2rem));
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #ded4e9;
+  border-radius: 18px;
+  background: #fff;
+  color: #30283e;
+}
+.support-export-dialog::backdrop { background: rgb(36 28 51 / 48%); }
+.support-export-dialog form { padding: 1.5rem; }
+.support-export-dialog h2 { margin: 0; font-size: 1.4rem; }
+.support-export-dialog p { margin: .5rem 0; }
+.support-export-dialog .support-export-import { display: grid; gap: .3rem; margin: 1rem 0; }
+.support-export-list { max-height: 42dvh; overflow: auto; border-block: 1px solid #ded4e9; }
+.support-export-list section { padding: .65rem .2rem; }
+.support-export-list section + section { border-top: 1px solid #eee8f2; }
+.support-export-list section > label { display: flex; align-items: center; gap: .6rem; }
+.support-export-fields { display: grid; grid-template-columns: 1fr 2fr; gap: .6rem; margin: .65rem 0 0 1.4rem; }
+.support-export-fields label { display: grid; gap: .2rem; min-width: 0; }
+.support-export-fields input { width: 100%; padding: .4rem; border: 1px solid #cbbbd9; border-radius: 6px; }
+.support-export-dialog footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; padding: 0; }
+.support-export-dialog footer span { margin-right: auto; }
+.support-export-dialog [role="alert"] { color: #a51d39; }
+@media (max-width: 480px) {
+  .support-export-fields { grid-template-columns: 1fr; }
+}
+.mm-export-toolbar > div { flex-wrap: wrap; }
+.mm-export-toolbar .support-export-dialog button[type="submit"] { background: #7954a2; color: #fff; border-color: #7954a2; }

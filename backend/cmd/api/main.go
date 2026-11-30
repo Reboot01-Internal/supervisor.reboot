@@ -124,6 +124,7 @@ func main() {
 		ar.Get("/supervisors", api.AdminListSupervisors)
 		ar.Get("/dashboard/supervisor-activity", api.AdminSupervisorActivity)
 		ar.Get("/reports/monthly", api.AdminMonthlyReport)
+		ar.Get("/reports/supervisor-support/cpr", api.AdminSupervisorSupportCPR)
 		ar.Get("/reports/piscine", api.MarkPiscineExclusion)
 		ar.Post("/reports/piscine", api.MarkPiscineExclusion)
 		ar.Get("/dashboard/task-completion", api.AdminTaskCompletionStats)
