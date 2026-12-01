@@ -51,6 +51,8 @@ fi
 ENV_FILE="${DEPLOY_DIR}/backend/.env"
 PROD_DB="${DEPLOY_DIR}/data/app.db"
 
+# Optional: set SIS_FEED_API_KEY in this file to enable the SIS program feed.
+
 # set PORT
 if grep -q "^PORT=" "${ENV_FILE}" 2>/dev/null; then
   sed -i "s/^PORT=.*/PORT=${BACKEND_PORT}/" "${ENV_FILE}"

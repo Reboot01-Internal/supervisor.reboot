@@ -38,3 +38,7 @@ npm run dev
 Deployments are automated via GitHub Actions on push to `main`. The workflow SSHs into the server and runs `deploy.sh`.
 
 The app is available at: https://taskflow.reboot01.com
+
+## SIS program feed
+
+Set `SIS_FEED_API_KEY` in the backend environment to enable the key-protected `GET /integrations/sis/program-members` feed used by the Reboot SIS. Keep this value secret and configure the SIS with the full externally reachable feed URL.

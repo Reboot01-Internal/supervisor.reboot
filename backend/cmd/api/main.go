@@ -95,6 +95,7 @@ func main() {
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("ok"))
 	})
+	r.Get("/integrations/sis/program-members", api.SISProgramMembers)
 
 	// auth (hardcoded)
 	r.Post("/auth/login", api.Login)
