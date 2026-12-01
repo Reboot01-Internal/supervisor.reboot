@@ -79,8 +79,7 @@ func ListProgramMembers(conn *sql.DB, login string, hasLoginFilter bool) ([]Prog
 		  )
 		  AND (? = 0 OR LOWER(TRIM(u.nickname)) = ?)
 		ORDER BY LOWER(TRIM(u.nickname)), u.id
-		LIMIT CASE WHEN ? = 1 THEN 1 ELSE -1 END
-	`, filter, login, filter)
+	`, filter, login)
 	if err != nil {
 		return nil, err
 	}
@@ -88,6 +87,7 @@ func ListProgramMembers(conn *sql.DB, login string, hasLoginFilter bool) ([]Prog
 
 	members := make([]ProgramMember, 0)
 	byID := make(map[int64]int)
+	byLogin := make(map[string]int)
 	for rows.Next() {
 		var member ProgramMember
 		var accountActive, isSupervisor, isStudent, active int
@@ -111,16 +111,17 @@ func ListProgramMembers(conn *sql.DB, login string, hasLoginFilter bool) ([]Prog
 		member.Roles = roles(isSupervisor == 1, isStudent == 1)
 		member.Supervisors = make([]string, 0)
 		member.Supervisees = make([]string, 0)
-		if assignedAt != "" {
-			parsed, err := time.ParseInLocation(sqliteDateTimeLayout, assignedAt, time.UTC)
-			if err != nil {
-				return nil, err
-			}
-			member.AssignedAt = &parsed
-		}
+		member.AssignedAt = parseAssignedAt(assignedAt)
 
+		// nickname is not unique, so users sharing a login merge into one member.
+		if i, ok := byLogin[member.Login]; ok {
+			mergeMember(&members[i], member)
+			byID[member.ID] = i
+			continue
+		}
 		members = append(members, member)
 		byID[member.ID] = len(members) - 1
+		byLogin[member.Login] = len(members) - 1
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -171,6 +172,48 @@ func ListProgramMembers(conn *sql.DB, login string, hasLoginFilter bool) ([]Prog
 		members[i].Supervisees = sortedUnique(members[i].Supervisees)
 	}
 	return members, nil
+}
+
+// parseAssignedAt returns nil for a value it cannot read, so one bad row
+// cannot take the whole feed down.
+func parseAssignedAt(value string) *time.Time {
+	if value == "" {
+		return nil
+	}
+	for _, layout := range []string{sqliteDateTimeLayout, time.RFC3339} {
+		if parsed, err := time.ParseInLocation(layout, value, time.UTC); err == nil {
+			parsed = parsed.UTC()
+			return &parsed
+		}
+	}
+	return nil
+}
+
+func mergeMember(into *ProgramMember, other ProgramMember) {
+	if other.Active && !into.Active && other.Cohort != "" {
+		into.Cohort = other.Cohort
+	} else if into.Cohort == "" {
+		into.Cohort = other.Cohort
+	}
+	into.Active = into.Active || other.Active
+	into.AccountActive = into.AccountActive || other.AccountActive
+	into.Roles = roles(
+		hasRole(into.Roles, "supervisor") || hasRole(other.Roles, "supervisor"),
+		hasRole(into.Roles, "student") || hasRole(other.Roles, "student"),
+	)
+	into.ActiveBoards += other.ActiveBoards
+	if other.AssignedAt != nil && (into.AssignedAt == nil || other.AssignedAt.Before(*into.AssignedAt)) {
+		into.AssignedAt = other.AssignedAt
+	}
+}
+
+func hasRole(roles []string, role string) bool {
+	for _, r := range roles {
+		if r == role {
+			return true
+		}
+	}
+	return false
 }
 
 func roles(isSupervisor, isStudent bool) []string {

@@ -225,3 +225,70 @@ func assertNoSensitiveFields(t *testing.T, body string) {
 		}
 	}
 }
+
+func TestSISProgramMembersMergesSharedLogins(t *testing.T) {
+	conn, router := newProgramFeedTestRouter(t)
+	defer conn.Close()
+	seedProgramFeed(t, conn)
+	_, err := conn.Exec(`
+		INSERT INTO users (id, full_name, email, password_hash, role, is_active, nickname, cohort) VALUES
+			(9, 'Second Account', 'second@example.test', 'hash', 'supervisor', 1, 'STUDENTONE', '');
+		INSERT INTO supervisor_students (supervisor_user_id, student_user_id, assigned_at) VALUES
+			(9, 3, '2026-09-01 08:00:00');
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SIS_FEED_API_KEY", "test-feed-key")
+
+	for _, query := range []string{"", "?login=studentone"} {
+		response := requestProgramFeed(router, query, "Bearer test-feed-key")
+		var feed struct {
+			Members []db.ProgramMember `json:"members"`
+		}
+		if err := json.NewDecoder(response.Body).Decode(&feed); err != nil {
+			t.Fatal(err)
+		}
+		var found []db.ProgramMember
+		for _, m := range feed.Members {
+			if m.Login == "studentone" {
+				found = append(found, m)
+			}
+		}
+		if len(found) != 1 {
+			t.Fatalf("query %q: studentone appears %d times", query, len(found))
+		}
+		m := found[0]
+		if strings.Join(m.Roles, ",") != "supervisor,student" ||
+			strings.Join(m.Supervisors, ",") != "supervisor" ||
+			strings.Join(m.Supervisees, ",") != "studenttwo" ||
+			m.Cohort != "cohort-a" ||
+			m.AssignedAt == nil || m.AssignedAt.Format(time.RFC3339) != "2026-09-01T08:00:00Z" {
+			t.Fatalf("query %q: merged member = %#v", query, m)
+		}
+	}
+}
+
+func TestSISProgramMembersToleratesBadAssignedAt(t *testing.T) {
+	conn, router := newProgramFeedTestRouter(t)
+	defer conn.Close()
+	seedProgramFeed(t, conn)
+	if _, err := conn.Exec(`UPDATE supervisor_students SET assigned_at = 'not a date' WHERE student_user_id = 3`); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SIS_FEED_API_KEY", "test-feed-key")
+
+	response := requestProgramFeed(router, "?login=studenttwo", "Bearer test-feed-key")
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", response.Code, response.Body.String())
+	}
+	var feed struct {
+		Members []db.ProgramMember `json:"members"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&feed); err != nil {
+		t.Fatal(err)
+	}
+	if len(feed.Members) != 1 || feed.Members[0].AssignedAt != nil || !feed.Members[0].Active {
+		t.Fatalf("members = %#v", feed.Members)
+	}
+}
