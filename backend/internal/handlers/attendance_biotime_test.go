@@ -3,7 +3,6 @@ package handlers
 import (
 	"context"
 	"database/sql"
-	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -68,9 +67,7 @@ func TestBioTimeAttendanceAndRequirements(t *testing.T) {
 	t.Setenv("BIO_TIME_EMPLOYEES", server.URL+"/employees")
 	t.Setenv("BIO_TIME_RECORDS", server.URL+"/reports")
 	t.Setenv("BIO_TIME_TRANSACTIONS", server.URL+"/transactions")
-	token := "header." + base64.RawURLEncoding.EncodeToString([]byte(`{"sub":"staff"}`)) + ".signature"
 	unauth := httptest.NewRequest("GET", "/", nil)
-	unauth.Header.Set("X-User-Login", "staff")
 	denied := httptest.NewRecorder()
 	a.AttendanceRecords(denied, unauth)
 	if denied.Code == 200 {
@@ -78,8 +75,7 @@ func TestBioTimeAttendanceAndRequirements(t *testing.T) {
 	}
 	request := func(path string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("GET", path, nil)
-		r.Header.Set("X-User-Login", "staff")
-		r.Header.Set("Authorization", "Bearer "+token)
+		r = authenticatedTestRequest(r, 1, "admin", "staff", "staff@test")
 		w := httptest.NewRecorder()
 		a.AttendanceRecords(w, r)
 		return w
@@ -106,7 +102,7 @@ func TestBioTimeAttendanceAndRequirements(t *testing.T) {
 		{`{"member_id":1,"period":"month","required_days":12,"required_minutes":2400}`, 200},
 	} {
 		r := httptest.NewRequest("POST", "/", strings.NewReader(tc.body))
-		r.Header.Set("X-User-Login", "staff")
+		r = authenticatedTestRequest(r, 1, "admin", "staff", "staff@test")
 		w := httptest.NewRecorder()
 		a.AttendanceRequirements(w, r)
 		if w.Code != tc.code {
@@ -119,7 +115,7 @@ func TestBioTimeAttendanceAndRequirements(t *testing.T) {
 	}
 	datesRequest := func(body string) int {
 		r := httptest.NewRequest("POST", "/", strings.NewReader(body))
-		r.Header.Set("Authorization", "Bearer "+token)
+		r = authenticatedTestRequest(r, 1, "admin", "staff", "staff@test")
 		w := httptest.NewRecorder()
 		a.AttendanceDates(w, r)
 		return w.Code

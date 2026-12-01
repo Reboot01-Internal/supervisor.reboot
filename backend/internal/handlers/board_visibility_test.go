@@ -40,7 +40,7 @@ func TestSupervisorBoardVisibility(t *testing.T) {
 			}
 		}
 		req := httptest.NewRequest("GET", "/admin/boards", nil)
-		req.Header.Set("X-User-Role", "supervisor")
+		req = authenticatedTestRequest(req, 1, "supervisor", "ak1", "")
 		response := httptest.NewRecorder()
 		api.AdminAllBoards(response, req)
 		if response.Code != 200 {

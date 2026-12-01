@@ -6,143 +6,10 @@ import placeholder from "../reboot.JPG";
 import logo from "./logo.png";
 
 const AUTH_URL = "https://learn.reboot01.com/api/auth/signin";
-const GQL_URL = "https://learn.reboot01.com/api/graphql-engine/v1/graphql";
 const LOCAL_API = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 function normalizeToken(raw: string) {
   return raw.trim().replace(/^"|"$/g, "");
-}
-
-function decodeJwtPayload(token: string): any | null {
-  try {
-    const parts = token.split(".");
-    if (parts.length < 2) return null;
-
-    const base64Url = parts[1];
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
-
-    const json = atob(padded);
-    return JSON.parse(json);
-  } catch {
-    return null;
-  }
-}
-
-function getIdentityFromJwt(jwt: string): { login?: string; userId?: string; roleFromClaims?: string } {
-  const payload = decodeJwtPayload(jwt) || {};
-  const claims = payload["https://hasura.io/jwt/claims"] || payload["hasura"] || {};
-
-  // Common places:
-  const login =
-    (payload.login as string) ||
-    (payload.sub as string) ||
-    (claims["x-hasura-user-id"] as string) ||
-    (claims["x-hasura-userid"] as string) ||
-    "";
-
-  const roleFromClaims =
-    (claims["x-hasura-default-role"] as string) ||
-    (claims["x-hasura-role"] as string) ||
-    (payload.role as string) ||
-    "";
-
-  // Sometimes user-id is numeric string in claims
-  const userId =
-    (claims["x-hasura-user-id"] as string) ||
-    (payload.user_id as string) ||
-    "";
-
-  return {
-    login: login ? String(login).trim() : undefined,
-    userId: userId ? String(userId).trim() : undefined,
-    roleFromClaims: roleFromClaims ? String(roleFromClaims).trim().toLowerCase() : undefined,
-  };
-}
-
-async function gqlFetch(jwt: string, query: string, variables?: any) {
-  const res = await fetch(GQL_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${jwt}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ query, variables }),
-  });
-
-  const json = await res.json();
-  if (!res.ok || json.errors) {
-    const msg = json?.errors?.[0]?.message || "GraphQL request failed";
-    throw new Error(msg);
-  }
-  return json.data;
-}
-
-async function fetchUserByLogin(jwt: string, login: string) {
-  // NOTE: This assumes the schema has `user` table with `login/email/role`.
-  // If your schema uses `users` instead of `user`, tell me and I’ll adjust.
-  const query = `
-    query MeByLogin($login: String!) {
-      user(where: { login: { _eq: $login } }, limit: 1) {
-        email
-        login
-      }
-    }
-  `;
-  const data = await gqlFetch(jwt, query, { login });
-  return data?.user?.[0] || null;
-}
-
-async function fetchUserById(jwt: string, id: string) {
-  const query = `
-    query MeById($id: Int!) {
-      user(where: { id: { _eq: $id } }, limit: 1) {
-        email
-        login
-      }
-    }
-  `;
-  const asInt = Number(id);
-  if (!Number.isFinite(asInt)) return null;
-  const data = await gqlFetch(jwt, query, { id: asInt });
-  return data?.user?.[0] || null;
-}
-
-async function resolveLocalUser(identifier: string) {
-  const id = identifier.trim();
-  if (!id) return null;
-
-  // Preferred endpoint (new).
-  try {
-    const res = await fetch(`${LOCAL_API}/auth/resolve-user?identifier=${encodeURIComponent(id)}`);
-    const data = await res.json().catch(() => null);
-    if (res.ok && data?.role) {
-      return data as { email: string; nickname?: string; role: string } | null;
-    }
-  } catch {
-    // fallback below
-  }
-
-  // Fallback for older backend instances: search users and match exact email/nickname.
-  try {
-    const res = await fetch(`${LOCAL_API}/admin/users?q=${encodeURIComponent(id)}&role=all`);
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !Array.isArray(data)) return null;
-
-    const needle = id.toLowerCase();
-    const exact =
-      data.find((u: any) => String(u?.email || "").trim().toLowerCase() === needle) ||
-      data.find((u: any) => String(u?.nickname || "").trim().toLowerCase() === needle);
-
-    if (!exact?.role) return null;
-    return {
-      email: String(exact.email || "").trim().toLowerCase(),
-      nickname: String(exact.nickname || "").trim(),
-      role: String(exact.role || "").trim().toLowerCase(),
-    };
-  } catch {
-    return null;
-  }
 }
 
 export default function LoginPage({ embedded = false }: { embedded?: boolean }) {
@@ -185,57 +52,21 @@ export default function LoginPage({ embedded = false }: { embedded?: boolean }) 
       const raw = await authRes.text();
       const jwt = normalizeToken(raw);
 
-      // 2) Identity from JWT (so we query YOUR user, not event_user[0])
-      const ident = getIdentityFromJwt(jwt);
-
-      let me: any = null;
-
-      if (ident.login) {
-        me = await fetchUserByLogin(jwt, ident.login);
-      }
-      if (!me && ident.userId) {
-        me = await fetchUserById(jwt, ident.userId);
-      }
-
-      // Admin bypass: do not check DB for admin.
-      const inputIdentifier = identifier.trim();
-      const adminByInput = inputIdentifier.toLowerCase() === "admin@local.test";
-      const adminByClaims = (ident.roleFromClaims || "").toLowerCase() === "admin";
-
-      let role = "";
-      let email = "";
-      let login = "";
-
-      if (adminByInput || adminByClaims) {
-        role = "admin";
-        email = inputIdentifier.includes("@")
-          ? inputIdentifier.toLowerCase()
-          : String(me?.email || "").trim().toLowerCase() || "admin@local.test";
-        login = String(me?.login || ident.login || inputIdentifier).trim();
-      } else {
-        const candidates = [
-          inputIdentifier,
-          String(ident.login || "").trim(),
-          String(me?.email || "").trim(),
-          String(me?.login || "").trim(),
-        ].filter(Boolean);
-
-        let localUser: { email: string; nickname?: string; role: string } | null = null;
-        for (const c of candidates) {
-          localUser = await resolveLocalUser(c);
-          if (localUser) break;
-        }
-
-        if (!localUser?.role) {
-          throw new Error("Your account is not set up in TaskFlow yet. Please contact an admin to complete your access.");
-        }
-
-        role = String(localUser.role).trim().toLowerCase();
-        email = String(localUser.email || me?.email || "").trim().toLowerCase();
-        login = String(localUser.nickname || me?.login || ident.login || inputIdentifier).trim();
+      // 2) Reboot validates the JWT again and Taskflow issues its own HttpOnly session.
+      const sessionRes = await fetch(`${LOCAL_API}/auth/session`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${jwt}` },
+        credentials: "include",
+      });
+      const session = await sessionRes.json().catch(() => null);
+      if (!sessionRes.ok || !session?.role) {
+        throw new Error(session?.error || "Your account is not set up in Taskflow yet. Please contact an admin to complete your access.");
       }
 
-      auth.setSession({ jwt, email, login, role, displayName: "" });
+      const role = String(session.role).trim().toLowerCase();
+      const email = String(session.email || "").trim().toLowerCase();
+      const login = String(session.nickname || "").trim();
+      auth.setSession({ jwt, email, login, role, displayName: String(session.full_name || "").trim() });
 
       if (role === "admin") nav("/admin");
       else nav("/dashboard");

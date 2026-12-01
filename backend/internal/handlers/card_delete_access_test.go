@@ -36,7 +36,7 @@ func TestDeleteCardOnSharedBoard(t *testing.T) {
 				conn.Exec("INSERT INTO board_members VALUES(10,1)")
 			}
 			req := httptest.NewRequest("POST", "/admin/card/delete", strings.NewReader(`{"card_id":30}`))
-			req.Header.Set("X-User-Role", tc.role)
+			req = authenticatedTestRequest(req, 1, tc.role, "actor", "")
 			w := httptest.NewRecorder()
 			a := &API{conn: conn}
 			a.AdminDeleteCard(w, req)

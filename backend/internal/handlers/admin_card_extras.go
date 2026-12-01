@@ -147,7 +147,7 @@ type createLabelReq struct {
 }
 
 func (a *API) AdminCreateLabel(w http.ResponseWriter, r *http.Request) {
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -204,7 +204,7 @@ type updateLabelReq struct {
 }
 
 func (a *API) AdminUpdateLabel(w http.ResponseWriter, r *http.Request) {
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -235,7 +235,7 @@ type deleteLabelReq struct {
 }
 
 func (a *API) AdminDeleteLabel(w http.ResponseWriter, r *http.Request) {
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -367,7 +367,7 @@ type updateCommentReq struct {
 }
 
 func (a *API) AdminUpdateComment(w http.ResponseWriter, r *http.Request) {
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -400,7 +400,7 @@ type deleteCommentReq struct {
 }
 
 func (a *API) AdminDeleteComment(w http.ResponseWriter, r *http.Request) {
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -876,7 +876,7 @@ func (a *API) AdminAddAssignee(w http.ResponseWriter, r *http.Request) {
 	if !a.allowBoardContentWrite(w, r, 0, "card", req.CardID) {
 		return
 	}
-	if strings.EqualFold(r.Header.Get("X-User-Role"), "student") {
+	if strings.EqualFold(actorRole(r), "student") {
 		boardID, _ := db.GetBoardIDByCardID(a.conn, req.CardID)
 		member, err := db.IsBoardMember(a.conn, boardID, req.UserID)
 		if err != nil || !member {
@@ -921,7 +921,7 @@ func (a *API) AdminRemoveAssignee(w http.ResponseWriter, r *http.Request) {
 	if !a.allowBoardContentWrite(w, r, 0, "card", req.CardID) {
 		return
 	}
-	if strings.EqualFold(r.Header.Get("X-User-Role"), "student") {
+	if strings.EqualFold(actorRole(r), "student") {
 		boardID, _ := db.GetBoardIDByCardID(a.conn, req.CardID)
 		member, err := db.IsBoardMember(a.conn, boardID, req.UserID)
 		if err != nil || !member {

@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"database/sql"
-	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -33,19 +32,10 @@ func TestOwnAttendanceScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"data":{"user":[{"login":"student"}]}}`))
-	}))
-	defer server.Close()
-	t.Setenv("SCHOOL_URL", server.URL)
 	a := &API{conn: conn}
-	token := "header." + base64.RawURLEncoding.EncodeToString([]byte(`{"sub":"student"}`)) + ".signature"
 	request := func() *http.Request {
 		r := httptest.NewRequest("GET", "/?member_id=2", nil)
-		r.Header.Set("Authorization", "Bearer "+token)
-		r.Header.Set("X-User-Login", "other")
-		return r
+		return authenticatedTestRequest(r, 1, "student", "student", "s@test")
 	}
 	w := httptest.NewRecorder()
 	a.MyAttendance(w, request())
@@ -77,7 +67,7 @@ func TestOwnAttendanceScope(t *testing.T) {
 	}
 	w = httptest.NewRecorder()
 	a.MyAttendance(w, httptest.NewRequest("GET", "/", nil))
-	if w.Code != 403 {
+	if w.Code != 401 {
 		t.Fatal("unverified session accepted")
 	}
 }

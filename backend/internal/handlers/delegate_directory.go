@@ -2,14 +2,12 @@ package handlers
 
 import (
 	"bytes"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"strconv"
-	"strings"
-	"taskflow/internal/utils"
 	"time"
+
+	"taskflow/internal/utils"
 )
 
 var directoryClient = &http.Client{Timeout: 15 * time.Second}
@@ -40,52 +38,10 @@ func directoryQuery(token, query string, variables any) (json.RawMessage, error)
 	return result.Data, nil
 }
 
-// Verify the signed token with Reboot before trusting its identity claims.
-func verifiedDirectoryDelegate(token string) bool {
-	parts := strings.Split(token, ".")
-	if len(parts) != 3 {
-		return false
-	}
-	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
-	if err != nil {
-		return false
-	}
-	var claims map[string]any
-	if json.Unmarshal(payload, &claims) != nil {
-		return false
-	}
-	login, _ := claims["login"].(string)
-	if login == "" {
-		login, _ = claims["sub"].(string)
-	}
-	if login == "" {
-		return false
-	}
-	query := `query($login: String!) { user(where: {login: {_eq: $login}}, limit: 1) { login } }`
-	vars := map[string]any{"login": login}
-	if id, err := strconv.Atoi(login); err == nil {
-		query = `query($id: Int!) { user(where: {id: {_eq: $id}}, limit: 1) { login } }`
-		vars = map[string]any{"id": id}
-	}
-	data, err := directoryQuery(token, query, vars)
-	if err != nil {
-		return false
-	}
-	var result struct {
-		User []struct {
-			Login string `json:"login"`
-		} `json:"user"`
-	}
-	if json.Unmarshal(data, &result) != nil || len(result.User) != 1 {
-		return false
-	}
-	return isTemporaryAdmin(result.User[0].Login)
-}
-
 func (a *API) DelegateDirectory(w http.ResponseWriter, r *http.Request) {
-	token := strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
-	if !verifiedDirectoryDelegate(token) {
-		writeErr(w, http.StatusForbidden, "Reboot session is not authorized for delegated directory access")
+	user, ok := currentUser(r)
+	if !ok || !isTemporaryAdmin(user.Login) {
+		writeErr(w, http.StatusForbidden, "Taskflow session is not authorized for delegated directory access")
 		return
 	}
 	var req struct {

@@ -26,16 +26,12 @@ func (a *API) BoardCover(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "invalid board_id")
 		return
 	}
-	if strings.TrimSpace(r.Header.Get("X-User-Email")) == "" && strings.TrimSpace(r.Header.Get("X-User-Login")) == "" {
+	if actorID(r, a.conn) == 0 {
 		writeErr(w, 401, "sign in required")
 		return
 	}
 	actor := actorID(r, a.conn)
-	var role string
-	if err := a.conn.QueryRow(`SELECT role FROM users WHERE id = ? AND is_active = 1`, actor).Scan(&role); err != nil {
-		writeErr(w, 403, "forbidden")
-		return
-	}
+	role := actorRole(r)
 	var name string
 	var owner int64
 	if err := a.conn.QueryRow(`SELECT b.name, sf.supervisor_user_id FROM boards b JOIN supervisor_files sf ON sf.id=b.supervisor_file_id WHERE b.id=?`, id).Scan(&name, &owner); err != nil {

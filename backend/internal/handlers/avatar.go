@@ -405,18 +405,13 @@ func (a *API) AdminRebootAvatar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) CurrentRebootAvatar(w http.ResponseWriter, r *http.Request) {
-	login := strings.ToLower(strings.TrimSpace(firstNonEmpty(
-		r.Header.Get("X-User-Login"),
-		r.URL.Query().Get("login"),
-	)))
-	if login == "" {
-		email := strings.TrimSpace(firstNonEmpty(r.Header.Get("X-User-Email"), r.URL.Query().Get("email")))
-		if email != "" {
-			login = strings.ToLower(strings.TrimSpace(strings.Split(email, "@")[0]))
-		}
+	user, ok := currentUser(r)
+	login := strings.ToLower(strings.TrimSpace(user.Login))
+	if login == "" && ok {
+		login = strings.ToLower(strings.TrimSpace(strings.Split(user.Email, "@")[0]))
 	}
 	if login == "" {
-		http.Error(w, "login required", http.StatusBadRequest)
+		http.Error(w, "sign in required", http.StatusUnauthorized)
 		return
 	}
 

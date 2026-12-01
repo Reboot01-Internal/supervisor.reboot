@@ -3,74 +3,77 @@ package handlers
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
 )
 
-// Reboot verifies the signature before its token claims are used as identity.
-// Client-supplied identity/role headers are not sufficient for private punch records.
 type verifiedRebootUser struct {
 	Login string `json:"login"`
 	Email string `json:"email"`
 }
 
-func verifiedRebootIdentity(w http.ResponseWriter, r *http.Request, fields string) (verifiedRebootUser, bool) {
-	token := strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
-	parts := strings.Split(token, ".")
+// verifyRebootToken uses the decoded claim only to select the identity to ask
+// Reboot about. The identity becomes trusted only when Reboot accepts the same
+// token and returns exactly one matching user.
+func verifyRebootToken(token string) (verifiedRebootUser, error) {
+	parts := strings.Split(strings.TrimSpace(token), ".")
 	if len(parts) != 3 {
-		writeErr(w, 403, "Sign in with your Reboot account to view attendance")
-		return verifiedRebootUser{}, false
+		return verifiedRebootUser{}, errors.New("invalid token")
 	}
 	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
 	if err != nil {
-		writeErr(w, 403, "Invalid Reboot session")
-		return verifiedRebootUser{}, false
+		return verifiedRebootUser{}, errors.New("invalid token")
 	}
 	var claims map[string]any
 	if json.Unmarshal(payload, &claims) != nil {
-		writeErr(w, 403, "Invalid Reboot session")
-		return verifiedRebootUser{}, false
+		return verifiedRebootUser{}, errors.New("invalid token")
 	}
-	identity, _ := claims["sub"].(string)
+	identity, _ := claims["login"].(string)
 	if identity == "" {
-		identity, _ = claims["login"].(string)
+		identity, _ = claims["sub"].(string)
 	}
 	if identity == "" {
-		writeErr(w, 403, "Invalid Reboot identity")
-		return verifiedRebootUser{}, false
+		if hasura, ok := claims["https://hasura.io/jwt/claims"].(map[string]any); ok {
+			identity, _ = hasura["x-hasura-user-id"].(string)
+		}
 	}
-	query := `query($login:String!){user(where:{login:{_eq:$login}},limit:1){` + fields + `}}`
+	identity = strings.TrimSpace(identity)
+	if identity == "" {
+		return verifiedRebootUser{}, errors.New("missing identity")
+	}
+
+	query := `query($login:String!){user(where:{login:{_eq:$login}},limit:1){login email}}`
 	vars := map[string]any{"login": identity}
-	if id, e := strconv.Atoi(identity); e == nil {
-		query = `query($id:Int!){user(where:{id:{_eq:$id}},limit:1){` + fields + `}}`
+	if id, err := strconv.Atoi(identity); err == nil {
+		query = `query($id:Int!){user(where:{id:{_eq:$id}},limit:1){login email}}`
 		vars = map[string]any{"id": id}
 	}
 	data, err := directoryQuery(token, query, vars)
 	if err != nil {
-		writeErr(w, 403, "Could not verify your Reboot session. Sign in again and retry.")
-		return verifiedRebootUser{}, false
+		return verifiedRebootUser{}, err
 	}
 	var result struct {
 		User []verifiedRebootUser `json:"user"`
 	}
 	if json.Unmarshal(data, &result) != nil || len(result.User) != 1 || strings.TrimSpace(result.User[0].Login) == "" {
-		writeErr(w, 403, "Could not verify your Reboot identity")
-		return verifiedRebootUser{}, false
+		return verifiedRebootUser{}, errors.New("identity not verified")
 	}
-	return result.User[0], true
+	result.User[0].Login = strings.ToLower(strings.TrimSpace(result.User[0].Login))
+	result.User[0].Email = strings.ToLower(strings.TrimSpace(result.User[0].Email))
+	return result.User[0], nil
 }
+
 func verifiedAttendanceLogin(w http.ResponseWriter, r *http.Request) (string, bool) {
-	user, ok := verifiedRebootIdentity(w, r, "login")
-	return user.Login, ok
-}
-func (a *API) verifiedAttendanceAdmin(w http.ResponseWriter, r *http.Request) bool {
-	login, ok := verifiedAttendanceLogin(w, r)
-	if !ok {
-		return false
+	user, ok := currentUser(r)
+	if !ok || strings.TrimSpace(user.Login) == "" {
+		writeErr(w, http.StatusUnauthorized, "sign in required")
+		return "", false
 	}
-	verified := r.Clone(r.Context())
-	verified.Header = r.Header.Clone()
-	verified.Header.Set("X-User-Login", login)
-	return a.attendanceAdmin(w, verified)
+	return user.Login, true
+}
+
+func (a *API) verifiedAttendanceAdmin(w http.ResponseWriter, r *http.Request) bool {
+	return a.attendanceAdmin(w, r)
 }

@@ -1,9 +1,9 @@
 package handlers
 
 import (
+	"context"
 	"database/sql"
 	_ "github.com/mattn/go-sqlite3"
-	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
@@ -30,8 +30,15 @@ func TestUserStatusPreservesHistoryAndScopesAccess(t *testing.T) {
 	a := &API{conn: c}
 	change := func(body string, want int) {
 		t.Helper()
+		var user authenticatedUser
+		if err := c.QueryRow(`SELECT id, nickname, email, role FROM users WHERE id=1`).Scan(&user.ID, &user.Login, &user.Email, &user.Role); err != nil {
+			t.Fatal(err)
+		}
+		user.FullName = user.Login
+		req := httptest.NewRequest("POST", "/admin/users/status", strings.NewReader(body))
+		req = req.WithContext(context.WithValue(req.Context(), authContextKey{}, user))
 		w := httptest.NewRecorder()
-		a.UpdateUserStatus(w, httptest.NewRequest("POST", "/admin/users/status", strings.NewReader(body)))
+		a.UpdateUserStatus(w, req)
 		if w.Code != want {
 			t.Fatalf("status %d: %s", w.Code, w.Body.String())
 		}
@@ -60,13 +67,6 @@ func TestUserStatusPreservesHistoryAndScopesAccess(t *testing.T) {
 		if _, e = c.Exec(q); e == nil {
 			t.Fatal("inactive assignment accepted")
 		}
-	}
-	req := httptest.NewRequest("GET", "/admin/profile/summary", nil)
-	req.Header.Set("X-User-Login", "talent")
-	w := httptest.NewRecorder()
-	a.RequireActiveAccount(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Fatal("inactive account allowed") })).ServeHTTP(w, req)
-	if w.Code != 403 {
-		t.Fatal(w.Code)
 	}
 	change(`{"user_id":2,"is_active":true}`, 200)
 	if _, e = c.Exec("INSERT INTO board_members VALUES(11,2)"); e != nil {

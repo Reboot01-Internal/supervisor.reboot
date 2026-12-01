@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	_ "github.com/mattn/go-sqlite3"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 )
@@ -43,8 +44,13 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	api := &API{conn: conn}
+	reportRequest := func(url string) *http.Request {
+		var role string
+		_ = conn.QueryRow(`SELECT role FROM users WHERE id=1`).Scan(&role)
+		return authenticatedTestRequest(httptest.NewRequest("GET", url, nil), 1, role, "actor", "")
+	}
 	w := httptest.NewRecorder()
-	api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month=2025-02", nil))
+	api.AdminMonthlyReport(w, reportRequest("/admin/reports/monthly?month=2025-02"))
 	if w.Code != 200 {
 		t.Fatalf("%d: %s", w.Code, w.Body.String())
 	}
@@ -79,7 +85,7 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	w = httptest.NewRecorder()
-	api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month=2025-02", nil))
+	api.AdminMonthlyReport(w, reportRequest("/admin/reports/monthly?month=2025-02"))
 	if w.Code != 200 {
 		t.Fatal(w.Body.String())
 	}
@@ -90,7 +96,7 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 		t.Fatalf("Piscine mark not reported: %+v", result.Journeys)
 	}
 	w = httptest.NewRecorder()
-	api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month=2025-03", nil))
+	api.AdminMonthlyReport(w, reportRequest("/admin/reports/monthly?month=2025-03"))
 	if err = json.Unmarshal(w.Body.Bytes(), &result); err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +105,7 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 	}
 	for _, month := range []string{"", "invalid", "2025-13", "2999-01"} {
 		w = httptest.NewRecorder()
-		api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month="+month, nil))
+		api.AdminMonthlyReport(w, reportRequest("/admin/reports/monthly?month="+month))
 		if w.Code != 400 {
 			t.Fatalf("month %q: %d", month, w.Code)
 		}
@@ -115,7 +121,7 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	w = httptest.NewRecorder()
-	api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month=2025-02&supervisor_id=2", nil))
+	api.AdminMonthlyReport(w, reportRequest("/admin/reports/monthly?month=2025-02&supervisor_id=2"))
 	if w.Code != 200 {
 		t.Fatalf("supervisor report: %d %s", w.Code, w.Body.String())
 	}
@@ -136,7 +142,7 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	w = httptest.NewRecorder()
-	api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month=2025-02", nil))
+	api.AdminMonthlyReport(w, reportRequest("/admin/reports/monthly?month=2025-02"))
 	if w.Code != 200 {
 		t.Fatalf("inactive report: %d %s", w.Code, w.Body.String())
 	}
@@ -151,7 +157,7 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	w = httptest.NewRecorder()
-	api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month=2025-02", nil))
+	api.AdminMonthlyReport(w, reportRequest("/admin/reports/monthly?month=2025-02"))
 	if w.Code != 200 {
 		t.Fatalf("reactivated report: %d", w.Code)
 	}
@@ -165,7 +171,7 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	w = httptest.NewRecorder()
-	api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month=2025-02", nil))
+	api.AdminMonthlyReport(w, reportRequest("/admin/reports/monthly?month=2025-02"))
 	if w.Code != 403 {
 		t.Fatalf("student access: %d", w.Code)
 	}

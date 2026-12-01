@@ -6,8 +6,8 @@ func TestTemporaryAdminList(t *testing.T) {
 	original := temporaryAdminUsernames
 	t.Cleanup(func() { temporaryAdminUsernames = original })
 	temporaryAdminUsernames = []string{"temporary-test-user"}
-	if resolvedRole(" TEMPORARY-TEST-USER ", "supervisor") != "admin" {
-		t.Fatal("listed username did not receive admin role")
+	if resolvedRole(" TEMPORARY-TEST-USER ", "supervisor") != "supervisor" {
+		t.Fatal("directory delegate changed the database-backed role")
 	}
 	if !isTemporaryAdmin("temporary-test-user") {
 		t.Fatal("listed username did not receive directory delegation")

@@ -8,14 +8,13 @@ import (
 	"taskflow/internal/utils"
 )
 
-// Resolve existing staff only; never use the development actor fallback or caller-supplied role.
+// Admin identity and role come only from the verified Taskflow session.
 func (a *API) attendanceAdmin(w http.ResponseWriter, r *http.Request) bool {
-	login := strings.TrimSpace(r.Header.Get("X-User-Login"))
-	email := strings.TrimSpace(r.Header.Get("X-User-Email"))
-	var storedLogin, role string
+	user, ok := currentUser(r)
+	var role string
 	var active bool
-	err := a.conn.QueryRow("SELECT nickname,role,is_active FROM users WHERE (?<>'' AND LOWER(nickname)=LOWER(?)) OR (?='' AND ?<>'' AND LOWER(email)=LOWER(?))", login, login, login, email, email).Scan(&storedLogin, &role, &active)
-	if err != nil || !active || resolvedRole(storedLogin, role) != "admin" {
+	err := a.conn.QueryRow(`SELECT LOWER(role), is_active FROM users WHERE id = ?`, user.ID).Scan(&role, &active)
+	if !ok || err != nil || !active || role != "admin" {
 		writeErr(w, 403, "admin access required")
 		return false
 	}

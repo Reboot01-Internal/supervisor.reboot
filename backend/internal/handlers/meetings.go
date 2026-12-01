@@ -259,7 +259,7 @@ func (a *API) validateMeetingWrite(role string, actor int64, req createMeetingRe
 }
 
 func (a *API) AdminListMeetings(w http.ResponseWriter, r *http.Request) {
-	role := normalizeRole(r.Header.Get("X-User-Role"))
+	role := normalizeRole(actorRole(r))
 	if role != "admin" && role != "supervisor" && role != "student" {
 		writeErr(w, http.StatusForbidden, "forbidden")
 		return
@@ -276,7 +276,7 @@ func (a *API) AdminListMeetings(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) AdminListMeetingParticipants(w http.ResponseWriter, r *http.Request) {
-	role := normalizeRole(r.Header.Get("X-User-Role"))
+	role := normalizeRole(actorRole(r))
 	actor := actorID(r, a.conn)
 	meetingID, err := parseInt64Query(r, "meeting_id")
 	if err != nil || meetingID <= 0 {
@@ -367,7 +367,7 @@ func buildMeetingsICS(meetings []models.Meeting) string {
 }
 
 func (a *API) AdminCreateMeeting(w http.ResponseWriter, r *http.Request) {
-	role := normalizeRole(r.Header.Get("X-User-Role"))
+	role := normalizeRole(actorRole(r))
 	if role != "admin" && role != "supervisor" {
 		writeErr(w, http.StatusForbidden, "only admin or supervisor can create meetings")
 		return
@@ -409,7 +409,7 @@ func (a *API) AdminCreateMeeting(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) ExportMeetingsCalendar(w http.ResponseWriter, r *http.Request) {
-	role := normalizeRole(r.Header.Get("X-User-Role"))
+	role := normalizeRole(actorRole(r))
 	if role != "admin" && role != "supervisor" && role != "student" {
 		writeErr(w, http.StatusForbidden, "forbidden")
 		return
@@ -446,7 +446,7 @@ func (a *API) ExportMeetingsCalendar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) AdminUpdateMeeting(w http.ResponseWriter, r *http.Request) {
-	role := normalizeRole(r.Header.Get("X-User-Role"))
+	role := normalizeRole(actorRole(r))
 	if role != "admin" && role != "supervisor" {
 		writeErr(w, http.StatusForbidden, "only admin or supervisor can edit meetings")
 		return
@@ -495,7 +495,7 @@ func (a *API) AdminUpdateMeeting(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) AdminUpdateMeetingStatus(w http.ResponseWriter, r *http.Request) {
-	role := normalizeRole(r.Header.Get("X-User-Role"))
+	role := normalizeRole(actorRole(r))
 	if role != "admin" && role != "supervisor" {
 		writeErr(w, http.StatusForbidden, "only admin or supervisor can update meeting status")
 		return
@@ -567,7 +567,7 @@ func (a *API) AdminUpdateMeetingStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) AdminUpdateMeetingParticipant(w http.ResponseWriter, r *http.Request) {
-	role := normalizeRole(r.Header.Get("X-User-Role"))
+	role := normalizeRole(actorRole(r))
 	if role != "admin" && role != "supervisor" && role != "student" {
 		writeErr(w, http.StatusForbidden, "forbidden")
 		return
@@ -629,7 +629,7 @@ func (a *API) AdminUpdateMeetingParticipant(w http.ResponseWriter, r *http.Reque
 }
 
 func (a *API) AdminDeleteMeeting(w http.ResponseWriter, r *http.Request) {
-	role := normalizeRole(r.Header.Get("X-User-Role"))
+	role := normalizeRole(actorRole(r))
 	if role != "admin" && role != "supervisor" {
 		writeErr(w, http.StatusForbidden, "only admin or supervisor can delete meetings")
 		return

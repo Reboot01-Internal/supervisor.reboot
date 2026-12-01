@@ -46,7 +46,8 @@ func TestWhiteboardSharedPersistenceAndAccess(t *testing.T) {
 	}
 	for _, login := range []string{"admin1", "admin2"} {
 		r := httptest.NewRequest("GET", "/admin/whiteboard", nil)
-		r.Header.Set("X-User-Login", login)
+		ids := map[string]int64{"admin1": 1, "admin2": 2}
+		r = authenticatedTestRequest(r, ids[login], "admin", login, "")
 		w := httptest.NewRecorder()
 		a.AdminWhiteboard(w, r)
 		if w.Code != 200 || !strings.Contains(w.Body.String(), "Shared idea") {
@@ -55,8 +56,9 @@ func TestWhiteboardSharedPersistenceAndAccess(t *testing.T) {
 	}
 	for _, login := range []string{"student", "inactive", "", "unknown"} {
 		r := httptest.NewRequest("GET", "/admin/whiteboard", nil)
-		r.Header.Set("X-User-Login", login)
-		r.Header.Set("X-User-Role", "admin")
+		ids := map[string]int64{"student": 3, "inactive": 4}
+		roles := map[string]string{"student": "student", "inactive": "admin"}
+		r = authenticatedTestRequest(r, ids[login], roles[login], login, "")
 		w := httptest.NewRecorder()
 		a.AdminWhiteboard(w, r)
 		if w.Code != 403 {
@@ -112,7 +114,13 @@ func TestWhiteboardMigratesExistingNotesWithoutDeletingBackups(t *testing.T) {
 func TestWhiteboardWebSocketCollaboration(t *testing.T) {
 	a := whiteboardTestAPI(t)
 	mux := http.NewServeMux()
-	mux.HandleFunc("/admin/whiteboard/stream", a.WhiteboardStream)
+	mux.HandleFunc("/admin/whiteboard/stream", func(w http.ResponseWriter, r *http.Request) {
+		login := r.URL.Query().Get("login")
+		ids := map[string]int64{"admin1": 1, "admin2": 2, "student": 3}
+		roles := map[string]string{"admin1": "admin", "admin2": "admin", "student": "student"}
+		names := map[string]string{"admin1": "First Admin", "admin2": "Second Admin", "student": "Student"}
+		a.WhiteboardStream(w, authenticatedTestRequestWithName(r, ids[login], roles[login], login, "", names[login]))
+	})
 	server := httptest.NewServer(mux)
 	defer server.Close()
 	url := "ws" + strings.TrimPrefix(server.URL, "http") + "/admin/whiteboard/stream?login="
@@ -205,7 +213,9 @@ func TestMultipleWhiteboardCreationAndPersistence(t *testing.T) {
 	a := whiteboardTestAPI(t)
 	request := func(method, path, login, body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
-		r.Header.Set("X-User-Login", login)
+		ids := map[string]int64{"admin1": 1, "admin2": 2, "student": 3}
+		roles := map[string]string{"admin1": "admin", "admin2": "admin", "student": "student"}
+		r = authenticatedTestRequest(r, ids[login], roles[login], login, "")
 		w := httptest.NewRecorder()
 		if strings.Split(path, "?")[0] == "/admin/whiteboards" {
 			a.AdminWhiteboards(w, r)
@@ -279,7 +289,11 @@ func TestWhiteboardRoomsIsolateWebSocketUpdatesAndPresence(t *testing.T) {
 		}
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("/stream", a.WhiteboardStream)
+	mux.HandleFunc("/stream", func(w http.ResponseWriter, r *http.Request) {
+		login := r.URL.Query().Get("login")
+		ids := map[string]int64{"admin1": 1, "admin2": 2}
+		a.WhiteboardStream(w, authenticatedTestRequest(r, ids[login], "admin", login, ""))
+	})
 	server := httptest.NewServer(mux)
 	defer server.Close()
 	read := func(c *websocket.Conn) map[string]json.RawMessage {

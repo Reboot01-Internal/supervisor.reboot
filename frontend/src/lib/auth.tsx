@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_URL } from "./api";
 
 type AuthState = {
   jwt: string;
@@ -59,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>(readStorage);
 
   const logout = useCallback(() => {
+    void fetch(`${API_URL}/auth/logout`, { method: "POST", credentials: "include" }).catch(() => {});
     document.body.classList.remove("admin-dark-theme");
     localStorage.removeItem("jwt");
     localStorage.removeItem("role");

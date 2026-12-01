@@ -9,7 +9,7 @@ import (
 // Creation roles are snapshots: later edits and role changes do not transfer ownership.
 // Adding a talent card to a staff list is allowed; changing that list is not.
 func (a *API) allowBoardContentWrite(w http.ResponseWriter, r *http.Request, boardID int64, kind string, id int64) bool {
-	role := strings.ToLower(strings.TrimSpace(r.Header.Get("X-User-Role")))
+	role := strings.ToLower(strings.TrimSpace(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}

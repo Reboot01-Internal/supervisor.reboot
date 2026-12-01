@@ -446,7 +446,7 @@ func (a *API) AdminSupervisorActivity(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) AdminTaskCompletionStats(w http.ResponseWriter, r *http.Request) {
-	role := normalizeRole(r.Header.Get("X-User-Role"))
+	role := normalizeRole(actorRole(r))
 	actor := actorID(r, a.conn)
 	if role != "admin" && role != "supervisor" {
 		writeErr(w, http.StatusForbidden, "forbidden")
@@ -583,7 +583,7 @@ func (a *API) AdminCreateBoard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -642,7 +642,7 @@ func (a *API) AdminListBoardsByFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -691,7 +691,7 @@ func (a *API) AdminUpdateBoard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -739,7 +739,7 @@ func (a *API) AdminUpdateBoardStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -801,7 +801,7 @@ func (a *API) AdminReassignBoard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -862,7 +862,7 @@ func (a *API) AdminDeleteBoard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -1008,7 +1008,7 @@ func (a *API) AdminRemoveBoardMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -1069,7 +1069,7 @@ func (a *API) AdminRemoveBoardMember(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) AdminAllBoards(w http.ResponseWriter, r *http.Request) {
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}

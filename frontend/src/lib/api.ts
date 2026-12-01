@@ -26,14 +26,6 @@ export function authHeaders(options: RequestInit = {}): Record<string, string> {
     headers["Content-Type"] = "application/json";
   }
 
-  const email = (localStorage.getItem("email") || "").trim();
-  const role = (localStorage.getItem("role") || "").trim();
-  const login = (localStorage.getItem("login") || "").trim();
-
-  if (email) headers["X-User-Email"] = email;
-  if (role) headers["X-User-Role"] = role;
-  if (login) headers["X-User-Login"] = login;
-
   return headers;
 }
 
@@ -55,6 +47,7 @@ async function requestAPI(path: string, options: RequestInit = {}) {
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
     headers,
+    credentials: "include",
   });
 
   if (res.status === 401) {

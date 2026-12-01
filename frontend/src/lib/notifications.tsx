@@ -40,18 +40,13 @@ type NotificationsContextValue = {
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(null);
 
-function wsUrl(email: string, login: string, role: string) {
+function wsUrl() {
   const base = API_URL.replace(/^http/i, "ws");
-  const query = new URLSearchParams();
-  if (email) query.set("email", email);
-  if (login) query.set("login", login);
-  if (role) query.set("role", role);
-  const suffix = query.toString();
-  return `${base}/admin/notifications/stream${suffix ? `?${suffix}` : ""}`;
+  return `${base}/admin/notifications/stream`;
 }
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
-  const { authenticated, email, login, role, isAdmin } = useAuth();
+  const { authenticated, email, login, isAdmin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -146,7 +141,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     };
 
     const connect = () => {
-      const socket = new WebSocket(wsUrl(email, login, role));
+      const socket = new WebSocket(wsUrl());
       socketRef.current = socket;
 
       socket.onopen = () => {
@@ -214,7 +209,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       socketRef.current?.close();
       socketRef.current = null;
     };
-  }, [authenticated, email, login, role, isAdmin, isNotificationsPage, navigate]);
+  }, [authenticated, email, login, isAdmin, isNotificationsPage, navigate]);
 
   const value = useMemo<NotificationsContextValue>(() => {
     const unreadCount = items.filter((item) => !item.is_read && item.id > lastSeen).length;

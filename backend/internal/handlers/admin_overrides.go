@@ -2,10 +2,16 @@ package handlers
 
 import "strings"
 
-// temporaryAdminUsernames is the ONLY list to edit for temporary admin access.
+// resolvedRole deliberately ignores caller input. The role stored on the user
+// row is authoritative; temporary delegates keep directory access only.
+func resolvedRole(_ string, databaseRole string) string {
+	return strings.ToLower(strings.TrimSpace(databaseRole))
+}
+
+// temporaryAdminUsernames is the ONLY list to edit for delegated Reboot directory access.
 // Add or remove Reboot usernames here (not names or emails), then restart the API.
-// These accounts receive TaskFlow admin access and verified server-side Reboot
-// directory lookups. Accounts must still exist and be active in TaskFlow.
+// Taskflow roles still come from the users table. Accounts must also exist and
+// be active in Taskflow.
 var temporaryAdminUsernames = []string{
 	"falmoath",
 }

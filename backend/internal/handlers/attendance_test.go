@@ -31,8 +31,9 @@ func TestAttendanceMembership(t *testing.T) {
 	call := func(login, method, body string, want int) {
 		t.Helper()
 		r := httptest.NewRequest(method, "/admin/attendance/members", strings.NewReader(body))
-		r.Header.Set("X-User-Login", login)
-		r.Header.Set("X-User-Role", "admin")
+		ids := map[string]int64{"staff": 1, "talent": 2, "super": 3}
+		roles := map[string]string{"staff": "admin", "talent": "student", "super": "supervisor"}
+		r = authenticatedTestRequest(r, ids[login], roles[login], login, login+"@test")
 		w := httptest.NewRecorder()
 		a.AttendanceMembers(w, r)
 		if w.Code != want {

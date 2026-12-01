@@ -58,7 +58,8 @@ func TestPiscineStatusesRejectTalents(t *testing.T) {
 	for name, handler := range map[string]http.HandlerFunc{"rust": api.RustPiscineStatuses, "js": api.JSPiscineStatuses} {
 		t.Run(name, func(t *testing.T) {
 			response := httptest.NewRecorder()
-			handler(response, httptest.NewRequest("GET", "/admin/users/"+name+"-status", nil))
+			r := authenticatedTestRequest(httptest.NewRequest("GET", "/admin/users/"+name+"-status", nil), 1, "student", "test-talent", "")
+			handler(response, r)
 			if response.Code != http.StatusForbidden {
 				t.Fatalf("got %d, want 403", response.Code)
 			}

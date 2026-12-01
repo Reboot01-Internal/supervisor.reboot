@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"database/sql"
-	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -63,10 +62,9 @@ func TestPrivateNotesFollowReassignmentAndOnlyAdminsResolve(t *testing.T) {
 	call := func(handler http.HandlerFunc, login, method, path, body string, want int) []byte {
 		t.Helper()
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
-		payload, _ := json.Marshal(map[string]string{"sub": login})
-		r.Header.Set("Authorization", "Bearer header."+base64.RawURLEncoding.EncodeToString(payload)+".signature")
-		r.Header.Set("X-User-Role", "admin")
-		r.Header.Set("X-User-Email", "admin@example.test")
+		ids := map[string]int64{"admin": 1, "first": 2, "second": 3, "talent": 4}
+		roles := map[string]string{"admin": "admin", "first": "supervisor", "second": "supervisor", "talent": "student"}
+		r = authenticatedTestRequest(r, ids[login], roles[login], login, login+"@example.test")
 		w := httptest.NewRecorder()
 		handler(w, r)
 		if w.Code != want {

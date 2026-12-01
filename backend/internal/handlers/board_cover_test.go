@@ -57,9 +57,9 @@ func TestBoardCoverAccessAndValidation(t *testing.T) {
 		writer.Close()
 		req := httptest.NewRequest("POST", "/admin/boards/cover?board_id="+tc.board, &body)
 		req.Header.Set("Content-Type", writer.FormDataContentType())
-		req.Header.Set("X-User-Email", tc.email)
-		// A claimed admin role must not grant a non-admin permission.
-		req.Header.Set("X-User-Role", "admin")
+		ids := map[string]int64{"admin@test": 1, "owner@test": 2, "member@test": 3, "other@test": 4}
+		roles := map[string]string{"admin@test": "admin", "owner@test": "supervisor", "member@test": "supervisor", "other@test": "supervisor"}
+		req = authenticatedTestRequest(req, ids[tc.email], roles[tc.email], "", tc.email)
 		rec := httptest.NewRecorder()
 		api.BoardCover(rec, req)
 		if rec.Code != tc.want {
@@ -71,7 +71,8 @@ func TestBoardCoverAccessAndValidation(t *testing.T) {
 		want  int
 	}{{"member@test", 200}, {"other@test", 403}, {"", 401}} {
 		req := httptest.NewRequest("GET", "/admin/boards/cover?board_id=10", nil)
-		req.Header.Set("X-User-Email", tc.email)
+		ids := map[string]int64{"member@test": 3, "other@test": 4}
+		req = authenticatedTestRequest(req, ids[tc.email], "supervisor", "", tc.email)
 		rec := httptest.NewRecorder()
 		api.BoardCover(rec, req)
 		if rec.Code != tc.want {

@@ -8,7 +8,7 @@ import (
 
 // WorkspaceCalendar returns cards only from boards visible to the current actor.
 func (a *API) WorkspaceCalendar(w http.ResponseWriter, r *http.Request) {
-	role := strings.ToLower(strings.TrimSpace(r.Header.Get("X-User-Role")))
+	role := strings.ToLower(strings.TrimSpace(actorRole(r)))
 	actor := actorID(r, a.conn)
 	if role != "admin" && role != "supervisor" && role != "student" {
 		writeErr(w, 403, "forbidden")

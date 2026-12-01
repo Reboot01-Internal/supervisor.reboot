@@ -23,7 +23,7 @@ func (a *API) AdminDuplicateBoard(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "board_id and name required")
 		return
 	}
-	role := strings.ToLower(strings.TrimSpace(r.Header.Get("X-User-Role")))
+	role := strings.ToLower(strings.TrimSpace(actorRole(r)))
 	if role != "admin" && role != "supervisor" {
 		writeErr(w, 403, "only admin or supervisor can duplicate boards")
 		return
@@ -65,7 +65,7 @@ func (a *API) AdminDuplicateBoard(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) AdminDuplicateBoardName(w http.ResponseWriter, r *http.Request) {
-	role := strings.ToLower(strings.TrimSpace(r.Header.Get("X-User-Role")))
+	role := strings.ToLower(strings.TrimSpace(actorRole(r)))
 	if role != "admin" && role != "supervisor" {
 		writeErr(w, 403, "only admin or supervisor can duplicate boards")
 		return

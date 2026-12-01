@@ -21,7 +21,10 @@ func TestPiscineExclusionPermissionsAndMonth(t *testing.T) {
 	api := &API{conn: conn}
 	call := func(body string) int {
 		w := httptest.NewRecorder()
-		api.MarkPiscineExclusion(w, httptest.NewRequest("POST", "/admin/reports/piscine", strings.NewReader(body)))
+		var role string
+		_ = conn.QueryRow(`SELECT role FROM users WHERE id=1`).Scan(&role)
+		r := authenticatedTestRequest(httptest.NewRequest("POST", "/admin/reports/piscine", strings.NewReader(body)), 1, role, "actor", "")
+		api.MarkPiscineExclusion(w, r)
 		return w.Code
 	}
 	if got := call(`{"user_id":3,"month":"2025-02","in_piscine":true}`); got != 403 {
@@ -39,7 +42,8 @@ func TestPiscineExclusionPermissionsAndMonth(t *testing.T) {
 		body string
 	}{{"/admin/reports/piscine?user_id=2&month=2025-02", 200, `"in_piscine":true`}, {"/admin/reports/piscine?user_id=2&month=2025-03", 200, `"in_piscine":false`}, {"/admin/reports/piscine?user_id=3&month=2025-02", 403, ""}} {
 		w := httptest.NewRecorder()
-		api.MarkPiscineExclusion(w, httptest.NewRequest("GET", tc.url, nil))
+		r := authenticatedTestRequest(httptest.NewRequest("GET", tc.url, nil), 1, "supervisor", "actor", "")
+		api.MarkPiscineExclusion(w, r)
 		if w.Code != tc.code || !strings.Contains(w.Body.String(), tc.body) {
 			t.Fatalf("Read mark: %d %s", w.Code, w.Body.String())
 		}

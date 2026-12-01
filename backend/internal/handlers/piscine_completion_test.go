@@ -61,6 +61,9 @@ func TestPiscineSyncPreservesHistoryAndProratesReport(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := &API{conn: conn}
+	request := func(method, url string) *http.Request {
+		return authenticatedTestRequest(httptest.NewRequest(method, url, nil), 1, "admin", "admin", "a")
+	}
 	type journey struct {
 		InPiscine    bool   `json:"in_piscine"`
 		Target       int    `json:"meeting_target"`
@@ -69,7 +72,7 @@ func TestPiscineSyncPreservesHistoryAndProratesReport(t *testing.T) {
 	read := func(month string) []journey {
 		t.Helper()
 		w := httptest.NewRecorder()
-		a.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month="+month, nil))
+		a.AdminMonthlyReport(w, request("GET", "/admin/reports/monthly?month="+month))
 		if w.Code != 200 {
 			t.Fatalf("%d %s", w.Code, w.Body.String())
 		}
@@ -114,7 +117,7 @@ func TestPiscineSyncPreservesHistoryAndProratesReport(t *testing.T) {
 		t.Fatalf("did not restore full monthly target: %+v", march)
 	}
 	w := httptest.NewRecorder()
-	a.MarkPiscineExclusion(w, httptest.NewRequest("GET", "/admin/reports/piscine?user_id=3&month=2025-02", nil))
+	a.MarkPiscineExclusion(w, request("GET", "/admin/reports/piscine?user_id=3&month=2025-02"))
 	var mark struct {
 		InPiscine bool   `json:"in_piscine"`
 		ResumedAt string `json:"resumed_at"`

@@ -24,7 +24,7 @@ func (a *API) AdminGetBoardFull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -112,7 +112,7 @@ func (a *API) AdminCreateList(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "board_id and title required")
 		return
 	}
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -155,7 +155,7 @@ func (a *API) AdminUpdateList(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -201,7 +201,7 @@ func (a *API) AdminDeleteList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -278,7 +278,7 @@ func (a *API) AdminCreateCard(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "list_id and title required")
 		return
 	}
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -315,7 +315,7 @@ func (a *API) AdminMoveCard(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid params")
 		return
 	}
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -358,7 +358,7 @@ func (a *API) AdminReorderCards(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "list_id and ids required")
 		return
 	}
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -431,7 +431,7 @@ func (a *API) AdminUpdateCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -537,7 +537,7 @@ func (a *API) AdminDeleteCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}
@@ -590,7 +590,7 @@ func (a *API) AdminGetCardFull(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid card_id")
 		return
 	}
-	role := strings.TrimSpace(strings.ToLower(r.Header.Get("X-User-Role")))
+	role := strings.TrimSpace(strings.ToLower(actorRole(r)))
 	if role == "" {
 		role = "admin"
 	}

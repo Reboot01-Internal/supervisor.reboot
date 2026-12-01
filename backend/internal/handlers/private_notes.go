@@ -3,7 +3,6 @@ package handlers
 import (
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"taskflow/internal/db"
@@ -20,25 +19,12 @@ func validPrivateNoteCategory(category string) bool {
 
 func (a *API) privateNoteViewer(w http.ResponseWriter, r *http.Request) (int64, string, bool) {
 	w.Header().Set("Cache-Control", "no-store")
-	user, ok := verifiedRebootIdentity(w, r, "login email")
-	if !ok {
-		return 0, "", false
-	}
-	email := strings.TrimSpace(user.Email)
-	var id int64
-	var role string
-	var active bool
-	err := a.conn.QueryRowContext(r.Context(), "SELECT id, role, is_active FROM users WHERE email = ? COLLATE NOCASE", email).Scan(&id, &role, &active)
-	if email == "" || err != nil || !active {
+	user, ok := currentUser(r)
+	if !ok || (user.Role != "admin" && user.Role != "supervisor") {
 		writeErr(w, http.StatusForbidden, "Staff access required")
 		return 0, "", false
 	}
-	role = resolvedRole(user.Login, role)
-	if role != "admin" && role != "supervisor" {
-		writeErr(w, http.StatusForbidden, "Staff access required")
-		return 0, "", false
-	}
-	return id, role, true
+	return user.ID, user.Role, true
 }
 
 func (a *API) AdminPrivateNotes(w http.ResponseWriter, r *http.Request) {

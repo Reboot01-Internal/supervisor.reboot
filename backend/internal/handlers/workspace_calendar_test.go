@@ -25,7 +25,9 @@ func TestWorkspaceCalendarAccess(t *testing.T) {
 		status int
 	}{{"admin", 3, 200}, {"supervisor", 2, 200}, {"student", 1, 200}, {"", 0, 403}} {
 		req := httptest.NewRequest("GET", "/admin/workspace-calendar", nil)
-		req.Header.Set("X-User-Role", tc.role)
+		if tc.role != "" {
+			req = authenticatedTestRequest(req, 1, tc.role, "owner", "owner@test")
+		}
 		w := httptest.NewRecorder()
 		(&API{conn: conn}).WorkspaceCalendar(w, req)
 		if w.Code != tc.status {

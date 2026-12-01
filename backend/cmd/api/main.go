@@ -52,10 +52,6 @@ func main() {
 		log.Fatal(err)
 	}
 
-	if err := db.SeedAdmin(conn); err != nil {
-		log.Fatal(err)
-	}
-
 	api := handlers.NewAPI(conn, discord.NewFromEnv())
 	api.StartDiscordReminderWorker()
 	api.StartAttendanceRequirementWorker()
@@ -79,11 +75,6 @@ func main() {
 			"Accept",
 			"Authorization",
 			"Content-Type",
-
-			//   allow your identity headers
-			"X-User-Email",
-			"X-User-Role",
-			"X-User-Login",
 		},
 		ExposedHeaders: []string{
 			"Content-Type",
@@ -96,19 +87,22 @@ func main() {
 		_, _ = w.Write([]byte("ok"))
 	})
 
-	// auth (hardcoded)
-	r.Post("/auth/login", api.Login)
-	r.Get("/auth/me", api.Me)
-	r.Get("/auth/resolve-user", api.ResolveUserRole)
-
-	r.Post("/api/delegate/directory", api.DelegateDirectory)
-	r.Get("/api/avatar/current", api.CurrentRebootAvatar)
-	r.Get("/api/avatar/{userID}", api.RebootAvatarByID)
-	r.Get("/api/avatar", api.AdminRebootAvatar)
+	// Exchange a Reboot credential for a server-side Taskflow session.
+	r.Post("/auth/session", api.CreateSession)
+	r.Group(func(pr chi.Router) {
+		pr.Use(api.RequireSession)
+		pr.Get("/auth/me", api.Me)
+		pr.Get("/auth/resolve-user", api.ResolveUserRole)
+		pr.Post("/auth/logout", api.Logout)
+		pr.Post("/api/delegate/directory", api.DelegateDirectory)
+		pr.Get("/api/avatar/current", api.CurrentRebootAvatar)
+		pr.Get("/api/avatar/{userID}", api.RebootAvatarByID)
+		pr.Get("/api/avatar", api.AdminRebootAvatar)
+	})
 
 	// admin
 	r.Route("/admin", func(ar chi.Router) {
-		ar.Use(api.RequireActiveAccount)
+		ar.Use(api.RequireSession)
 		ar.Get("/attendance/requirements", api.AttendanceRequirements)
 		ar.Post("/attendance/requirements", api.AttendanceRequirements)
 		ar.Get("/attendance/records", api.AttendanceRecords)
@@ -238,7 +232,7 @@ func main() {
 
 	// supervisor
 	r.Route("/supervisor", func(sr chi.Router) {
-		sr.Use(api.RequireActiveAccount)
+		sr.Use(api.RequireSession)
 		sr.Get("/board-members", api.AdminListBoardMembers)
 		sr.Post("/board-members", api.SupervisorAddBoardMember)
 		sr.Get("/eligible-students", api.SupervisorEligibleStudents)
@@ -291,6 +285,7 @@ func runMigrations(conn *sql.DB) error {
 		"migrations/025_board_content_roles.sql",
 		"migrations/026_piscine_resume_dates.sql",
 		"migrations/027_supervisor_stipend_payments.sql",
+		"migrations/028_auth_sessions.sql",
 		// "migrations/006_users_nickname_cohort.sql",
 	}
 

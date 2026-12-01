@@ -12,7 +12,7 @@ async function usesDelegatedDirectory(jwt: string): Promise<boolean> {
   let pending = capabilities.get(key);
   if (!pending) {
     capabilities.clear();
-    pending = fetch(`${API_URL}/auth/resolve-user?identifier=${encodeURIComponent(login)}`)
+    pending = fetch(`${API_URL}/auth/resolve-user`, { credentials: "include" })
       .then(async response => {
         if (!response.ok) throw new Error("Unable to check directory access.");
         const user = await response.json();
@@ -36,5 +36,6 @@ export async function fetchRebootDirectory(
     method: "POST",
     headers: { Authorization: `Bearer ${jwt}`, "Content-Type": "application/json" },
     body: JSON.stringify(delegated ? { operation, variables } : { query, variables }),
+    credentials: delegated ? "include" : "omit",
   });
 }

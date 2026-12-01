@@ -92,7 +92,7 @@ export function useSharedWhiteboard(login: string, email: string, starter: () =>
     function connect() {
       if (disposed) return;
       if (!navigator.onLine) { reconnect=setTimeout(connect,1000);return; }
-      const query = new URLSearchParams({login,email,board_id:boardID});
+      const query = new URLSearchParams({board_id:boardID});
       const ws = new WebSocket(`${API_URL.replace(/^http/i,'ws')}/admin/whiteboard/stream?${query}`);
       socket.current=ws;ready.current=false;sent.current.clear();
       ws.onmessage = event => {

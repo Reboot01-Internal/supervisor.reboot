@@ -104,7 +104,7 @@ func calendarProviderLabel(provider string) string {
 }
 
 func (a *API) ListCalendarConnections(w http.ResponseWriter, r *http.Request) {
-	role := normalizeRole(r.Header.Get("X-User-Role"))
+	role := normalizeRole(actorRole(r))
 	if role != "admin" && role != "supervisor" && role != "student" {
 		writeErr(w, http.StatusForbidden, "forbidden")
 		return
@@ -119,7 +119,7 @@ func (a *API) ListCalendarConnections(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) StartCalendarConnection(w http.ResponseWriter, r *http.Request) {
-	role := normalizeRole(r.Header.Get("X-User-Role"))
+	role := normalizeRole(actorRole(r))
 	if role != "admin" && role != "supervisor" && role != "student" {
 		writeErr(w, http.StatusForbidden, "forbidden")
 		return
@@ -241,7 +241,7 @@ func (a *API) CompleteCalendarConnection(w http.ResponseWriter, r *http.Request)
 }
 
 func (a *API) DisconnectCalendarConnection(w http.ResponseWriter, r *http.Request) {
-	role := normalizeRole(r.Header.Get("X-User-Role"))
+	role := normalizeRole(actorRole(r))
 	if role != "admin" && role != "supervisor" && role != "student" {
 		writeErr(w, http.StatusForbidden, "forbidden")
 		return

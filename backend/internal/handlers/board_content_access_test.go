@@ -51,8 +51,8 @@ func contentTestAPI(t *testing.T) *API {
 func contentRequest(t *testing.T, fn http.HandlerFunc, role, email, body string, want int) *httptest.ResponseRecorder {
 	t.Helper()
 	r := httptest.NewRequest("POST", "/", strings.NewReader(body))
-	r.Header.Set("X-User-Role", role)
-	r.Header.Set("X-User-Email", email)
+	id := map[string]int64{"admin@test": 1, "sup@test": 2, "a@test": 3, "b@test": 4, "out@test": 5}[email]
+	r = authenticatedTestRequest(r, id, role, strings.Split(email, "@")[0], email)
 	w := httptest.NewRecorder()
 	fn(w, r)
 	if w.Code != want {

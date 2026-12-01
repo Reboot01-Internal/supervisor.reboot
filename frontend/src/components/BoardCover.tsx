@@ -16,7 +16,7 @@ export default function BoardCover({ board, onUpdated }: { board: CoverBoard; on
     if (project || !board.cover_version) return;
     const abort = new AbortController();
     let objectURL = "";
-    fetch(`${API_URL}/admin/boards/cover?board_id=${board.id}&v=${encodeURIComponent(board.cover_version)}`, { headers: authHeaders(), signal: abort.signal })
+    fetch(`${API_URL}/admin/boards/cover?board_id=${board.id}&v=${encodeURIComponent(board.cover_version)}`, { headers: authHeaders(), credentials: "include", signal: abort.signal })
       .then((res) => { if (!res.ok) throw new Error("Unable to load cover"); return res.blob(); })
       .then((blob) => { if (!abort.signal.aborted) { objectURL = URL.createObjectURL(blob); setCustom(objectURL); } })
       .catch(() => { /* Keep the default illustration if a custom cover is unavailable. */ });

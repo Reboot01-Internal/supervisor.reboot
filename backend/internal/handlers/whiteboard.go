@@ -103,24 +103,12 @@ func (a *API) requestWhiteboard(w http.ResponseWriter, r *http.Request) (*whiteb
 	return a.whiteboardRoom(id), true
 }
 func (a *API) whiteboardIdentity(w http.ResponseWriter, r *http.Request) (whiteboardPerson, bool) {
-	// Resolve an active existing admin, using the same identity contract as other workspace endpoints.
-	verified := r.Clone(r.Context())
-	verified.Header = r.Header.Clone()
-	for _, key := range []string{"Login", "Email"} {
-		if verified.Header.Get("X-User-"+key) == "" {
-			verified.Header.Set("X-User-"+key, r.URL.Query().Get(strings.ToLower(key)))
-		}
-	}
-	if !a.attendanceAdmin(w, verified) {
+	if !a.attendanceAdmin(w, r) {
 		return whiteboardPerson{}, false
 	}
-	login, email := verified.Header.Get("X-User-Login"), verified.Header.Get("X-User-Email")
+	user, _ := currentUser(r)
 	var person whiteboardPerson
-	err := a.conn.QueryRow(`SELECT id,COALESCE(full_name,''),COALESCE(nickname,'') FROM users WHERE (?<>'' AND LOWER(nickname)=LOWER(?)) OR (?='' AND ?<>'' AND LOWER(email)=LOWER(?))`, login, login, login, email, email).Scan(&person.ID, &person.Name, &person.Login)
-	if err != nil {
-		writeErr(w, 403, "admin access required")
-		return person, false
-	}
+	person.ID, person.Name, person.Login = user.ID, user.FullName, user.Login
 	if person.Name == "" {
 		person.Name = person.Login
 	}
