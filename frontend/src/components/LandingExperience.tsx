@@ -63,7 +63,7 @@ export const landingTeam = [
   {
     "name": "Ali AbdulHussain",
     "username": "aabdulhu",
-    "photo": "/team/aabdulhu.png",
+    "photo": "/team/aabdulhu.jpg",
     "role": "Supervisor",
     "group": "supervisor"
   },
