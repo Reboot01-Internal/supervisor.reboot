@@ -107,8 +107,11 @@ func main() {
 	r.Get("/api/avatar", api.AdminRebootAvatar)
 
 	// admin
+	r.Get("/monthly-winner", api.MonthlyWinner)
+	r.Get("/monthly-winner/portrait", api.MonthlyWinnerPortrait)
 	r.Route("/admin", func(ar chi.Router) {
 		ar.Use(api.RequireActiveAccount)
+		ar.Post("/monthly-winner", api.SaveMonthlyWinner)
 		ar.Get("/attendance/requirements", api.AttendanceRequirements)
 		ar.Post("/attendance/requirements", api.AttendanceRequirements)
 		ar.Get("/attendance/records", api.AttendanceRecords)
@@ -291,6 +294,7 @@ func runMigrations(conn *sql.DB) error {
 		"migrations/025_board_content_roles.sql",
 		"migrations/026_piscine_resume_dates.sql",
 		"migrations/027_supervisor_stipend_payments.sql",
+		"migrations/028_monthly_winners.sql",
 		// "migrations/006_users_nickname_cohort.sql",
 	}
 

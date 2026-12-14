@@ -1,0 +1,26 @@
+.admin-monthly-winner { margin-bottom: 24px; }
+.admin-monthly-winner > header { flex-wrap: wrap; border-bottom: 1px solid #eee8f4; }
+.admin-monthly-winner h2 { display: flex; align-items: center; gap: 11px; margin: 0; }
+.monthly-winner-admin-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 11px; background: #f1eafa; color: #7953dd; }
+.admin-monthly-winner header label { display: flex; align-items: center; gap: 8px; }
+.admin-monthly-winner label { font-size: 13px; font-weight: 650; }
+.admin-monthly-winner .monthly-winner-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 240px); align-items: start; gap: 16px 28px; padding-block: 24px; }
+.monthly-winner-editor-fields { display: grid; gap: 16px; min-width: 0; }
+.monthly-winner-editor-fields label { display: grid; gap: 6px; }
+.admin-monthly-winner :is(input[type="month"], input[name="name"], textarea) { min-width: 0; padding: 9px 11px; border: 1px solid #ded5eb; border-radius: 8px; color: #352949; background: #fcfaff; font-weight: 500; }
+.monthly-winner-photo-panel { display: grid; justify-items: center; gap: 9px; min-width: 0; padding: 12px; border-radius: 14px; background: #f6f1fa; }
+.monthly-winner-editor-preview { width: 100%; max-width: 128px; aspect-ratio: 4 / 5; object-fit: cover; border: 3px solid #fff; border-radius: 10px; }
+.monthly-winner-photo-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+.monthly-winner-photo-controls :is(label, button) { display: inline-flex; align-items: center; gap: 5px; padding: 5px 7px; border-radius: 6px; font-size: 12px; font-weight: 650; color: #674eb0; cursor: pointer; }
+.monthly-winner-photo-controls :is(label, button):hover { background: #ece3f7; }
+.monthly-winner-photo-upload { position: relative; }
+.monthly-winner-photo-upload:focus-within { outline: 2px solid #8467d4; }
+.monthly-winner-photo-upload input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.monthly-winner-photo-panel small { font-size: 11px; color: #655870; text-align: center; overflow-wrap: anywhere; }
+.monthly-winner-editor-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; grid-column: 1 / -1; padding-top: 14px; border-top: 1px solid #eee8f4; font-size: 13px; }
+.monthly-winner-editor-actions button { padding: 8px 13px; border-radius: 8px; background: #6d5efc; color: #fff; font-weight: 650; }
+.admin-monthly-winner button:disabled { opacity: .55; }
+.monthly-winner-editor-actions [role="alert"] { color: #a1242e; }
+@media (max-width: 650px) {
+  .admin-monthly-winner .monthly-winner-editor { grid-template-columns: 1fr; }
+}

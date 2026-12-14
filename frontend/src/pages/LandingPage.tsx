@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { ProjectExperience, SupervisorTeam } from "../components/LandingExperience";
 import { LandingFlow, FlowMarquee } from "../components/LandingFlow";
-import WorkspacePlayground from "../components/WorkspacePlayground";
+import MonthlyWinner from "../components/MonthlyWinner";
 import LandingLogin from "../components/LandingLogin";
 
 import "./LandingPage.css";
@@ -39,12 +39,12 @@ export default function LandingPage(){
   window.scrollTo({top:Math.max(0,top-48),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
  }}>
  <LandingFlow/>
- <nav className="landing-nav" aria-label="Main navigation"><a href="#top" className="landing-brand"><img src="/reboot-logo.png" alt="Reboot"/><span>TaskFlow<span className="brand-dot">.</span></span></a><div className="landing-nav-links"><a href="#explore">The workspace</a><a href="#creator">Meet the maker</a><a href="#team">Our team</a></div>{authenticated?<Link className="landing-small-cta" to={isAdmin?"/admin":"/dashboard"}>Your workspace <ArrowUpRight size={15}/></Link>:<button className="landing-small-cta" onClick={()=>setLogin(true)}>Log in <ArrowUpRight size={15}/></button>}</nav>
+ <nav className="landing-nav" aria-label="Main navigation"><a href="#top" className="landing-brand"><img src="/reboot-logo.png" alt="Reboot"/><span>TaskFlow<span className="brand-dot">.</span></span></a><div className="landing-nav-links"><a href="#explore">Monthly winner</a><a href="#creator">Meet the maker</a><a href="#team">Our team</a></div>{authenticated?<Link className="landing-small-cta" to={isAdmin?"/admin":"/dashboard"}>Your workspace <ArrowUpRight size={15}/></Link>:<button className="landing-small-cta" onClick={()=>setLogin(true)}>Log in <ArrowUpRight size={15}/></button>}</nav>
  <section className="landing-hero" id="top">
  <div className="hero-copy"><span className="landing-eyebrow"><span/>BUILT FOR THE REBOOT COMMUNITY</span><h1>Big ideas.<br/>Bold moves.<br/><em>Find your flow.</em></h1><p>Your people. Your projects. Your next big thing.<br/>Work through Reboot projects with support at every step.</p><button className="landing-cta" onClick={()=>authenticated?window.location.assign(isAdmin?"/admin":"/dashboard"):setLogin(true)}>Let’s get building <ArrowUpRight size={20}/></button><a className="hero-scroll" href="#explore"><ArrowDown size={14}/> Take a look around</a></div>
  <ProjectExperience/></section>
  <FlowMarquee/>
- <WorkspacePlayground/>
+ <MonthlyWinner/>
  <section id="creator" className="landing-creator reveal-section"><div className="creator-photo"><img src="/reem-creator.png" alt="Reem Alhalwachi, creator of TaskFlow" loading="lazy"/><span className="photo-note">the human behind TaskFlow ↗</span><span className="creator-star">{'</>'}</span></div><div className="creator-copy"><span className="landing-eyebrow">02 / MADE WITH INTENTION</span><h2>Hi, I’m Reem.<br/><em>I built this for us.</em></h2><p>TaskFlow is my contribution to the Reboot community: a place to bring our projects, people, and progress together.</p><p>From the little details to the bigger picture, I’m building a workspace that feels good to use and keeps getting better with the people using it.</p><div className="creator-signature">Reem Alhalwachi <span>Creator of TaskFlow</span></div></div></section>
  <SupervisorTeam/>
  <section className="landing-finale reveal-section"><span className="landing-eyebrow">YOUR NEXT GREAT THING IS WAITING</span><h2>Ready. Set. <em>Flow.</em></h2><button className="landing-cta" onClick={()=>authenticated?window.location.assign(isAdmin?"/admin":"/dashboard"):setLogin(true)}>Enter your workspace <ArrowUpRight size={20}/></button><span className="finale-code" aria-hidden="true">{'{ }'}</span></section>

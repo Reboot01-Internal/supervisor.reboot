@@ -1,3 +1,4 @@
+import AdminMonthlyWinner from "../components/AdminMonthlyWinner";
 import AdminPrivateNotes from "../components/AdminPrivateNotes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -66,6 +67,7 @@ export default function AdminDashboard() {
  const selectWeek=(next:number)=>{if(next===week)return;setActivityLoading(true);setActivityError('');setWeek(next);};
  return <AdminLayout active="dashboard" title="Admin workspace" hideHeader><div className="activity-desk">
  <header className="desk-heading"><div><span className="desk-eyebrow">REBOOT / ADMIN SPACE</span><h1>Supervisor activity<span>.</span></h1><p>A clear view of who’s active and how the team is doing.</p></div><Link to="/admin/reports">Reports <ArrowUpRight size={17}/></Link></header>
+ <AdminMonthlyWinner/>
  <AdminPrivateNotes/>
  <div className="desk-layout">
  <aside className="desk-sidebar">
