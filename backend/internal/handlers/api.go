@@ -13,6 +13,8 @@ import (
 )
 
 type API struct {
+	rustSyncMu             sync.Mutex
+	rustSync               *rustCompletionSync
 	whiteboardMu           sync.Mutex
 	whiteboardRooms        map[string]*whiteboardHub
 	whiteboardOnce         sync.Once

@@ -95,3 +95,28 @@
  .mm-stats > div:nth-child(even) { border-right: 0; }
  .mm-stats > div:last-child { grid-column: 1 / -1; border-bottom: 0; }
 }
+
+/* A Rust achievement is a completed requirement, not an unmet attendance target. */
+.mm-supervisee-grid { align-items: start; }
+.mm-completed-talent { border: 1px solid #dfd2a7; background: var(--rp-paper); border-radius: 10px; overflow: hidden; }
+.mm-completed-talent > summary { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 12px; padding: 15px; list-style: none; cursor: pointer; }
+.mm-completed-talent > summary::-webkit-details-marker { display: none; }
+.mm-completed-talent > summary:hover { background: #e9cf791a; }
+.mm-completed-name { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; color: var(--rp-ink); font-weight: 650; }
+.mm-done-badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 6px; padding: 6px 9px; background: #eaf5ee; color: #34825a; font-size: 11px; font-weight: 650; white-space: nowrap; }
+.mm-completed-chevron { color: var(--rp-muted); transition: transform .18s ease; }
+.mm-completed-talent[open] .mm-completed-chevron { transform: rotate(180deg); }
+.mm-completed-history { border-top: 1px solid var(--rp-line); padding: 14px 15px; }
+.mm-completed-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--rp-muted); }
+.mm-completed-history .mm-completed-total { font-weight: 600; color: var(--rp-ink); }
+.mm-completed-meetings { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
+.mm-completed-meetings li { border: 1px solid var(--rp-line); border-radius: 7px; padding: 10px; overflow-wrap: anywhere; }
+.mm-completed-meetings li p { margin: 6px 0 0; white-space: pre-wrap; }
+.mm-completed-journey { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--rp-line); font-size: 11px; color: var(--rp-muted); overflow-wrap: anywhere; }
+.mm-completed-journey strong { flex-basis: 100%; color: var(--rp-ink); }
+.admin-dark .mm-completed-talent { border-color: #82652e; }
+.admin-dark .mm-done-badge { background: #263d33; color: #90cea9; }
+
+.mm-compact-sync { padding: 0 20px 12px; display: flex; justify-content: flex-end; }
+.mm-sync-error { margin: 12px 28px; padding: 10px 12px; border-radius: 8px; background: #fff5df; color: #88611b; font-size: 12px; }
+.admin-dark .mm-sync-error { background: #4b3b27; color: #ebc084; }

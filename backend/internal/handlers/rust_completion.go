@@ -88,22 +88,30 @@ func fetchRustPassDates(ctx context.Context, logins []string) (map[string]time.T
 	return rustPassDates(result.Data.Progress, time.Now()), nil
 }
 
-// Do not touch staff accounts or talents explicitly reactivated by an admin.
-// Re-check eligibility in the transaction, since a sync can race a manual edit.
-const rustAutoEligible = `u.role='student' AND u.is_active=1
- AND EXISTS(SELECT 1 FROM supervisor_students ss WHERE ss.student_user_id=u.id)
+// Verification is separate from deactivation. Previously inactive talents,
+// manual achievements and explicit reactivations can all receive a verified
+// historical completion without changing their current account status.
+const rustVerificationEligible = `u.role='student'
+ AND (EXISTS(SELECT 1 FROM supervisor_students ss WHERE ss.student_user_id=u.id)
+      OR EXISTS(SELECT 1 FROM rust_completion_achievements ra WHERE ra.student_user_id=u.id))
  AND NOT EXISTS(SELECT 1 FROM user_roles ur WHERE ur.user_id=u.id AND ur.role IN ('admin','supervisor'))
- AND NOT EXISTS(SELECT 1 FROM rust_completion_achievements ra WHERE ra.student_user_id=u.id)
- AND NOT EXISTS(SELECT 1 FROM rust_completion_overrides ro WHERE ro.student_user_id=u.id)`
+ AND NOT EXISTS(SELECT 1 FROM rust_completion_achievements ra WHERE ra.student_user_id=u.id AND ra.source='verified' AND julianday(ra.passed_at) IS NOT NULL)`
 
 func (a *API) applyRustPass(id int64, login string, passed time.Time) error {
+	if passed.IsZero() || passed.After(time.Now()) {
+		return nil
+	}
 	tx, err := a.conn.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	var currentLogin string
-	err = tx.QueryRow(`SELECT u.nickname FROM users u WHERE u.id=? AND LOWER(u.nickname)=LOWER(?) AND `+rustAutoEligible, id, login).Scan(&currentLogin)
+	var currentLogin, existingSource string
+	var active, override bool
+	err = tx.QueryRow(`SELECT u.nickname,u.is_active,
+	COALESCE((SELECT ra.source FROM rust_completion_achievements ra WHERE ra.student_user_id=u.id),''),
+	EXISTS(SELECT 1 FROM rust_completion_overrides ro WHERE ro.student_user_id=u.id)
+	FROM users u WHERE u.id=? AND LOWER(u.nickname)=LOWER(?) AND `+rustVerificationEligible, id, login).Scan(&currentLogin, &active, &existingSource, &override)
 	if err == sql.ErrNoRows {
 		return nil
 	}
@@ -113,17 +121,58 @@ func (a *API) applyRustPass(id int64, login string, passed time.Time) error {
 	if resolvedRole(currentLogin, "student") != "student" {
 		return nil
 	}
-	if _, err = tx.Exec("UPDATE users SET is_active=0 WHERE id=?", id); err != nil {
-		return err
-	}
-	if err = recordRustAchievement(tx, id, "verified", passed.UTC().Format(time.RFC3339Nano)); err != nil {
-		return err
+	passedAt := passed.UTC().Format(time.RFC3339Nano)
+	if existingSource != "" {
+		// Keep the original award and its supervisor snapshot; the verified
+		// pass date supersedes an undated/manual recognition for report months.
+		if _, err := tx.Exec(`UPDATE rust_completion_achievements SET source='verified',passed_at=? WHERE student_user_id=?`, passedAt, id); err != nil {
+			return err
+		}
+	} else {
+		if active && !override {
+			if _, err := tx.Exec("UPDATE users SET is_active=0 WHERE id=?", id); err != nil {
+				return err
+			}
+		}
+		if err = recordRustAchievement(tx, id, "verified", passedAt); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }
 
+type rustCompletionSync struct {
+	done chan struct{}
+	err  error
+}
+
+// Manual Sync and the periodic worker share one scan instead of competing for
+// the same upstream progress records and award transactions.
 func (a *API) syncRustCompletions(ctx context.Context) error {
-	rows, err := a.conn.Query(`SELECT u.id,u.nickname FROM users u WHERE TRIM(u.nickname)<>'' AND ` + rustAutoEligible)
+	a.rustSyncMu.Lock()
+	if current := a.rustSync; current != nil {
+		a.rustSyncMu.Unlock()
+		select {
+		case <-current.done:
+			return current.err
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	current := &rustCompletionSync{done: make(chan struct{})}
+	a.rustSync = current
+	a.rustSyncMu.Unlock()
+	err := a.scanRustCompletions(ctx)
+	a.rustSyncMu.Lock()
+	current.err = err
+	a.rustSync = nil
+	close(current.done)
+	a.rustSyncMu.Unlock()
+	return err
+}
+
+func (a *API) scanRustCompletions(ctx context.Context) error {
+	rows, err := a.conn.Query(`SELECT u.id,u.nickname FROM users u WHERE TRIM(u.nickname)<>'' AND ` + rustVerificationEligible)
 	if err != nil {
 		return err
 	}
@@ -159,7 +208,7 @@ func (a *API) syncRustCompletions(ctx context.Context) error {
 			return err
 		}
 		for _, c := range batch {
-			if passed := passes[strings.ToLower(c.login)]; !passed.IsZero() {
+			if passed := passes[strings.ToLower(strings.TrimSpace(c.login))]; !passed.IsZero() {
 				if err := a.applyRustPass(c.id, c.login, passed); err != nil {
 					return err
 				}

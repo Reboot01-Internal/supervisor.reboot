@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useNavigate } from "react-router-dom";
+import { clearReportSessionCache } from "./reportSessionCache";
 
 type AuthState = {
   jwt: string;
@@ -67,11 +68,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("displayName");
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    clearReportSessionCache();
     setState({ jwt: "", role: "", email: "", login: "", displayName: "" });
     nav("/login", { replace: true });
   }, [nav]);
 
   const setSession = useCallback((s: AuthState) => {
+    const previous = readStorage();
+    if (previous.jwt !== s.jwt || previous.role !== s.role || previous.login !== s.login || previous.email !== s.email) clearReportSessionCache();
     localStorage.setItem("jwt", s.jwt);
     localStorage.setItem("role", s.role);
     localStorage.setItem("email", s.email);

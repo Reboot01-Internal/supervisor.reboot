@@ -1,23 +1,51 @@
-import { useEffect, useMemo, useState, Fragment } from 'react';
-import { Crown, Banknote, ArrowRight, ArrowUpRight, CalendarDays, Download, Printer, ChevronDown, ChevronLeft, ChevronRight, Search, ShieldCheck } from 'lucide-react';
+import { useCallback, useMemo, useState, Fragment } from 'react';
+import { Crown, Check, Banknote, ArrowRight, ArrowUpRight, CalendarDays, Download, Printer, ChevronDown, ChevronLeft, ChevronRight, Search, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { superviseeMeetingProgress } from '../lib/superviseeMeetingProgress';
+import { useReportResource } from '../lib/useReportResource';
+import { fetchRebootAvatars } from '../lib/rebootAvatars';
+import ReportSyncControl from './ReportSyncControl';
+import { superviseeMeetingProgress, superviseeMeetingHistory } from '../lib/superviseeMeetingProgress';
 import UserAvatar from './UserAvatar';
 import SupervisorSupportExport from './SupervisorSupportExport';
 import { buildMonthlyReport, downloadMonthlyReport, type ReportMeeting } from '../lib/monthlyReportExport';
 import './SupervisorMonthlyMatrix.css';
 
-type Person = { supervisor_user_id: number; full_name: string; nickname: string };
+type Person = { supervisor_user_id: number; full_name: string; nickname: string; historical_only?: boolean };
 type Board = { id: number; name: string; supervisor_user_id: number; created_at: string; inactive_at?: string; status?: string };
 type Meeting = ReportMeeting;
-type Achievement = { supervisor_id: number; student_id: number; name: string; recorded_at: string; source: 'manual' | 'verified'; passed_at?: string };
+type Achievement = { supervisor_id: number; supervisor_name?: string; supervisor_nickname?: string; student_id: number; name: string; recorded_at: string; source: 'manual' | 'verified'; passed_at?: string };
 type Evidence = { achievements?: Achievement[]; eligibility_warning?: string; tasks: { board_id: number; supervisor_id: number; added: number; done: number }[]; participants: { user_id: number; meeting_id: number; name: string; attendance: string }[]; journeys: { supervisor_id: number; id: number; name: string; start: string; end: string; in_piscine?:boolean; meeting_target?:number; eligible_from?:string; piscine_resumed_at?:string; marked_by?:string; marked_at?:string }[] };
 const date = (value: string) => Date.parse(value.includes('T') ? value : value.replace(' ', 'T') + 'Z');
 function RustCrown({ count, talent = false }: { count?: number; talent?: boolean }) {
  const label = talent ? 'Rust completion achievement' : `${count} Rust completion${count === 1 ? '' : 's'} achieved`;
  return <span className="mm-rust-crown" title={label} aria-label={label}><Crown size={16} aria-hidden="true"/>{!talent && count}</span>;
+}
+function RustCompletedTalentCard({ achievement, journey, history, personal }: {
+ achievement: Achievement;
+ journey?: Evidence['journeys'][number];
+ history: (Meeting & { attendance: string })[];
+ personal: boolean;
+}) {
+ const attended = history.filter(m => m.status === 'completed' && m.attendance === 'attended').length;
+ const formatDate = (value: string) => new Date(date(value)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Bahrain' });
+ return <details className="mm-completed-talent">
+  <summary>
+   <span className="mm-completed-name">{achievement.name}<RustCrown talent/></span>
+   <span className="mm-done-badge"><Check size={14} aria-hidden="true"/> Done</span>
+   <ChevronDown className="mm-completed-chevron" size={16} aria-hidden="true"/>
+  </summary>
+  <div className="mm-completed-history">
+   <div className="mm-completed-meta"><span>{achievement.source === 'verified' ? '0-shell passed · verified' : 'Marked complete by admin'} · {formatDate(achievement.passed_at || achievement.recorded_at)}</span><Link to={personal ? `/profile/${achievement.student_id}` : `/admin/users/${achievement.student_id}/profile`}>Profile <ArrowUpRight size={13}/></Link></div>
+   <p className="mm-completed-total">{attended ? `${attended} attended meeting${attended === 1 ? '' : 's'} recorded this month` : 'No attended meetings recorded this month'}</p>
+   {history.length > 0 && <ul className="mm-completed-meetings">{history.map(m => <li key={m.id}>
+    <strong>{m.title}</strong><small>{formatDate(m.starts_at)} · {m.status} · {m.attendance === 'attended' ? 'Attended' : m.attendance === 'absent' ? 'Absent' : 'Attendance not marked'}</small>
+    {m.notes && <p>{m.notes}</p>}{m.outcome_notes && <p><b>Outcome:</b> {m.outcome_notes}</p>}
+   </li>)}</ul>}
+   {journey && (journey.start || journey.end) && <div className="mm-completed-journey"><strong>Board assignment</strong><span>{journey.start || 'Not recorded'}</span><ArrowRight size={13} aria-hidden="true"/><span>{journey.end || 'Not recorded'}</span></div>}
+  </div>
+ </details>;
 }
 const currentMonth = () => new Date(Date.now() + 10800000).toISOString().slice(0, 7);
 const excludedSupervisorNames = new Set([
@@ -29,35 +57,56 @@ const excludedSupervisorNames = new Set([
 ]);
 function shiftMonth(month: string, offset: number) { const d = new Date(`${month}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + offset); return d.toISOString().slice(0, 7); }
 
-export default function SupervisorMonthlyMatrix({ people, boards, avatars, loading, sourceError, revision, personal = false, compact = false }: { people: Person[]; boards: Board[]; avatars: Record<string, string>; loading: boolean; sourceError: string; revision: number; personal?: boolean; compact?: boolean }) {
+type MonthlySnapshot = {
+ people: Person[];
+ boards: Board[];
+ avatars: Record<string, string>;
+ data: Evidence;
+ meetings: Meeting[];
+ paid: number[] | null;
+};
+
+export default function SupervisorMonthlyMatrix({ revision = 0, personal = false, compact = false }: { revision?: number; personal?: boolean; compact?: boolean }) {
  const { jwt } = useAuth();
  const [paymentFilter, setPaymentFilter] = useState('all');
- const [payments, setPayments] = useState<{ key: string; ids: number[] | null } | null>(null);
- const [month, setMonth] = useState(currentMonth), [query, setQuery] = useState(''), [filter, setFilter] = useState('all'), [expanded, setExpanded] = useState<number | null>(personal ? people[0]?.supervisor_user_id ?? null : null);
- const [data, setData] = useState<Evidence | null>(null), [meetings, setMeetings] = useState<Meeting[]>([]), [loadedKey, setLoadedKey] = useState(''), [loadError, setLoadError] = useState('');
+ const [month, setMonth] = useState(currentMonth), [query, setQuery] = useState(''), [filter, setFilter] = useState('all'), [expanded, setExpanded] = useState<number | null | undefined>(undefined);
  const [exportError, setExportError] = useState('');
- const requestKey = `${month}:${revision}`, busy = loadedKey !== requestKey, error = busy ? '' : loadError;
- const paymentResult = payments?.key === requestKey ? payments : null;
- const paid = paymentResult?.ids ?? null;
- const paymentStatus = paymentResult ? (paid ? '' : 'Payment statuses could not load. Use Refresh to retry.') : 'Loading payment statuses…';
- useEffect(() => {
-  if (personal) return;
-  const controller = new AbortController();
-  const { signal } = controller;
-  apiFetch(`/admin/reports/supervisor-support/payments?month=${month}`, {
-   headers: { Authorization: `Bearer ${jwt}` }, signal,
-  }).then((ids: number[]) => {
-   if (!signal.aborted) setPayments({ key: requestKey, ids });
-  }).catch(() => {
-   if (!signal.aborted) setPayments({ key: requestKey, ids: null });
-  });
-  return () => controller.abort();
- }, [jwt, month, personal, requestKey]);
-
- useEffect(() => { let alive = true;
-  Promise.all([apiFetch(`/admin/reports/monthly?month=${month}`), apiFetch('/admin/meetings')]).then(([report, all]) => { if (alive) { setData(report); setMeetings(all); setLoadError(''); } }).catch(() => { if (alive) setLoadError('Monthly evidence could not load. Use Refresh to try again.'); }).finally(() => { if (alive) setLoadedKey(requestKey); });
-  return () => { alive = false; };
- }, [month, revision, requestKey]);
+ const load = useCallback(async (force: boolean): Promise<MonthlySnapshot> => {
+  const paymentRequest: Promise<number[] | null> = personal ? Promise.resolve(null) :
+   apiFetch(`/admin/reports/supervisor-support/payments?month=${month}`, { headers: { Authorization: `Bearer ${jwt}` } }).catch(() => null);
+  const [data, meetings, allBoards, roster, paid] = await Promise.all([
+   apiFetch(`/admin/reports/monthly?month=${month}${force ? "&sync=1" : ""}`),
+   apiFetch('/admin/meetings'),
+   apiFetch('/admin/all-boards'),
+   apiFetch(personal ? '/admin/profile/summary' : '/admin/supervisors'),
+   paymentRequest,
+  ]);
+  if (!data || !Array.isArray(data.tasks) || !Array.isArray(data.journeys) || !Array.isArray(data.participants) || !Array.isArray(meetings)) {
+   throw new Error('Monthly evidence is unavailable.');
+  }
+  const people: Person[] = personal ? [{ supervisor_user_id: roster.user.id, full_name: roster.user.full_name, nickname: roster.user.nickname }] : [...(roster ?? [])];
+  // The current supervisor directory excludes inactive accounts. Historical
+  // completion credit remains visible even if that supervisor has left.
+  if (!personal) for (const achievement of (data.achievements ?? []) as Achievement[]) {
+   if (!people.some(p => p.supervisor_user_id === achievement.supervisor_id) && achievement.supervisor_name) {
+    people.push({ supervisor_user_id: achievement.supervisor_id, full_name: achievement.supervisor_name, nickname: achievement.supervisor_nickname ?? '', historical_only: true });
+   }
+  }
+  const boards: Board[] = personal ? (allBoards ?? []).filter((b: Board) => b.supervisor_user_id === people[0].supervisor_user_id) : allBoards ?? [];
+  const avatars = personal ? {} : await fetchRebootAvatars(people.map(p => p.nickname).filter(Boolean)).catch(() => ({}));
+  return { data, meetings, people, boards, avatars, paid };
+ }, [month, personal, jwt]);
+ const report = useReportResource<MonthlySnapshot>(`monthly:${personal ? 'personal' : 'admin'}:${month}`, load, revision);
+ const data = report.value?.data ?? null;
+ const meetings = report.value?.meetings ?? [];
+ const people = report.value?.people ?? [];
+ const boards = report.value?.boards ?? [];
+ const avatars = report.value?.avatars ?? {};
+ const paid = report.value?.paid ?? null;
+ const loading = report.loading && !report.value;
+ const error = report.error;
+ const activeExpanded = expanded === undefined ? (personal ? people[0]?.supervisor_user_id : null) : expanded;
+ const paymentStatus = !report.value && report.loading ? 'Loading payment statuses…' : paid === null ? 'Payment statuses could not load. Use Sync to retry.' : '';
 
  const start = Date.parse(`${month}-01T00:00:00+03:00`), end = Date.parse(`${shiftMonth(month, 1)}-01T00:00:00+03:00`);
  const inMonth = (value: string) => date(value) >= start && date(value) < end;
@@ -78,13 +127,15 @@ export default function SupervisorMonthlyMatrix({ people, boards, avatars, loadi
   const scoredBoards = projects.length - excludedBoards.length;
   const journeys = data?.journeys.filter(t => t.supervisor_id === person.supervisor_user_id) || [];
   const achievements = data?.achievements?.filter(a => a.supervisor_id === person.supervisor_user_id) || [];
-  const excluded=journeys.filter(t=>t.in_piscine);
+  const completedIds = new Set(achievements.map(a => a.student_id));
+  const excluded=journeys.filter(t=>t.in_piscine && !completedIds.has(t.id));
   const moved = journeys.filter(t => !t.in_piscine && t.start && t.end && t.start !== t.end).length;
-  const supervisees = superviseeMeetingProgress(person.supervisor_user_id, journeys, meetings, data?.participants || [], start, end);
+  const supervisees = superviseeMeetingProgress(person.supervisor_user_id, journeys, meetings, data?.participants || [], start, end, completedIds);
   const meetingTargetMet = supervisees.filter(t => t.met).length;
   const belowTarget = supervisees.filter(t => !t.met);
-  const meets = journeys.length > 0 && belowTarget.length === 0;
-  const status = !owned.length && !journeys.length ? 'No projects' : !journeys.length ? 'Needs verification' : (!meets || projects.some(b => b.activity === 'No activity recorded')) ? (isCurrent ? 'In progress' : 'Needs attention') : activeBoards < scoredBoards ? 'Needs verification' : 'On track';
+  const hasTalentEvidence = journeys.length > 0 || achievements.length > 0;
+  const meets = hasTalentEvidence && belowTarget.length === 0;
+  const status = !owned.length && !hasTalentEvidence ? 'No projects' : !hasTalentEvidence ? 'Needs verification' : (!meets || projects.some(b => b.activity === 'No activity recorded')) ? (isCurrent ? 'In progress' : 'Needs attention') : activeBoards < scoredBoards ? 'Needs verification' : 'On track';
   const noActivity = projects.filter(b => b.activity === 'No activity recorded');
   const missingEvidence = projects.filter(b => b.activity === 'Unavailable');
   const boardLabel = (count: number) => `${count} board${count === 1 ? '' : 's'}`;
@@ -92,12 +143,17 @@ export default function SupervisorMonthlyMatrix({ people, boards, avatars, loadi
   const boardNames = (items: typeof projects) => items.map(b => b.name).join(', ');
   const checks = [
    {
-    label: !supervisees.length ? 'No eligible supervisees' : meets
+    label: !supervisees.length ? (achievements.length ? 'No outstanding meeting targets' : 'No eligible supervisees') : meets
      ? `${meetingTargetMet} of ${supervisees.length} supervisees met target`
      : `${belowTarget.length} supervisee${belowTarget.length === 1 ? '' : 's'} ${isCurrent ? (belowTarget.length === 1 ? 'still needs meetings' : 'still need meetings') : 'missed target'}`,
     tone: !supervisees.length ? 'neutral' : meets ? 'met' : outstanding,
     details: belowTarget.map(t => `${t.name} ${isCurrent ? (t.remaining === 1 ? 'needs 1 more meeting' : `needs ${t.remaining} more meetings`) : `missed by ${t.remaining} meeting${t.remaining === 1 ? '' : 's'}`} (${t.attended}/${t.target} attended)`),
    },
+   ...(achievements.length ? [{
+    label: `${achievements.length} supervisee${achievements.length === 1 ? '' : 's'} completed Rust · Done`,
+    tone: 'met',
+    details: [],
+   }] : []),
    {
     label: noActivity.length ? `No task activity recorded on ${boardLabel(noActivity.length)}`
      : missingEvidence.length ? `Task evidence unavailable for ${boardLabel(missingEvidence.length)}`
@@ -118,29 +174,29 @@ export default function SupervisorMonthlyMatrix({ people, boards, avatars, loadi
  }), [people, boards, meetings, data, start, end, isCurrent]);
  const isExportEligible = (person: Person) => !excludedSupervisorNames.has(person.full_name.trim().replace(/\s+/g, ' ').toLowerCase());
  const visible = rows.filter(r => `${r.full_name} ${r.nickname}`.toLowerCase().includes(query.toLowerCase()) && (filter === 'all' || (filter === 'met' ? r.status === 'On track' : r.status !== 'On track')) &&
-  (personal || paymentFilter === 'all' || (paid && isExportEligible(r) && paid.includes(r.supervisor_user_id) === (paymentFilter === 'paid')))
+  (personal || paymentFilter === 'all' || (paid && isExportEligible(r) && (!r.historical_only || paid.includes(r.supervisor_user_id)) && paid.includes(r.supervisor_user_id) === (paymentFilter === 'paid')))
  );
  const exportRows = personal ? visible : visible.filter(isExportEligible);
- const unavailable = busy || loading || !!error || !!sourceError;
+ const unavailable = !report.value;
  const totalMeetings = meetings.filter(m => inMonth(m.starts_at) && m.status === 'completed').length;
  if (compact) {
   const row = rows[0];
   return <section className="monthly-matrix mm-dashboard-card" aria-label="Your monthly performance">
    <header className="mm-dash-heading"><div><span className="mm-eyebrow"><ShieldCheck size={14}/> YOUR MONTHLY STATUS</span><div className="mm-dash-title"><h2>{new Date(`${month}-01T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h2>{!unavailable && row && <span className="mm-badge" data-status={row.status}><span className="mm-status-dot"/>{row.status}</span>}{!unavailable && !!row?.achievements.length && <RustCrown count={row.achievements.length}/>}</div></div><Link className="mm-report-link" to="/admin/reports">View my report <ArrowUpRight size={16}/></Link></header>
-   {unavailable && <p className="mm-dash-loading" role={error || sourceError ? 'alert' : 'status'}>{error || sourceError || 'Loading your monthly status…'}</p>}
+   <div className="mm-compact-sync"><ReportSyncControl label="monthly report" loading={report.loading} syncedAt={report.syncedAt} sync={report.sync}/></div>
+   {(unavailable || error) && <p className="mm-dash-loading" role={error ? 'alert' : 'status'}>{error ? error + (report.value ? ' Showing the last synced report.' : ' Use Sync to retry.') : 'Loading your monthly status…'}</p>}
   </section>;
  }
  return <section className="monthly-matrix" aria-label="Monthly supervisor performance">
-  <header className="mm-header"><div><span className="mm-eyebrow"><ShieldCheck size={14}/> MONTHLY ACCOUNTABILITY</span><h2>{personal ? 'Your monthly report' : 'Supervisor performance'}</h2><p>{personal ? 'Your check-ins, board activity, and the next steps for each project.' : 'A clear view of the check-ins, work, and people behind every project.'}</p></div><div className="mm-month"><button aria-label="Previous report month" onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft size={17}/></button><label><CalendarDays size={16}/><input type="month" aria-label="Report month" value={month} max={currentMonth()} onChange={e => { if (/^\d{4}-\d{2}$/.test(e.target.value) && e.target.value <= currentMonth()) setMonth(e.target.value); }}/></label><button aria-label="Next report month" disabled={isCurrent} onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight size={17}/></button></div></header>
-  <div className="mm-export-toolbar"><span>Full report for the selected month · {personal ? 'Your performance' : 'Matches search and status filter · Export exclusions apply'} · Includes all details</span><div><button disabled={unavailable || !exportRows.length} onClick={() => { setExportError(''); downloadMonthlyReport(buildMonthlyReport(month, exportRows, meetings, data?.participants || [], data?.eligibility_warning), month); }}><Download size={15}/> Export report</button><button disabled={unavailable || !exportRows.length} onClick={() => { const report = window.open('', '_blank'); if (!report) { setExportError('Allow pop-ups to open the printable report, or export and open the downloaded report to save as PDF.'); return; } report.opener = null; report.document.write(buildMonthlyReport(month, exportRows, meetings, data?.participants || [], data?.eligibility_warning)); report.document.close(); setExportError(''); }}><Printer size={15}/> Print / PDF</button>{!personal && <SupervisorSupportExport month={month} people={people.filter(isExportEligible)} avatars={avatars} disabled={loading || !!sourceError}
-    paid={paid} paymentStatus={paymentStatus} onApproved={ids => setPayments(current =>
-     current?.key === requestKey ? { key: requestKey, ids: [...new Set([...(current.ids ?? []), ...ids])] } : current
-    )}/>}</div><small>Export downloads an HTML report. Open it to read, print, or save as PDF.</small></div>
+  <header className="mm-header"><div><span className="mm-eyebrow"><ShieldCheck size={14}/> MONTHLY ACCOUNTABILITY</span><h2>{personal ? 'Your monthly report' : 'Supervisor performance'}</h2><p>{personal ? 'Your check-ins, board activity, and the next steps for each project.' : 'A clear view of the check-ins, work, and people behind every project.'}</p></div><div className="report-header-controls"><ReportSyncControl label="monthly accountability" loading={report.loading} syncedAt={report.syncedAt} sync={report.sync}/><div className="mm-month"><button aria-label="Previous report month" onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft size={17}/></button><label><CalendarDays size={16}/><input type="month" aria-label="Report month" value={month} max={currentMonth()} onChange={e => { if (/^\d{4}-\d{2}$/.test(e.target.value) && e.target.value <= currentMonth()) setMonth(e.target.value); }}/></label><button aria-label="Next report month" disabled={isCurrent} onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight size={17}/></button></div></div></header>
+  <div className="mm-export-toolbar"><span>Full report for the selected month · {personal ? 'Your performance' : 'Matches search and status filter · Export exclusions apply'} · Includes all details</span><div><button disabled={unavailable || !exportRows.length} onClick={() => { setExportError(''); downloadMonthlyReport(buildMonthlyReport(month, exportRows, meetings, data?.participants || [], data?.eligibility_warning), month); }}><Download size={15}/> Export report</button><button disabled={unavailable || !exportRows.length} onClick={() => { const report = window.open('', '_blank'); if (!report) { setExportError('Allow pop-ups to open the printable report, or export and open the downloaded report to save as PDF.'); return; } report.opener = null; report.document.write(buildMonthlyReport(month, exportRows, meetings, data?.participants || [], data?.eligibility_warning)); report.document.close(); setExportError(''); }}><Printer size={15}/> Print / PDF</button>{!personal && <SupervisorSupportExport month={month} people={people.filter(p => !p.historical_only && isExportEligible(p))} avatars={avatars} disabled={unavailable || report.loading}
+    paid={paid} paymentStatus={paymentStatus} onApproved={ids => report.update(current => ({ ...current, paid: [...new Set([...(current.paid ?? []), ...ids])] }))}/>}</div><small>Export downloads an HTML report. Open it to read, print, or save as PDF.</small></div>
+  {error && report.value && <p className="mm-sync-error" role="alert">{error} Showing the last synced report. Use Sync to retry.</p>}
   {exportError && <p className="mm-empty" role="alert">{exportError}</p>}
   {data?.eligibility_warning && <p className="mm-empty" role="status">{data.eligibility_warning}</p>}
-  <div className="mm-period"><span>{isCurrent ? 'MONTH IN PROGRESS' : 'MONTHLY REVIEW'}</span> Bahrain time · {isCurrent ? 'Results so far; targets apply to the full month.' : 'Based on retained records; later edits can affect results.'}</div>
-  <div className="mm-stats">{[[personal ? 'Your project boards' : 'Supervisors', personal ? rows[0]?.projects.length || 0 : people.length, 'In this review'], ['Meeting target met', rows.filter(r => r.meets).length, '1–4 per eligible supervisee'], ['Completed meetings', totalMeetings, 'Across this month'], ['Rust completions', rows.reduce((n, r) => n + r.achievements.length, 0), 'Supervisor achievements'], ['Boards closed', rows.reduce((n, r) => n + r.closed, 0), 'Marked inactive this month']].map(([label, value, note]) => <div key={label}><span>{label}</span><strong>{unavailable ? '—' : value}</strong><small>{note}</small></div>)}</div>
-  <details className="mm-rules"><summary><ShieldCheck size={16}/> Review rules <span>1–4 meetings / supervisee + activity / board</span><ChevronDown size={15}/></summary><div><p><strong>Meetings:</strong> each active assigned supervisee has a target of up to four completed meetings with their supervisor each month, across their boards. Only participants marked attended receive credit. A group meeting counts once for each supervisee who attended. Scheduled, cancelled, absent, and unmarked attendance do not count. Talents active during any part of the month retain their records and normal meeting targets, even if later deactivated. Talents inactive throughout the month and those marked In a piscine are excluded from attendance requirements and talent-movement counts. Rust completion crowns are awarded once, when a talent is manually deactivated as completed or a passed 0-shell result is detected, and credited to their assigned supervisor at that time. Piscine marks do not deactivate accounts. Board and task rules still apply to shared project boards. The later of the supervisor assignment date and piscine passing date starts eligibility, in Bahrain time. Supervisees who become eligible with fewer than seven days until the next month are omitted from this review. Targets for eligible supervisees are 4 for days 1–7, 3 for days 8–14, 2 for days 15–21, and 1 from day 22. Only meetings on or after eligibility count. Piscine endings retain their dated history. This review uses recorded account status history and current supervisor assignments. Earlier inactive dates before status tracking began are unavailable.</p><p><strong>Boards & tasks:</strong> board openings and closures are informational. One new card or one recorded completion during the month meets the activity rule. Boards closed during the month with zero recorded task activity are excluded from the score. Counts include activity by the board’s team. Closed means marked inactive, not necessarily successfully completed.</p><p><strong>Overall status:</strong> The badges show whether supervisees met their meeting targets and whether boards met the task activity rule. Unavailable task evidence is flagged for verification. Talent movement is shown as context, not a performance rule.</p></div></details>
+  <div className="mm-period"><span>{isCurrent ? 'MONTH IN PROGRESS' : 'MONTHLY REVIEW'}</span> Bahrain time · {isCurrent ? 'Results so far; targets apply to eligible talents.' : 'Based on retained records; later edits can affect results.'}</div>
+  <div className="mm-stats">{[[personal ? 'Your project boards' : 'Supervisors', personal ? rows[0]?.projects.length || 0 : people.length, 'In this review'], ['Meeting requirements met', rows.filter(r => r.meets).length, 'Targets met or waived'], ['Completed meetings', totalMeetings, 'Across this month'], ['Rust completions', rows.reduce((n, r) => n + r.achievements.length, 0), 'Supervisor achievements'], ['Boards closed', rows.reduce((n, r) => n + r.closed, 0), 'Marked inactive this month']].map(([label, value, note]) => <div key={label}><span>{label}</span><strong>{unavailable ? '—' : value}</strong><small>{note}</small></div>)}</div>
+  <details className="mm-rules"><summary><ShieldCheck size={16}/> Review rules <span>1–4 meetings / supervisee + activity / board</span><ChevronDown size={15}/></summary><div><p><strong>Meetings:</strong> each active assigned supervisee has a target of up to four completed meetings with their supervisor each month, across their boards. Only participants marked attended receive credit. A group meeting counts once for each supervisee who attended. Scheduled, cancelled, absent, and unmarked attendance do not count. Talents active during any part of the month retain their records. Talents with a Rust completion achievement for the selected month are marked Done and are waived from meeting targets and attendance scoring; their recorded meetings remain available. Talents inactive throughout the month and those marked In a piscine are excluded from attendance requirements and talent-movement counts. Rust completion crowns are awarded once, in the Bahrain month of the verified 0-shell pass (or the manual completion date if no pass is verified). Supervisor credit uses the retained assignment at recognition; exact historical assignments may be unavailable. Months after a verified pass have no meeting target until the talent is explicitly reactivated. Piscine marks do not deactivate accounts. Board and task rules still apply to shared project boards. The later of the supervisor assignment date and piscine passing date starts eligibility, in Bahrain time. Supervisees who become eligible with fewer than seven days until the next month are omitted from this review. Targets for eligible supervisees are 4 for days 1–7, 3 for days 8–14, 2 for days 15–21, and 1 from day 22. Only meetings on or after eligibility count. Piscine endings retain their dated history. This review uses recorded account status history and current supervisor assignments. Earlier inactive dates before status tracking began are unavailable.</p><p><strong>Boards & tasks:</strong> board openings and closures are informational. One new card or one recorded completion during the month meets the activity rule. Boards closed during the month with zero recorded task activity are excluded from the score. Counts include activity by the board’s team. Closed means marked inactive, not necessarily successfully completed.</p><p><strong>Overall status:</strong> The badges show whether supervisees met their meeting targets and whether boards met the task activity rule. Unavailable task evidence is flagged for verification. Talent movement is shown as context, not a performance rule.</p></div></details>
   {!unavailable && rows.some(r => r.excluded.length > 0) && <details className="mm-piscine-toggle" key={month}>
    <summary>In a piscine <span>({rows.reduce((total, r) => total + r.excluded.length, 0)})</span></summary>
    <div className="mm-piscine-summary">
@@ -154,7 +210,15 @@ export default function SupervisorMonthlyMatrix({ people, boards, avatars, loadi
   </details>}
   {!personal && <div className="mm-toolbar"><div className="mm-tabs">{[['all', 'All supervisors'], ['review', 'To review'], ['met', 'On track']].map(([key, label]) => <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}</div><div className="mm-table-filters"><label className="mm-payment-filter"><Banknote size={16} aria-hidden="true"/><select aria-label="Filter by payment status" value={paymentFilter} onChange={event => setPaymentFilter(event.target.value)}><option value="all">All payments</option><option value="paid" disabled={!paid}>Paid</option><option value="unpaid" disabled={!paid}>Unpaid</option></select></label><label className="mm-search"><Search size={16}/><input aria-label="Search monthly supervisors" placeholder="Find a supervisor…" value={query} onChange={e => setQuery(e.target.value)}/></label></div></div>}
   {!personal && paymentStatus && <p className="mm-payment-status" role="status">{paymentStatus}</p>}
-  {unavailable ? <div className="mm-empty" role={error || sourceError ? 'alert' : 'status'}>{error || sourceError || 'Loading monthly supervisor evidence…'}</div> : <div className="mm-scroll"><table><thead><tr><th>Supervisor</th><th>Overall status</th><th>Meetings</th><th>Boards</th><th>Tasks</th><th>Talent movement</th><th><span className="mm-sr">Details</span></th></tr></thead><tbody>{visible.map(r => <Fragment key={r.supervisor_user_id}><tr><td><div className="mm-person"><UserAvatar src={avatars[r.nickname?.toLowerCase()]} alt={r.full_name} fallback={r.full_name.slice(0, 2)} sizeClass="h-10 w-10"/><div><strong className="mm-crowned-name">{r.full_name}{r.achievements.length > 0 && <RustCrown count={r.achievements.length}/>}</strong><small>{r.projects.length} project{r.projects.length === 1 ? '' : 's'} this month</small>{!personal && paid && isExportEligible(r) && <span className="support-payment-badge mm-row-payment" data-paid={paid.includes(r.supervisor_user_id)}><Banknote size={14} aria-hidden="true"/>{paid.includes(r.supervisor_user_id) ? 'Paid' : 'Unpaid'}</span>}</div></div></td><td className="mm-status-cell"><span className="mm-badge" data-status={r.status}>{r.status}</span></td><td><strong>{r.meetingTargetMet} / {r.supervisees.length}</strong><small>eligible supervisees meet minimum</small><progress aria-label={`${r.full_name}: supervisees meeting their individual attendance targets`} value={r.meetingTargetMet} max={r.supervisees.length || 1}/></td><td><strong>{r.opened} opened · {r.closed} closed</strong><small>{r.working} {isCurrent ? 'still active' : 'active at month end'}*</small></td><td><strong>{r.tasks?.added ?? '—'} added</strong><small>{r.tasks?.done ?? '—'} recorded completions*</small><small>{r.scoredBoards ? `${r.activeBoards} / ${r.scoredBoards} boards meet activity rule` : 'No boards to score'}</small></td><td><strong>{r.moved} board changes</strong><small>Project progress unverified</small>{r.achievements.length > 0 && <small className="mm-rust-label">{r.achievements.length} Rust completion{r.achievements.length === 1 ? "" : "s"}</small>}</td><td><button className="mm-expand" aria-label={`Review ${r.full_name}`} aria-expanded={expanded === r.supervisor_user_id} onClick={() => setExpanded(expanded === r.supervisor_user_id ? null : r.supervisor_user_id)}><ChevronDown size={18}/></button></td></tr>{expanded === r.supervisor_user_id && <tr><td colSpan={7} className="mm-detail"><section className="mm-requirement-details"><h3>Monthly requirements</h3><ul className="mm-checks" aria-label={`Monthly requirements for ${r.full_name}`}>{r.checks.map(check => <li key={check.label}><span className="mm-check-badge" data-tone={check.tone}>{check.label}</span>{check.details.length > 0 && <ul className="mm-status-reasons">{check.details.map(detail => <li key={detail}>{detail}</li>)}</ul>}</li>)}</ul></section>{r.achievements.length > 0 && <section className="mm-rust-achievements" aria-label={`Rust achievements for ${r.full_name}`}><h3><Crown size={20}/> Rust completion achievements</h3><p>Recognizing talents who completed the main supervised program.</p><ul>{r.achievements.map(a => <li key={a.student_id}><RustCrown talent/><Link to={personal ? `/profile/${a.student_id}` : `/admin/users/${a.student_id}/profile`}>{a.name}<ArrowUpRight size={13}/></Link><span>{a.source === 'verified' ? '0-shell passed · verified' : 'Marked complete by admin'}</span><small>{new Date(date(a.recorded_at)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Bahrain' })}</small></li>)}</ul></section>}<section className="mm-supervisee-review" aria-label={`Meeting attendance for ${r.full_name}`}><h3>Supervisee meeting attendance <span>Target 1–4 per eligible person / month</span></h3><p>Only completed meetings with this supervisor, marked attended and held after the talent became eligible, count.</p>{!r.supervisees.length ? <p>{r.excluded.length?'All assigned talents are marked In a piscine. No meeting target applies this month.':'No eligible supervisees this month.'}</p> : <div className="mm-supervisee-grid">{r.supervisees.map(t => <article key={t.id}><Link to={personal ? `/profile/${t.id}` : `/admin/users/${t.id}/profile`}>{t.name}{r.achievements.some(a => a.student_id === t.id) && <RustCrown talent/>}<ArrowUpRight size={13}/></Link><span className="mm-badge" data-status={t.met ? 'On track' : isCurrent ? 'In progress' : 'Needs attention'}>{t.attended} / {t.target} attended</span>{t.eligible_from && <small>Eligible from {new Date(t.eligible_from).toLocaleDateString('en-GB', {day:'numeric',month:'short',timeZone:'Asia/Bahrain'})}</small>}<small>{t.met ? 'Monthly meeting target met' : `${t.remaining} more attended meeting${t.remaining === 1 ? '' : 's'} ${isCurrent ? 'needed' : 'were needed'} to meet the target`}</small></article>)}</div>}</section><div className="mm-detail-grid"><div><h3>Board activity & meetings</h3>{!r.projects.length && <p>No project boards recorded for this month.</p>}{r.projects.map(b => { const completed = b.meetings.filter(m => m.status === 'completed').length; return <article key={b.id} className="mm-project"><header><Link to={`/admin/boards/${b.id}`}>{b.name}<ArrowUpRight size={14}/></Link><span className="mm-badge" >{completed} completed meetings</span></header><ul className="mm-board-requirements" aria-label={`Requirements for ${b.name}`}>
+  {unavailable ? <div className="mm-empty" role={error ? 'alert' : 'status'}>{error ? error + ' Use Sync to retry.' : loading ? 'Loading monthly supervisor evidence…' : 'Monthly evidence is unavailable.'}</div> : <div className="mm-scroll"><table><thead><tr><th>Supervisor</th><th>Overall status</th><th>Meetings</th><th>Boards</th><th>Tasks</th><th>Talent movement</th><th><span className="mm-sr">Details</span></th></tr></thead><tbody>{visible.map(r => <Fragment key={r.supervisor_user_id}><tr><td><div className="mm-person"><UserAvatar src={avatars[r.nickname?.toLowerCase()]} alt={r.full_name} fallback={r.full_name.slice(0, 2)} sizeClass="h-10 w-10"/><div><strong className="mm-crowned-name">{r.full_name}{r.achievements.length > 0 && <RustCrown count={r.achievements.length}/>}</strong><small>{r.historical_only ? "Historical supervisor · " : ""}{r.projects.length} project{r.projects.length === 1 ? '' : 's'} this month</small>{!personal && paid && isExportEligible(r) && (!r.historical_only || paid.includes(r.supervisor_user_id)) && <span className="support-payment-badge mm-row-payment" data-paid={paid.includes(r.supervisor_user_id)}><Banknote size={14} aria-hidden="true"/>{paid.includes(r.supervisor_user_id) ? 'Paid' : 'Unpaid'}</span>}</div></div></td><td className="mm-status-cell"><span className="mm-badge" data-status={r.status}>{r.status}</span></td><td>{r.supervisees.length ? <><strong>{r.meetingTargetMet} / {r.supervisees.length}</strong><small>eligible supervisees meet minimum</small><progress aria-label={`${r.full_name}: supervisees meeting their individual attendance targets`} value={r.meetingTargetMet} max={r.supervisees.length}/></> : <strong>No meeting targets</strong>}{r.achievements.length > 0 && <small className="mm-rust-label">{r.achievements.length} done · Rust completed</small>}</td><td><strong>{r.opened} opened · {r.closed} closed</strong><small>{r.working} {isCurrent ? 'still active' : 'active at month end'}*</small></td><td><strong>{r.tasks?.added ?? '—'} added</strong><small>{r.tasks?.done ?? '—'} recorded completions*</small><small>{r.scoredBoards ? `${r.activeBoards} / ${r.scoredBoards} boards meet activity rule` : 'No boards to score'}</small></td><td><strong>{r.moved} board changes</strong><small>Project progress unverified</small>{r.achievements.length > 0 && <small className="mm-rust-label">{r.achievements.length} Rust completion{r.achievements.length === 1 ? "" : "s"}</small>}</td><td><button className="mm-expand" aria-label={`Review ${r.full_name}`} aria-expanded={activeExpanded === r.supervisor_user_id} onClick={() => setExpanded(activeExpanded === r.supervisor_user_id ? null : r.supervisor_user_id)}><ChevronDown size={18}/></button></td></tr>{activeExpanded === r.supervisor_user_id && <tr><td colSpan={7} className="mm-detail"><section className="mm-requirement-details"><h3>Monthly requirements</h3><ul className="mm-checks" aria-label={`Monthly requirements for ${r.full_name}`}>{r.checks.map(check => <li key={check.label}><span className="mm-check-badge" data-tone={check.tone}>{check.label}</span>{check.details.length > 0 && <ul className="mm-status-reasons">{check.details.map(detail => <li key={detail}>{detail}</li>)}</ul>}</li>)}</ul></section>{r.achievements.length > 0 && <section className="mm-rust-achievements" aria-label={`Rust achievements for ${r.full_name}`}><h3><Crown size={20}/> Rust completion achievements</h3><p>Verified completions are shown in the month 0-shell was passed.</p><ul>{r.achievements.map(a => <li key={a.student_id}><RustCrown talent/><Link to={personal ? `/profile/${a.student_id}` : `/admin/users/${a.student_id}/profile`}>{a.name}<ArrowUpRight size={13}/></Link><span>{a.source === 'verified' ? '0-shell passed · verified' : 'Marked complete by admin'}</span><small>{new Date(date(a.source === 'verified' && a.passed_at ? a.passed_at : a.recorded_at)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Bahrain' })}</small></li>)}</ul></section>}<section className="mm-supervisee-review" aria-label={`Meeting attendance for ${r.full_name}`}>
+ <h3>Supervisee meeting attendance <span>Target 1–4 per eligible person / month</span></h3>
+ <p>Only completed meetings with this supervisor, marked attended and held after eligibility, count. Rust completions are marked Done; expand them to see their recorded effort.</p>
+ {!r.supervisees.length && !r.achievements.length ? <p>{r.excluded.length ? 'All assigned talents are marked In a piscine. No meeting target applies this month.' : 'No eligible supervisees this month.'}</p> :
+ <div className="mm-supervisee-grid" key={month}>
+ {r.achievements.map(a => <RustCompletedTalentCard key={a.student_id} achievement={a} journey={r.journeys.find(t => t.id === a.student_id)} history={superviseeMeetingHistory(r.supervisor_user_id, a.student_id, meetings, data?.participants || [], start, end)} personal={personal}/>)}
+ {r.supervisees.map(t => <article key={t.id}><Link to={personal ? `/profile/${t.id}` : `/admin/users/${t.id}/profile`}>{t.name}<ArrowUpRight size={13}/></Link><span className="mm-badge" data-status={t.met ? 'On track' : isCurrent ? 'In progress' : 'Needs attention'}>{t.attended} / {t.target} attended</span>{t.eligible_from && <small>Eligible from {new Date(t.eligible_from).toLocaleDateString('en-GB', {day:'numeric',month:'short',timeZone:'Asia/Bahrain'})}</small>}<small>{t.met ? 'Monthly meeting target met' : `${t.remaining} more attended meeting${t.remaining === 1 ? '' : 's'} ${isCurrent ? 'needed' : 'were needed'} to meet the target`}</small></article>)}
+ </div>}
+ </section><div className="mm-detail-grid"><div><h3>Board activity & meetings</h3>{!r.projects.length && <p>No project boards recorded for this month.</p>}{r.projects.map(b => { const completed = b.meetings.filter(m => m.status === 'completed').length; return <article key={b.id} className="mm-project"><header><Link to={`/admin/boards/${b.id}`}>{b.name}<ArrowUpRight size={14}/></Link><span className="mm-badge" >{completed} completed meetings</span></header><ul className="mm-board-requirements" aria-label={`Requirements for ${b.name}`}>
 
  <li data-result={b.activity === 'Met' ? 'met' : b.activity === 'No activity recorded' ? 'missing' : 'verify'}>
   <strong>{b.activity === 'Excluded' ? 'Closed without recorded activity · excluded' : b.activity === 'Met' ? 'Activity rule met' : b.activity === 'Unavailable' ? 'Task evidence unavailable' : b.activity}</strong>

@@ -113,6 +113,7 @@ func (a *API) AttendanceReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	today := time.Now().In(time.FixedZone("Bahrain", 10800)).Format("2006-01-02")
+	force := r.URL.Query().Get("sync") == "1"
 	var wg sync.WaitGroup
 	limit := make(chan struct{}, 4)
 	for i := range items {
@@ -139,7 +140,7 @@ func (a *API) AttendanceReport(w http.ResponseWriter, r *http.Request) {
 				summarizeAttendanceReport(&items[i], nil, today)
 				return
 			}
-			days, at, e := fetchBioAttendanceSnapshot(r.Context(), items[i].Login, start, end)
+			days, at, e := fetchBioAttendanceSnapshot(r.Context(), items[i].Login, start, end, force)
 			if e != nil {
 				items[i].Error = e.Error()
 				return

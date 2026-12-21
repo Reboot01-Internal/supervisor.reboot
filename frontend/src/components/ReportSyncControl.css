@@ -1,0 +1,11 @@
+.report-header-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px; }
+.report-sync-control { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.report-sync-control small { font-size: 11px; color: var(--rp-muted, #64748b); white-space: nowrap; }
+.report-sync-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 12px; font-weight: 650; border: 1px solid var(--rp-line, #dbe2ea); color: var(--rp-ink, #344054); background: var(--rp-paper, white); padding: 9px 13px; border-radius: 9px; white-space: nowrap; cursor: pointer; }
+.report-sync-button:hover:not(:disabled) { background: #a993c410; }
+.report-sync-button:disabled { opacity: .65; cursor: wait; }
+.report-sync-button:focus-visible { outline: 2px solid #927eaa; outline-offset: 3px; }
+.report-sync-spin { animation: report-sync-spin 1s linear infinite; }
+@keyframes report-sync-spin { to { transform: rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { .report-sync-spin { animation: none; } }
+@media(max-width:800px) { .report-header-controls { justify-content: flex-start; } }

@@ -1,4 +1,5 @@
 import { cachedProfileResource, clearProfileCache } from "./profileCache";
+import { clearReportSessionCache } from "./reportSessionCache";
 export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 export function clearAuth() {
@@ -10,6 +11,7 @@ export function clearAuth() {
   localStorage.removeItem("displayName");
   localStorage.removeItem("token");
   localStorage.removeItem("user");
+  clearReportSessionCache();
 }
 
 export const clearToken = clearAuth;

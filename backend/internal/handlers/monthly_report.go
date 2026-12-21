@@ -32,8 +32,16 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
 	}
 	end := start.AddDate(0, 1, 0)
 	piscineWarning := ""
+	if admin && r.URL.Query().Get("sync") == "1" {
+		if err := a.syncRustCompletions(r.Context()); err != nil {
+			piscineWarning = "0-shell passing results could not be refreshed. Previously verified Rust achievements are retained; use Sync to retry."
+		}
+	}
 	if err := a.syncPiscineExclusions(r.Context(), scope, 0); err != nil {
-		piscineWarning = "Piscine pass dates could not be refreshed. Unresolved marks remain excluded; try Refresh again."
+		if piscineWarning != "" {
+			piscineWarning += " "
+		}
+		piscineWarning += "Piscine pass dates could not be refreshed. Unresolved marks remain excluded; use Sync to retry."
 	}
 	from, to := start.UTC().Format(time.RFC3339), end.UTC().Format(time.RFC3339)
 	type Evidence struct {
@@ -115,13 +123,17 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
  COALESCE((SELECT b.name FROM board_members bm JOIN boards b ON b.id=bm.board_id WHERE bm.user_id=u.id AND datetime(bm.added_at)<datetime(?) ORDER BY datetime(bm.added_at) DESC,b.id DESC LIMIT 1),''),
  COALESCE((SELECT b.name FROM board_members bm JOIN boards b ON b.id=bm.board_id WHERE bm.user_id=u.id AND datetime(bm.added_at)<datetime(?) ORDER BY datetime(bm.added_at) DESC,b.id DESC LIMIT 1),'')
   , pe.student_user_id IS NOT NULL AND (pe.resumed_at='' OR datetime(pe.resumed_at)>=datetime(?)),COALESCE(marker.full_name,''),COALESCE(pe.marked_at,''),ss.assigned_at,COALESCE(pe.resumed_at,'')
- FROM supervisor_students ss JOIN users u ON u.id=ss.student_user_id LEFT JOIN piscine_report_exclusions pe ON pe.student_user_id=u.id AND pe.month=? LEFT JOIN users marker ON marker.id=pe.marked_by WHERE datetime(ss.assigned_at)<datetime(?) AND (?=0 OR ss.supervisor_user_id=?)
+ FROM supervisor_students ss JOIN users u ON u.id=ss.student_user_id LEFT JOIN rust_completion_achievements ra ON ra.student_user_id=u.id LEFT JOIN piscine_report_exclusions pe ON pe.student_user_id=u.id AND pe.month=? LEFT JOIN users marker ON marker.id=pe.marked_by WHERE datetime(ss.assigned_at)<datetime(?) AND (?=0 OR ss.supervisor_user_id=?)
  AND EXISTS (
    SELECT 1 FROM user_status_history h
    WHERE h.user_id=u.id AND h.is_active=1 AND julianday(h.changed_at)<julianday(?)
    AND COALESCE((SELECT julianday(n.changed_at) FROM user_status_history n WHERE n.user_id=h.user_id AND n.id>h.id ORDER BY n.id LIMIT 1),julianday('9999-12-31'))
        > MAX(julianday(?),julianday(ss.assigned_at))
- ) ORDER BY u.full_name`, from, to, to, start.Format("2006-01"), to, scope, scope, to, from)
+   AND (ra.source IS NULL OR ra.source<>'verified' OR julianday(ra.passed_at) IS NULL
+        OR julianday(ra.passed_at)>=julianday(?)
+        OR (julianday(h.changed_at)>julianday(ra.passed_at)
+            AND EXISTS(SELECT 1 FROM user_status_history prior WHERE prior.user_id=h.user_id AND prior.id<h.id AND prior.is_active=0)))
+ ) ORDER BY u.full_name`, from, to, to, start.Format("2006-01"), to, scope, scope, to, from, from)
 	if err != nil {
 		writeErr(w, 500, "could not load talent journey")
 		return
@@ -147,34 +159,32 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, "could not read talent journey")
 		return
 	}
-	reportParticipants := participants[:0]
-	for _, p := range participants {
-		if !deferredAssignments[assignment{p.supervisorID, p.UserID}] {
-			reportParticipants = append(reportParticipants, p)
-		}
-	}
 	// Achievements are dated and attributed independently of current assignments.
 	type Achievement struct {
-		SupervisorID int64  `json:"supervisor_id"`
-		StudentID    int64  `json:"student_id"`
-		Name         string `json:"name"`
-		RecordedAt   string `json:"recorded_at"`
-		Source       string `json:"source"`
-		PassedAt     string `json:"passed_at"`
+		SupervisorID       int64  `json:"supervisor_id"`
+		SupervisorName     string `json:"supervisor_name"`
+		SupervisorNickname string `json:"supervisor_nickname"`
+		StudentID          int64  `json:"student_id"`
+		Name               string `json:"name"`
+		RecordedAt         string `json:"recorded_at"`
+		Source             string `json:"source"`
+		PassedAt           string `json:"passed_at"`
 	}
 	achievements := []Achievement{}
-	rows, err = a.conn.Query(`SELECT rs.supervisor_user_id,ra.student_user_id,u.full_name,ra.recorded_at,ra.source,ra.passed_at
+	rows, err = a.conn.Query(`SELECT rs.supervisor_user_id,supervisor.full_name,COALESCE(supervisor.nickname,''),ra.student_user_id,u.full_name,ra.recorded_at,ra.source,ra.passed_at
 	FROM rust_completion_achievements ra JOIN rust_completion_supervisors rs ON rs.student_user_id=ra.student_user_id
-	JOIN users u ON u.id=ra.student_user_id
-	WHERE julianday(ra.recorded_at)>=julianday(?) AND julianday(ra.recorded_at)<julianday(?) AND (?=0 OR rs.supervisor_user_id=?)
-	ORDER BY ra.recorded_at,u.full_name`, from, to, scope, scope)
+	JOIN users u ON u.id=ra.student_user_id JOIN users supervisor ON supervisor.id=rs.supervisor_user_id
+	WHERE julianday(CASE WHEN ra.source='verified' AND julianday(ra.passed_at) IS NOT NULL THEN ra.passed_at ELSE ra.recorded_at END)>=julianday(?)
+	  AND julianday(CASE WHEN ra.source='verified' AND julianday(ra.passed_at) IS NOT NULL THEN ra.passed_at ELSE ra.recorded_at END)<julianday(?)
+	  AND (?=0 OR rs.supervisor_user_id=?)
+	ORDER BY julianday(CASE WHEN ra.source='verified' AND julianday(ra.passed_at) IS NOT NULL THEN ra.passed_at ELSE ra.recorded_at END),u.full_name`, from, to, scope, scope)
 	if err != nil {
 		writeErr(w, 500, "could not load Rust achievements")
 		return
 	}
 	for rows.Next() {
 		var achievement Achievement
-		if err = rows.Scan(&achievement.SupervisorID, &achievement.StudentID, &achievement.Name, &achievement.RecordedAt, &achievement.Source, &achievement.PassedAt); err != nil {
+		if err = rows.Scan(&achievement.SupervisorID, &achievement.SupervisorName, &achievement.SupervisorNickname, &achievement.StudentID, &achievement.Name, &achievement.RecordedAt, &achievement.Source, &achievement.PassedAt); err != nil {
 			break
 		}
 		achievements = append(achievements, achievement)
@@ -186,6 +196,19 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeErr(w, 500, "could not read Rust achievements")
 		return
+	}
+	// A Rust completion is visible even for a late assignment whose target is
+	// deferred. Preserve its original participant records for the Done card.
+	completedAssignments := make(map[assignment]bool)
+	for _, achievement := range achievements {
+		completedAssignments[assignment{achievement.SupervisorID, achievement.StudentID}] = true
+	}
+	reportParticipants := participants[:0]
+	for _, p := range participants {
+		key := assignment{p.supervisorID, p.UserID}
+		if !deferredAssignments[key] || completedAssignments[key] {
+			reportParticipants = append(reportParticipants, p)
+		}
 	}
 	writeJSON(w, 200, map[string]any{"tasks": evidence, "participants": reportParticipants, "journeys": journeys, "achievements": achievements, "eligibility_warning": piscineWarning})
 }

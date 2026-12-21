@@ -39,8 +39,8 @@ func TestRustAutoCompletionAndReactivation(t *testing.T) {
 	CREATE TABLE users(id INTEGER PRIMARY KEY,nickname TEXT,role TEXT,is_active INTEGER,created_at TEXT DEFAULT '2020-01-01');
 	CREATE TABLE user_roles(user_id INTEGER,role TEXT);
 	CREATE TABLE supervisor_students(student_user_id INTEGER,supervisor_user_id INTEGER);
-	INSERT INTO users(id,nickname,role,is_active) VALUES (1,'mentor','supervisor',1),(2,'pass','student',1),(3,'override','student',1),(4,'staff','student',1),(5,'unassigned','student',1);
-	INSERT INTO supervisor_students VALUES(2,1),(3,1),(4,1);
+	INSERT INTO users(id,nickname,role,is_active) VALUES (1,'mentor','supervisor',1),(2,'pass','student',1),(3,'override','student',1),(4,'staff','student',1),(5,'unassigned','student',1),(6,'legacy-inactive','student',0),(7,'manual','student',0);
+	INSERT INTO supervisor_students VALUES(2,1),(3,1),(4,1),(6,1),(7,1);
 	INSERT INTO user_roles VALUES(4,'supervisor');
 	`)
 	if err != nil {
@@ -53,12 +53,14 @@ func TestRustAutoCompletionAndReactivation(t *testing.T) {
 	if _, err = c.Exec(string(migration)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = c.Exec(`INSERT INTO rust_completion_overrides VALUES(3)`); err != nil {
+	if _, err = c.Exec(`INSERT INTO rust_completion_overrides VALUES(3);
+   INSERT INTO rust_completion_achievements(student_user_id,source,recorded_at) VALUES(7,'manual','2026-12-01T10:00:00Z');
+   INSERT INTO rust_completion_supervisors VALUES(7,1)`); err != nil {
 		t.Fatal(err)
 	}
 	a := &API{conn: c}
-	passed := time.Now().Add(-time.Hour)
-	for i, login := range []string{"pass", "override", "staff", "unassigned"} {
+	passed := time.Now().AddDate(0, -2, 0)
+	for i, login := range []string{"pass", "override", "staff", "unassigned", "legacy-inactive", "manual"} {
 		if err = a.applyRustPass(int64(i+2), login, passed); err != nil {
 			t.Fatal(err)
 		}
@@ -71,7 +73,13 @@ func TestRustAutoCompletionAndReactivation(t *testing.T) {
 		}
 	}
 	checkCount("SELECT COUNT(*) FROM users WHERE is_active=0 AND id=2", 1)
-	checkCount("SELECT COUNT(*) FROM users WHERE is_active=0 AND id<>2", 0)
+	checkCount("SELECT COUNT(*) FROM users WHERE is_active=0 AND id<>2", 2)
+	checkCount("SELECT COUNT(*) FROM rust_completion_achievements WHERE student_user_id IN (3,6,7) AND source='verified' AND passed_at<>''", 3)
+	checkCount("SELECT COUNT(*) FROM rust_completion_achievements WHERE student_user_id=7 AND recorded_at='2026-12-01T10:00:00Z'", 1)
+	checkCount("SELECT COUNT(*) FROM rust_completion_supervisors WHERE student_user_id=7 AND supervisor_user_id=1", 1)
+	checkCount("SELECT COUNT(*) FROM user_status_history WHERE user_id=6", 1)
+	checkCount("SELECT COUNT(*) FROM users WHERE id=3 AND is_active=1", 1)
+	checkCount("SELECT COUNT(*) FROM rust_completion_achievements WHERE student_user_id IN (4,5)", 0)
 	checkCount("SELECT COUNT(*) FROM rust_completion_achievements WHERE student_user_id=2 AND source='verified' AND passed_at<>''", 1)
 	checkCount("SELECT COUNT(*) FROM rust_completion_supervisors WHERE student_user_id=2 AND supervisor_user_id=1", 1)
 	if _, err = c.Exec(`UPDATE users SET is_active=1 WHERE id=2; DELETE FROM supervisor_students WHERE student_user_id=2; INSERT INTO supervisor_students VALUES(2,99)`); err != nil {

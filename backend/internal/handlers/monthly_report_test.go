@@ -66,11 +66,14 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 			UserID    int `json:"user_id"`
 		}
 		Achievements []struct {
-			SupervisorID int    `json:"supervisor_id"`
-			StudentID    int    `json:"student_id"`
-			Source       string `json:"source"`
+			SupervisorID   int    `json:"supervisor_id"`
+			StudentID      int    `json:"student_id"`
+			Source         string `json:"source"`
+			PassedAt       string `json:"passed_at"`
+			SupervisorName string `json:"supervisor_name"`
 		}
 		Journeys []struct {
+			ID         int `json:"id"`
 			Start, End string
 			InPiscine  bool   `json:"in_piscine"`
 			MarkedBy   string `json:"marked_by"`
@@ -204,6 +207,116 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 	}
 	if len(result.Journeys) != 1 || len(result.Achievements) != 0 {
 		t.Fatal("reactivated talent not eligible again, or crown duplicated")
+	}
+	// Late assignments have no target, but a completed talent's actual
+	// participation must still be available in the achievement disclosure.
+	if _, err = conn.Exec(`
+	INSERT INTO users(id,full_name,role,is_active) VALUES(5,'Late completer','student',1),(6,'Late active','student',1);
+	INSERT INTO supervisor_students(supervisor_user_id,student_user_id,assigned_at) VALUES(1,5,'2025-02-25 10:00:00'),(1,6,'2025-02-25 10:00:00');
+	INSERT INTO meetings VALUES(43,'2025-02-26T10:00:00Z',10);
+	INSERT INTO meeting_participants VALUES(43,5,'attended'),(43,6,'attended');
+	UPDATE users SET is_active=0 WHERE id=5;
+	UPDATE user_status_history SET changed_at='2025-02-27T10:00:00Z' WHERE user_id=5 AND is_active=0;
+	INSERT INTO rust_completion_achievements(student_user_id,source,recorded_at) VALUES(5,'verified','2025-02-27T10:00:00Z');
+	INSERT INTO rust_completion_supervisors VALUES(5,1);
+	`); err != nil {
+		t.Fatal(err)
+	}
+	w = httptest.NewRecorder()
+	api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month=2025-02", nil))
+	if err = json.Unmarshal(w.Body.Bytes(), &result); err != nil || w.Code != 200 {
+		t.Fatalf("late completion report: %d %s", w.Code, w.Body.String())
+	}
+	var retained, deferred bool
+	for _, p := range result.Participants {
+		if p.MeetingID == 43 && p.UserID == 5 {
+			retained = true
+		}
+		if p.MeetingID == 43 && p.UserID == 6 {
+			deferred = true
+		}
+	}
+	if !retained || deferred || len(result.Achievements) != 2 {
+		t.Fatalf("completion history not retained or unrelated deferred participation included: %+v", result)
+	}
+	// A delayed sync must credit the actual pass month, not the month of
+	// deactivation/detection. The Bahrain boundary is UTC+3.
+	if _, err = conn.Exec(`
+	INSERT INTO users(id,full_name,role,is_active) VALUES(7,'Historical completer','student',1);
+	INSERT INTO supervisor_students(supervisor_user_id,student_user_id) VALUES(1,7);
+	INSERT INTO meetings VALUES(44,'2025-03-01T10:00:00Z',10);
+	INSERT INTO meeting_participants VALUES(44,7,'attended');
+	UPDATE users SET is_active=0 WHERE id=7;
+	UPDATE user_status_history SET changed_at='2025-05-10T10:00:00Z' WHERE user_id=7 AND is_active=0;
+	INSERT INTO rust_completion_achievements(student_user_id,source,passed_at,recorded_at)
+	VALUES(7,'verified','2025-02-28T21:00:00Z','2025-05-10T10:00:00Z');
+	INSERT INTO rust_completion_supervisors VALUES(7,1);
+	`); err != nil {
+		t.Fatal(err)
+	}
+	readMonth := func(month string) {
+		t.Helper()
+		w = httptest.NewRecorder()
+		api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month="+month, nil))
+		if err = json.Unmarshal(w.Body.Bytes(), &result); err != nil || w.Code != 200 {
+			t.Fatalf("month %s: %d %s", month, w.Code, w.Body.String())
+		}
+	}
+	hasHistory := func() bool {
+		for _, j := range result.Journeys {
+			if j.ID == 7 {
+				return true
+			}
+		}
+		return false
+	}
+	hasAward := func() bool {
+		for _, a := range result.Achievements {
+			if a.StudentID == 7 {
+				if a.PassedAt != "2025-02-28T21:00:00Z" || a.SupervisorID != 1 || a.SupervisorName != "Admin" {
+					t.Fatalf("incorrect historical attribution: %+v", a)
+				}
+				return true
+			}
+		}
+		return false
+	}
+	readMonth("2025-02")
+	if hasAward() || !hasHistory() {
+		t.Fatal("pass credited before Bahrain month or previous history removed")
+	}
+	readMonth("2025-03")
+	if !hasAward() || !hasHistory() {
+		t.Fatal("historical pass missing from its actual month")
+	}
+	foundMeeting := false
+	for _, p := range result.Participants {
+		if p.UserID == 7 && p.MeetingID == 44 {
+			foundMeeting = true
+		}
+	}
+	if !foundMeeting {
+		t.Fatal("historical meeting evidence lost")
+	}
+	readMonth("2025-04")
+	if hasAward() || hasHistory() {
+		t.Fatal("completed talent was penalized before delayed deactivation")
+	}
+	readMonth("2025-05")
+	if hasAward() || hasHistory() {
+		t.Fatal("duplicate award or target in sync month")
+	}
+	if _, err = conn.Exec(`UPDATE users SET is_active=1 WHERE id=7;
+	UPDATE user_status_history SET changed_at='2025-06-03T10:00:00Z' WHERE user_id=7 AND id=(SELECT MAX(id) FROM user_status_history WHERE user_id=7)`); err != nil {
+		t.Fatal(err)
+	}
+	readMonth("2025-06")
+	if hasAward() || !hasHistory() {
+		t.Fatal("reactivation should restore eligibility without a second award")
+	}
+	readMonth("2025-03")
+	if !hasAward() {
+		t.Fatal("reactivation removed the earlier crown")
 	}
 	if _, err = conn.Exec("UPDATE users SET role='student' WHERE id=1"); err != nil {
 		t.Fatal(err)

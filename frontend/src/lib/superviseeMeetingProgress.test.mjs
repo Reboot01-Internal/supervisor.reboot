@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { superviseeMeetingProgress } from './superviseeMeetingProgress.ts';
+import { superviseeMeetingProgress, superviseeMeetingHistory } from './superviseeMeetingProgress.ts';
 const start = Date.parse('2026-10-01T00:00:00+03:00');
 const end = Date.parse('2026-11-01T00:00:00+03:00');
 const people = [{ id: 1, name: 'Same name' }, { id: 2, name: 'Same name' }, { id: 3, name: 'No meetings' }];
@@ -40,4 +40,20 @@ test('attendance starts at the exact Bahrain eligibility boundary; duplicates st
 test('unresolved piscine marks and zero targets are not assessed',()=>{
  const people=[{id:1,name:'Piscine',in_piscine:true,meeting_target:0},{id:2,name:'Future assignment',meeting_target:0}];
  assert.deepEqual(superviseeMeetingProgress(7,people,[],[],start,end),[]);
+});
+
+test('Rust achievers are Done and do not create outstanding targets, without changing other talents', () => {
+ const meetings = [meeting(1)];
+ const participants = [attendance(1, 1), attendance(1, 2)];
+ const result = superviseeMeetingProgress(7, people, meetings, participants, start, end, new Set([1, 3]));
+ assert.deepEqual(result.map(p => [p.id, p.attended, p.target, p.remaining]), [[2, 1, 4, 3]]);
+ assert.deepEqual(superviseeMeetingProgress(7, people, meetings, participants, start, end, new Set([1, 2, 3])), []);
+ // A different report month with no completed IDs keeps the normal target.
+ assert.equal(superviseeMeetingProgress(7, people, meetings, participants, start, end)[0].target, 4);
+});
+
+test('Done card history retains actual attendance scoped to the selected supervisor and Bahrain month', () => {
+ const meetings = [meeting(1), meeting(2, { supervisor_id: 8 }), meeting(3, { starts_at: '2026-10-31T21:00:00Z' }), meeting(4, { status: 'cancelled' }), meeting(5)];
+ const records = [attendance(1, 1), attendance(2, 1), attendance(3, 1), attendance(4, 1, 'unknown'), attendance(5, 2)];
+ assert.deepEqual(superviseeMeetingHistory(7, 1, meetings, records, start, end).map(m => [m.id, m.status, m.attendance]), [[1, 'completed', 'attended'], [4, 'cancelled', 'unknown']]);
 });

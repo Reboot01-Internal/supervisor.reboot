@@ -20,12 +20,13 @@ type Card = {id:number;title:string;status:string;due_date:string};
 type Activity = {supervisors?:{user_id:number;name:string;active:boolean;boards_created:number;meetings_created:number;card_updates:number}[];total:number;active:{count:number;percentage:number}};
 export default function AdminReportsPage(){
  const {isAdmin}=useAuth();
+ const [supportingOpen,setSupportingOpen]=useState(false);
  const [assigned,setAssigned]=useState<any[]>([]);
  const [boards,setBoards]=useState<Board[]>([]),[people,setPeople]=useState<Supervisor[]>([]),[details,setDetails]=useState<Record<number,Card[]>>({});
  const [avatars,setAvatars]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[revision,setRevision]=useState(0);
  const [week,setWeek]=useState(0),[activity,setActivity]=useState<Activity|null>(null),[activityError,setActivityError]=useState('');
  const [query,setQuery]=useState(''),[filter,setFilter]=useState('all'),[expanded,setExpanded]=useState<number|null>(null);
- useEffect(()=>{let alive=true;setLoading(true);setError('');(async()=>{try{
+ useEffect(()=>{if(!supportingOpen)return;let alive=true;setLoading(true);setError('');(async()=>{try{
   const [boardResponse,supervisorResponse]=await Promise.all([apiFetch('/admin/all-boards'),isAdmin?apiFetch('/admin/supervisors'):Promise.resolve([])]);
   const b: Board[] = boardResponse ?? [];
   const s: Supervisor[] = supervisorResponse ?? [];
@@ -35,8 +36,8 @@ export default function AdminReportsPage(){
   await Promise.all(Array.from({length:Math.min(5,b.length)},async()=>{while(cursor<b.length){const board=b[cursor++];try{const full=await apiFetch(`/admin/board?board_id=${board.id}`);results[board.id]=full.cards || [];}catch{/* Missing detail is shown as unavailable. */}}}));
   if(alive)setDetails(results);
   const photos=await fetchRebootAvatars(s.map((p:Supervisor)=>p.nickname).filter(Boolean));if(alive)setAvatars(photos);
- }catch{if(alive)setError('Could not load reports. Try refreshing.');}finally{if(alive)setLoading(false);}})();return()=>{alive=false;};},[revision,isAdmin]);
- useEffect(()=>{if(!isAdmin)return;let alive=true;setActivity(null);setActivityError('');apiFetch(`/admin/dashboard/supervisor-activity?week_offset=${week}`).then(a=>{if(alive)setActivity(a);}).catch(()=>{if(alive)setActivityError('Activity unavailable');});return()=>{alive=false;};},[week,revision,isAdmin]);
+ }catch{if(alive)setError('Could not load reports. Try refreshing.');}finally{if(alive)setLoading(false);}})();return()=>{alive=false;};},[revision,isAdmin,supportingOpen]);
+ useEffect(()=>{if(!isAdmin||!supportingOpen)return;let alive=true;setActivity(null);setActivityError('');apiFetch(`/admin/dashboard/supervisor-activity?week_offset=${week}`).then(a=>{if(alive)setActivity(a);}).catch(()=>{if(alive)setActivityError('Activity unavailable');});return()=>{alive=false;};},[week,revision,isAdmin,supportingOpen]);
  const rows=useMemo(()=>people.map(person=>{
   const owned=boards.filter(b=>b.supervisor_user_id===person.supervisor_user_id);
   const cards=owned.flatMap(b=>details[b.id]||[]);const complete=owned.every(b=>details[b.id]!==undefined);
@@ -53,13 +54,14 @@ export default function AdminReportsPage(){
  const agingBoards=boards.filter(b=>b.status!=='inactive'&&new Date(b.created_at)<monthAgo).sort((a,b)=>new Date(a.created_at).getTime()-new Date(b.created_at).getTime());
  const openTasks=boards.flatMap(b=>(details[b.id]||[]).filter(c=>c.status.toLowerCase()!=='done').map(c=>({...c,board:b})));
  const risks=[{title:'Overdue risk',className:'late',items:openTasks.filter(c=>c.due_date&&new Date(c.due_date.slice(0,10)+'T00:00:00')<today),empty:'No overdue tasks.'},{title:'Due in the next 7 days',className:'soon',items:openTasks.filter(c=>{const d=new Date(c.due_date.slice(0,10)+'T00:00:00');return d>=today&&d<soon;}),empty:'No tasks due in the next 7 days.'},{title:'Missing due dates',className:'undated',items:openTasks.filter(c=>!c.due_date),empty:'All open tasks have a due date.'}];
- return <AdminLayout active="reports" title="Reports" subtitle="Supervisor activity, project progress, and the work still ahead." right={<button className="report-refresh" onClick={()=>setRevision(v=>v+1)} disabled={loading}><RefreshCw size={15}/> Refresh</button>}>
+ return <AdminLayout active="reports" title="Reports" subtitle="Supervisor activity, project progress, and the work still ahead." right={<button className="report-refresh" onClick={()=>setRevision(v=>v+1)} disabled={supportingOpen&&loading}><RefreshCw size={15}/> Sync all</button>}>
  <div className="reports-hub">
-  {error && <p role="alert">{error}</p>}
+  {supportingOpen&&error && <p role="alert">{error}</p>}
   {isAdmin && <AttendanceReport revision={revision}/>}
-  {isAdmin && <SupervisorMonthlyMatrix people={people} boards={boards} avatars={avatars} loading={loading} sourceError={error} revision={revision}/>}
+  {isAdmin && <SupervisorMonthlyMatrix revision={revision}/>}
   {!isAdmin && <MyMonthlyReport revision={revision}/>}
-  <details className="reports-supporting" ><summary>Workspace insights & talent overview</summary>
+  <details className="reports-supporting" onToggle={e=>setSupportingOpen(e.currentTarget.open)}><summary>Workspace insights & talent overview</summary>
+  {supportingOpen && <>
   <TalentJourneyMap revision={revision}/>
   {isAdmin ? <ReportInsights boards={boards} people={people} avatars={avatars} done={totals.done} cards={totals.cards} complete={!loading&&complete} revision={revision}/> : <RustPiscineReport key={revision} users={assigned} loading={loading} error={error}/>}
   {isAdmin && <section className="reports-overview">
@@ -78,6 +80,7 @@ export default function AdminReportsPage(){
    {expanded===r.supervisor_user_id&&<div className="reports-boards">{activity?.supervisors?.filter(a=>a.user_id===r.supervisor_user_id).map(a=><p key={a.user_id}>Selected week: {a.boards_created} boards created · {a.meetings_created} meetings booked · {a.card_updates} card updates</p>)}{!r.owned.length?<p>No boards assigned yet.</p>:r.owned.map(b=>{const cards=details[b.id];const done=cards?.filter(c=>c.status.toLowerCase()==='done').length||0;return <Link key={b.id} to={`/admin/boards/${b.id}`}><span>{b.name}</span><small>{cards?cards.length?`${done} / ${cards.length} tasks done`:'No tasks yet':'Details unavailable'}</small><ArrowUpRight size={15}/></Link>;})}</div>}</div>)}
   </section>
  }
+ </>}
  </details>
  </div></AdminLayout>;
 }
