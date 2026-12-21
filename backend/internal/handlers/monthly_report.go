@@ -43,6 +43,11 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
 		}
 		piscineWarning += "Piscine pass dates could not be refreshed. Unresolved marks remain excluded; use Sync to retry."
 	}
+	ranges, err := a.monthlyAwayRanges(start, end, scope)
+	if err != nil {
+		writeErr(w, 500, "could not load away periods")
+		return
+	}
 	from, to := start.UTC().Format(time.RFC3339), end.UTC().Format(time.RFC3339)
 	type Evidence struct {
 		SupervisorID int64 `json:"supervisor_id"`
@@ -102,19 +107,48 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, "could not read participants")
 		return
 	}
+	type BoardMember struct {
+		BoardID int64  `json:"board_id"`
+		UserID  int64  `json:"user_id"`
+		AddedAt string `json:"added_at"`
+	}
+	members := []BoardMember{}
+	rows, err = a.conn.Query(`SELECT bm.board_id,bm.user_id,bm.added_at FROM board_members bm JOIN boards b ON b.id=bm.board_id JOIN supervisor_files sf ON sf.id=b.supervisor_file_id JOIN users u ON u.id=bm.user_id WHERE u.role='student' AND datetime(bm.added_at)<datetime(?) AND (?=0 OR sf.supervisor_user_id=?)`, to, scope, scope)
+	if err != nil {
+		writeErr(w, 500, "could not load board members")
+		return
+	}
+	for rows.Next() {
+		var m BoardMember
+		if err = rows.Scan(&m.BoardID, &m.UserID, &m.AddedAt); err != nil {
+			break
+		}
+		members = append(members, m)
+	}
+	if err == nil {
+		err = rows.Err()
+	}
+	rows.Close()
+	if err != nil {
+		writeErr(w, 500, "could not read board members")
+		return
+	}
 	type Journey struct {
-		AssignedAt       string `json:"assigned_at"`
-		PiscineResumedAt string `json:"piscine_resumed_at"`
-		EligibleFrom     string `json:"eligible_from"`
-		MeetingTarget    int    `json:"meeting_target"`
-		SupervisorID     int64  `json:"supervisor_id"`
-		ID               int64  `json:"id"`
-		Name             string `json:"name"`
-		Start            string `json:"start"`
-		End              string `json:"end"`
-		InPiscine        bool   `json:"in_piscine"`
-		MarkedBy         string `json:"marked_by"`
-		MarkedAt         string `json:"marked_at"`
+		OriginalMeetingTarget int    `json:"original_meeting_target"`
+		AwayDays              int    `json:"away_days"`
+		AvailableDays         int    `json:"available_days"`
+		AssignedAt            string `json:"assigned_at"`
+		PiscineResumedAt      string `json:"piscine_resumed_at"`
+		EligibleFrom          string `json:"eligible_from"`
+		MeetingTarget         int    `json:"meeting_target"`
+		SupervisorID          int64  `json:"supervisor_id"`
+		ID                    int64  `json:"id"`
+		Name                  string `json:"name"`
+		Start                 string `json:"start"`
+		End                   string `json:"end"`
+		InPiscine             bool   `json:"in_piscine"`
+		MarkedBy              string `json:"marked_by"`
+		MarkedAt              string `json:"marked_at"`
 	}
 	journeys := []Journey{}
 	type assignment struct{ supervisorID, studentID int64 }
@@ -149,6 +183,8 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
 			deferredAssignments[assignment{j.SupervisorID, j.ID}] = true
 			continue
 		}
+		j.OriginalMeetingTarget = j.MeetingTarget
+		j.MeetingTarget, j.AwayDays, j.AvailableDays = awayMeetingTarget(j.MeetingTarget, j.EligibleFrom, end, ranges, j.SupervisorID, j.ID)
 		journeys = append(journeys, j)
 	}
 	if err == nil {
@@ -210,5 +246,5 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
 			reportParticipants = append(reportParticipants, p)
 		}
 	}
-	writeJSON(w, 200, map[string]any{"tasks": evidence, "participants": reportParticipants, "journeys": journeys, "achievements": achievements, "eligibility_warning": piscineWarning})
+	writeJSON(w, 200, map[string]any{"away_ranges": ranges, "board_members": members, "tasks": evidence, "participants": reportParticipants, "journeys": journeys, "achievements": achievements, "eligibility_warning": piscineWarning})
 }

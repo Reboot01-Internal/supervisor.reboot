@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clearReportSessionCache, loadReportResource, peekReportResource, reportSessionScope, subscribeReportCache, updateReportResource } from './reportSessionCache.ts';
+import { clearReportSessionCache, loadReportResource, peekReportResource, reportSessionScope, subscribeReportCache, updateReportResource, invalidateAwayReports } from './reportSessionCache.ts';
 
 const storage = new Map();
 globalThis.localStorage = {
@@ -86,4 +86,24 @@ test('account changes and logout invalidate snapshots and late responses; confir
  clearReportSessionCache();
  assert.equal(peekReportResource(key).value,undefined);
  await assert.rejects(loadReportResource(key,async()=>null),/Sign in/);
+});
+
+test('away mutations invalidate only affected report months and ignore stale in-flight reports', async () => {
+ signIn(); clearReportSessionCache();
+ const month='monthly:admin:2026-12', previous='monthly:admin:2026-11';
+ await loadReportResource(previous,async()=>['November']);
+ await loadReportResource('attendance:2026-12',async()=>['old attendance']);
+ await loadReportResource('away:2026-12',async()=>['old away']);
+ let release;
+ const old=loadReportResource(month,()=>new Promise(resolve=>release=resolve));
+ await tick();
+ invalidateAwayReports([{start_date:'2026-12-01',end_date:'2027-01-08'}]);
+ assert.equal(peekReportResource(month).value,undefined);
+ assert.equal(peekReportResource('attendance:2026-12').value,undefined);
+ assert.equal(peekReportResource('away:2026-12').value,undefined);
+ assert.deepEqual(peekReportResource(previous).value,['November']);
+ await loadReportResource(month,async()=>['adjusted']);
+ release(['stale']);
+ await old;
+ assert.deepEqual(peekReportResource(month).value,['adjusted']);
 });

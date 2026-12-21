@@ -24,3 +24,21 @@ func TestAttendanceReportDueDatesAndHourCredit(t *testing.T) {
 		t.Fatal("no requirements should not mean zero percent")
 	}
 }
+
+func TestAttendanceReportExcusesAwayDates(t *testing.T) {
+	m := attendanceReportMember{Dates: []attendanceRequirement{
+		{Date: "2026-10-01", Required: 240, Status: "away"},
+		{Date: "2026-10-02", Required: 240, Status: "away"},
+		{Date: "2026-10-03", Required: 240},
+		{Date: "2026-10-04", Required: 240, Status: "away"},
+	}}
+	actual := 120
+	complete := 240
+	summarizeAttendanceReport(&m, []attendanceDay{{Date: "2026-10-01", Minutes: &actual}, {Date: "2026-10-03", Minutes: &complete}}, "2026-10-04")
+	if m.Excused != 3 || m.Due != 1 || m.Met != 1 || m.Missing != 0 || m.Required != 240 || m.Credit != 240 || m.Percent == nil || *m.Percent != 100 {
+		t.Fatalf("away dates affected score: %+v", m)
+	}
+	if m.Dates[0].Status != "away" || m.Dates[0].Recorded == nil || *m.Dates[0].Recorded != 120 {
+		t.Fatal("actual away-day attendance was lost")
+	}
+}

@@ -23,7 +23,7 @@ func TestBioTimeAttendanceAndRequirements(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	for _, f := range []string{"021_attendance_members.sql", "022_attendance_requirements.sql", "023_attendance_dates.sql"} {
+	for _, f := range []string{"021_attendance_members.sql", "022_attendance_requirements.sql", "023_attendance_dates.sql", "030_user_away_periods.sql"} {
 		b, e := os.ReadFile("../../migrations/" + f)
 		if e != nil {
 			t.Fatal(e)

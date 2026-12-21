@@ -34,7 +34,7 @@ func (a *API) MyAttendance(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"enrolled": false, "requirements": []attendanceRequirement{}})
 		return
 	}
-	rows, err := a.conn.Query("SELECT date,required_minutes FROM attendance_dates WHERE member_id=? ORDER BY date", id)
+	rows, err := a.conn.Query(`SELECT d.date,d.required_minutes,EXISTS(SELECT 1 FROM user_away_periods ap JOIN users u ON u.id=ap.user_id JOIN attendance_members m ON LOWER(u.nickname)=LOWER(m.nickname) WHERE m.id=d.member_id AND ap.cancelled_at='' AND d.date BETWEEN ap.start_date AND ap.end_date) FROM attendance_dates d WHERE d.member_id=? ORDER BY d.date`, id)
 	if err != nil {
 		writeErr(w, 500, "Could not load your requirements")
 		return
@@ -43,9 +43,13 @@ func (a *API) MyAttendance(w http.ResponseWriter, r *http.Request) {
 	items := []attendanceRequirement{}
 	for rows.Next() {
 		var item attendanceRequirement
-		if rows.Scan(&item.Date, &item.Required) != nil {
+		var away bool
+		if rows.Scan(&item.Date, &item.Required, &away) != nil {
 			writeErr(w, 500, "Could not read requirements")
 			return
+		}
+		if away {
+			item.Status = "away"
 		}
 		items = append(items, item)
 	}

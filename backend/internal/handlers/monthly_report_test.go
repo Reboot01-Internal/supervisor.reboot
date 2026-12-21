@@ -50,6 +50,17 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 	if _, err = conn.Exec(string(migration)); err != nil {
 		t.Fatal(err)
 	}
+	awayMigration, err := os.ReadFile("../../migrations/030_user_away_periods.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = conn.Exec(string(awayMigration)); err != nil {
+		t.Fatal(err)
+	}
+	// Two full weeks away reduce the talent target without discarding evidence.
+	if _, err = conn.Exec(`INSERT INTO user_away_periods(user_id,start_date,end_date,reason) VALUES(3,'2025-02-03','2025-02-16','travel')`); err != nil {
+		t.Fatal(err)
+	}
 	api := &API{conn: conn}
 	w := httptest.NewRecorder()
 	api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month=2025-02", nil))
@@ -73,10 +84,12 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 			SupervisorName string `json:"supervisor_name"`
 		}
 		Journeys []struct {
-			ID         int `json:"id"`
-			Start, End string
-			InPiscine  bool   `json:"in_piscine"`
-			MarkedBy   string `json:"marked_by"`
+			ID            int `json:"id"`
+			MeetingTarget int `json:"meeting_target"`
+			AwayDays      int `json:"away_days"`
+			Start, End    string
+			InPiscine     bool   `json:"in_piscine"`
+			MarkedBy      string `json:"marked_by"`
 		}
 	}
 	if err = json.Unmarshal(w.Body.Bytes(), &result); err != nil {
@@ -90,6 +103,9 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 	}
 	if len(result.Journeys) != 1 || result.Journeys[0].Start != "smart-road" || result.Journeys[0].End != "filler" {
 		t.Fatalf("wrong journey: %+v", result.Journeys)
+	}
+	if result.Journeys[0].MeetingTarget != 2 || result.Journeys[0].AwayDays != 14 {
+		t.Fatalf("away adjustment missing: %+v", result.Journeys)
 	}
 	if _, err = conn.Exec(`INSERT INTO piscine_report_exclusions(student_user_id,month,marked_by) VALUES(3,'2025-02',2)`); err != nil {
 		t.Fatal(err)

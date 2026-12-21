@@ -39,7 +39,7 @@ func TestPiscineSyncPreservesHistoryAndProratesReport(t *testing.T) {
 	}
 	defer conn.Close()
 	conn.SetMaxOpenConns(1)
-	for _, file := range []string{"001_init.sql", "002_activity.sql", "005_supervisor_assignments.sql", "010_meetings.sql", "012_meeting_phase1.sql", "015_user_roles.sql", "024_piscine_report_exclusions.sql"} {
+	for _, file := range []string{"001_init.sql", "002_activity.sql", "005_supervisor_assignments.sql", "010_meetings.sql", "012_meeting_phase1.sql", "015_user_roles.sql", "024_piscine_report_exclusions.sql", "029_rust_achievements.sql", "030_user_away_periods.sql"} {
 		data, err := os.ReadFile("../../migrations/" + file)
 		if err != nil {
 			t.Fatal(err)
@@ -54,7 +54,7 @@ func TestPiscineSyncPreservesHistoryAndProratesReport(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	_, err = conn.Exec(`INSERT INTO users(id,full_name,email,password_hash,role,nickname,cohort) VALUES(1,'Admin','a','','admin','admin',''),(2,'Supervisor','s','','supervisor','supervisor',''),(3,'Talent','t','','student','talent','');
+	_, err = conn.Exec(`INSERT INTO users(id,full_name,email,password_hash,role,nickname,cohort,created_at) VALUES(1,'Admin','a','','admin','admin','','2024-01-01'),(2,'Supervisor','s','','supervisor','supervisor','','2024-01-01'),(3,'Talent','t','','student','talent','','2024-01-01');
  INSERT INTO supervisor_students(supervisor_user_id,student_user_id,assigned_at) VALUES(2,3,'2024-12-01 00:00:00');
  INSERT INTO piscine_report_exclusions(student_user_id,month,marked_by,marked_at) VALUES(3,'2025-01',1,'2025-01-01T00:00:00Z'),(3,'2025-02',1,'2025-02-01T00:00:00Z');`)
 	if err != nil {

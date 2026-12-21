@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, Trash2, CalendarDays, Clock3 } from "lucide-react";
 import { apiFetch } from "../lib/api";
 export type DateRequirement={date:string;required_minutes:number;status?:string;recorded_minutes:number|null};
-export const statusLabel:Record<string,string>={scheduled:"Scheduled",in_progress:"In progress",met:"Met",no_record:"No record · review",needs_review:"Incomplete · review",below_target:"Below target"};
+export const statusLabel:Record<string,string>={away:"Away · excused",scheduled:"Scheduled",in_progress:"In progress",met:"Met",no_record:"No record · review",needs_review:"Incomplete · review",below_target:"Below target"};
 export default function AttendanceRequirements({memberID}:{memberID:number}) {
  const [month,setMonth]=useState(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bahrain",year:"numeric",month:"2-digit"}).format(new Date()).slice(0,7));
  const [selected,setSelected]=useState<string[]>([]);const [hours,setHours]=useState("8");

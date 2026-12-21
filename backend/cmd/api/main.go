@@ -124,6 +124,8 @@ func main() {
 		ar.Get("/attendance/members", api.AttendanceMembers)
 		ar.Post("/attendance/members", api.AttendanceMembers)
 		ar.Post("/users/status", api.UpdateUserStatus)
+		ar.Get("/away", api.AwayPeriods)
+		ar.Post("/away", api.AwayPeriods)
 		ar.Post("/users", api.AdminCreateUser)
 		ar.Post("/users/delete", api.AdminDeleteUser)
 		ar.Post("/users/discord", api.AdminUpdateUserDiscord)
@@ -297,6 +299,7 @@ func runMigrations(conn *sql.DB) error {
 		"migrations/027_supervisor_stipend_payments.sql",
 		"migrations/028_monthly_winners.sql",
 		"migrations/029_rust_achievements.sql",
+		"migrations/030_user_away_periods.sql",
 		// "migrations/006_users_nickname_cohort.sql",
 	}
 

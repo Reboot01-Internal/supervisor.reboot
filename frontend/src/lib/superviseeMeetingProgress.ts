@@ -1,6 +1,6 @@
 type Meeting = { id: number; supervisor_id: number; status: string; starts_at: string };
 type Participant = { meeting_id: number; user_id: number; attendance: string };
-type Supervisee = { id: number; name: string; in_piscine?:boolean; meeting_target?:number; eligible_from?:string };
+type Supervisee = { id: number; name: string; in_piscine?:boolean; meeting_target?:number; original_meeting_target?:number; away_days?:number; available_days?:number; eligible_from?:string };
 const timestamp = (value: string) => Date.parse(value.includes('T') ? value : value.replace(' ', 'T') + 'Z');
 
 export function superviseeMeetingProgress(supervisorId: number, supervisees: Supervisee[], meetings: Meeting[], participants: Participant[], start: number, end: number, completedIds: ReadonlySet<number> = new Set<number>()) {

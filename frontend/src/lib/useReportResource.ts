@@ -7,12 +7,13 @@ export function useReportResource<T>(key: string, loader: (force: boolean) => Pr
  const session = authenticated ? reportSessionScope() : '';
  const read = useCallback(() => peekReportResource<T>(key), [key]);
  const snapshot = useSyncExternalStore(subscribeReportCache, read, read);
+ const needsLoad = snapshot.value === undefined && !snapshot.loading && !snapshot.error;
  const lastRevision = useRef(revision);
  useEffect(() => {
   const force = lastRevision.current !== revision;
   lastRevision.current = revision;
-  if (session) void loadReportResource(key, loader, force).catch(() => {});
- }, [key, loader, revision, session]);
+  if (session && (force || needsLoad)) void loadReportResource(key, loader, force).catch(() => {});
+ }, [key, loader, revision, session, needsLoad]);
  const sync = useCallback(() => {
   if (session && session === reportSessionScope()) void loadReportResource(key, loader, true).catch(() => {});
  }, [key, loader, session]);

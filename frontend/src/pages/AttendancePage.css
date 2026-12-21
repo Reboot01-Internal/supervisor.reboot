@@ -154,3 +154,4 @@
 .my-attendance-alert{display:flex;gap:8px;align-items:flex-start;padding:10px;border:1px solid #fecdd3;background:#fff1f2;color:#be123c;border-radius:8px;font-size:12px;line-height:1.5;margin:10px 0}.my-attendance-alert svg{flex-shrink:0;margin-top:2px}
 
 .week-state.uncertain{background:#fffbeb;color:#b45309}
+.attendance-target.status-away,.attendance-target-detail.status-away{background:#fff2d7;color:#8d5e0b}

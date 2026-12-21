@@ -120,3 +120,4 @@
 .mm-compact-sync { padding: 0 20px 12px; display: flex; justify-content: flex-end; }
 .mm-sync-error { margin: 12px 28px; padding: 10px 12px; border-radius: 8px; background: #fff5df; color: #88611b; font-size: 12px; }
 .admin-dark .mm-sync-error { background: #4b3b27; color: #ebc084; }
+.mm-badge[data-status="Away · excused"],.mm-away-badge{display:inline-flex;align-items:center;background:#fff2d7;color:#8d5e0b;border-radius:6px;padding:5px 9px;font-weight:650;font-size:11px;white-space:nowrap}.mm-away-text{color:#a06c1c!important;font-weight:650}.mm-away-talent{border-color:#e9d4a6!important;background:#fff9ed!important}.mm-away-talent .mm-completed-name{color:#8d5e0b}.admin-dark .mm-away-talent{background:#3a3124!important;border-color:#695336!important}.admin-dark .mm-away-text{color:#efcc81!important}

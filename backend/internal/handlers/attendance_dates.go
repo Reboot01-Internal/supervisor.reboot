@@ -112,16 +112,20 @@ func requirementStatus(date, today string, minutes *int, hasRecord bool, require
 	return "below_target"
 }
 func (a *API) evaluateAttendanceDates(id int64, login, start, end string, days []attendanceDay) ([]attendanceRequirement, error) {
-	rows, e := a.conn.Query("SELECT date,required_minutes FROM attendance_dates WHERE member_id=? AND date>=? AND date<=? ORDER BY date", id, start, end)
+	rows, e := a.conn.Query(`SELECT d.date,d.required_minutes,EXISTS(SELECT 1 FROM user_away_periods ap JOIN users u ON u.id=ap.user_id WHERE LOWER(u.nickname)=LOWER(?) AND ap.cancelled_at='' AND d.date BETWEEN ap.start_date AND ap.end_date) FROM attendance_dates d WHERE d.member_id=? AND d.date>=? AND d.date<=? ORDER BY d.date`, login, id, start, end)
 	if e != nil {
 		return nil, e
 	}
 	result := []attendanceRequirement{}
 	for rows.Next() {
 		var item attendanceRequirement
-		if e = rows.Scan(&item.Date, &item.Required); e != nil {
+		var away bool
+		if e = rows.Scan(&item.Date, &item.Required, &away); e != nil {
 			rows.Close()
 			return nil, e
+		}
+		if away {
+			item.Status = "away"
 		}
 		result = append(result, item)
 	}
@@ -139,6 +143,9 @@ func (a *API) evaluateAttendanceDates(id int64, login, start, end string, days [
 		item := &result[i]
 		d, ok := byDate[item.Date]
 		item.Recorded = d.Minutes
+		if item.Status == "away" {
+			continue
+		}
 		item.Status = requirementStatus(item.Date, today, d.Minutes, ok, item.Required)
 		if item.Status == "no_record" || item.Status == "below_target" || item.Status == "needs_review" {
 			if err := a.notifyAttendanceStudent(id, login, *item); err != nil {

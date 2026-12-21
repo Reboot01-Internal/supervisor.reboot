@@ -9,6 +9,7 @@ type UserAvatarProps = {
   textClass?: string;
   className?: string;
   previewable?: boolean;
+  loading?: "eager" | "lazy";
 };
 
 function cn(...xs: Array<string | false | null | undefined>) {
@@ -23,6 +24,7 @@ export default function UserAvatar({
   textClass = "text-[13px]",
   className,
   previewable = false,
+  loading,
 }: UserAvatarProps) {
   const [open, setOpen] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(Boolean(src));
@@ -87,6 +89,7 @@ export default function UserAvatar({
             ref={imgRef}
             src={src}
             alt={alt}
+            loading={loading}
             className="absolute inset-0 h-full w-full scale-[1.12] object-cover object-center"
             onLoad={() => setImgLoaded(true)}
             onError={() => {

@@ -11,6 +11,7 @@ type attendanceReportMember struct {
 	Name        string                  `json:"name"`
 	Login       string                  `json:"login"`
 	Dates       []attendanceRequirement `json:"dates"`
+	Excused     int                     `json:"excused"`
 	Due         int                     `json:"due"`
 	Met         int                     `json:"met"`
 	Missing     int                     `json:"missing"`
@@ -34,6 +35,10 @@ func summarizeAttendanceReport(item *attendanceReportMember, days []attendanceDa
 		r := &item.Dates[i]
 		d, ok := byDate[r.Date]
 		r.Recorded = d.Minutes
+		if r.Status == "away" {
+			item.Excused++
+			continue
+		}
 		r.Status = requirementStatus(r.Date, today, d.Minutes, ok, r.Required)
 		if r.Date >= today {
 			continue
@@ -79,7 +84,7 @@ func (a *API) AttendanceReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	start, end := month.Format("2006-01-02"), month.AddDate(0, 1, -1).Format("2006-01-02")
-	rows, err := a.conn.Query(`SELECT m.id,m.full_name,m.nickname,d.date,d.required_minutes FROM attendance_members m LEFT JOIN attendance_dates d ON d.member_id=m.id AND d.date>=? AND d.date<=? WHERE m.enrolled=1 ORDER BY m.full_name,d.date`, start, end)
+	rows, err := a.conn.Query(`SELECT m.id,m.full_name,m.nickname,d.date,d.required_minutes, EXISTS(SELECT 1 FROM user_away_periods ap JOIN users u ON u.id=ap.user_id WHERE LOWER(u.nickname)=LOWER(m.nickname) AND ap.cancelled_at='' AND d.date BETWEEN ap.start_date AND ap.end_date) FROM attendance_members m LEFT JOIN attendance_dates d ON d.member_id=m.id AND d.date>=? AND d.date<=? WHERE m.enrolled=1 ORDER BY m.full_name,d.date`, start, end)
 	if err != nil {
 		writeErr(w, 500, "Could not load attendance report")
 		return
@@ -91,7 +96,8 @@ func (a *API) AttendanceReport(w http.ResponseWriter, r *http.Request) {
 		var name, login string
 		var date *string
 		var minutes *int
-		if err = rows.Scan(&id, &name, &login, &date, &minutes); err != nil {
+		var away bool
+		if err = rows.Scan(&id, &name, &login, &date, &minutes, &away); err != nil {
 			break
 		}
 		index, ok := indexes[id]
@@ -101,7 +107,11 @@ func (a *API) AttendanceReport(w http.ResponseWriter, r *http.Request) {
 			items = append(items, attendanceReportMember{ID: id, Name: name, Login: login, Dates: []attendanceRequirement{}})
 		}
 		if date != nil && minutes != nil {
-			items[index].Dates = append(items[index].Dates, attendanceRequirement{Date: *date, Required: *minutes})
+			item := attendanceRequirement{Date: *date, Required: *minutes}
+			if away {
+				item.Status = "away"
+			}
+			items[index].Dates = append(items[index].Dates, item)
 		}
 	}
 	if err == nil {
@@ -142,7 +152,22 @@ func (a *API) AttendanceReport(w http.ResponseWriter, r *http.Request) {
 			}
 			days, at, e := fetchBioAttendanceSnapshot(r.Context(), items[i].Login, start, end, force)
 			if e != nil {
-				items[i].Error = e.Error()
+				hasDue := false
+				for _, d := range items[i].Dates {
+					if d.Date < today && d.Status != "away" {
+						hasDue = true
+					}
+				}
+				if hasDue {
+					items[i].Error = e.Error()
+					for _, d := range items[i].Dates {
+						if d.Status == "away" {
+							items[i].Excused++
+						}
+					}
+				} else {
+					summarizeAttendanceReport(&items[i], nil, today)
+				}
 				return
 			}
 			items[i].Synced = at.UTC().Format(time.RFC3339)

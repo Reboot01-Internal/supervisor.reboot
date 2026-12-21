@@ -1,3 +1,4 @@
+import AwayReport from "../components/AwaySchedule";
 import AttendanceReport from "../components/AttendanceReport";
 import { useAuth } from "../lib/auth";
 import RustPiscineReport from "./RustPiscineReport";
@@ -17,13 +18,15 @@ import './AdminReportsPage.css';
 type Board = {lists_count?:number;created_at:string;status?:string;id:number;name:string;supervisor_user_id:number;supervisor_name:string;cards_count:number};
 type Supervisor = {supervisor_user_id:number;full_name:string;nickname:string};
 type Card = {id:number;title:string;status:string;due_date:string};
-type Activity = {supervisors?:{user_id:number;name:string;active:boolean;boards_created:number;meetings_created:number;card_updates:number}[];total:number;active:{count:number;percentage:number}};
+type Activity = {supervisors?:{user_id:number;name:string;active:boolean;excused?:boolean;boards_created:number;meetings_created:number;card_updates:number}[];total:number;excused?:number;active:{count:number;percentage:number}};
 export default function AdminReportsPage(){
  const {isAdmin}=useAuth();
  const [supportingOpen,setSupportingOpen]=useState(false);
  const [assigned,setAssigned]=useState<any[]>([]);
  const [boards,setBoards]=useState<Board[]>([]),[people,setPeople]=useState<Supervisor[]>([]),[details,setDetails]=useState<Record<number,Card[]>>({});
  const [avatars,setAvatars]=useState<Record<string,string>>({}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[revision,setRevision]=useState(0);
+ const [awayRevision,setAwayRevision]=useState(0);
+ useEffect(()=>{const update=()=>setAwayRevision(n=>n+1);window.addEventListener("away:updated",update);return()=>window.removeEventListener("away:updated",update);},[]);
  const [week,setWeek]=useState(0),[activity,setActivity]=useState<Activity|null>(null),[activityError,setActivityError]=useState('');
  const [query,setQuery]=useState(''),[filter,setFilter]=useState('all'),[expanded,setExpanded]=useState<number|null>(null);
  useEffect(()=>{if(!supportingOpen)return;let alive=true;setLoading(true);setError('');(async()=>{try{
@@ -37,7 +40,7 @@ export default function AdminReportsPage(){
   if(alive)setDetails(results);
   const photos=await fetchRebootAvatars(s.map((p:Supervisor)=>p.nickname).filter(Boolean));if(alive)setAvatars(photos);
  }catch{if(alive)setError('Could not load reports. Try refreshing.');}finally{if(alive)setLoading(false);}})();return()=>{alive=false;};},[revision,isAdmin,supportingOpen]);
- useEffect(()=>{if(!isAdmin||!supportingOpen)return;let alive=true;setActivity(null);setActivityError('');apiFetch(`/admin/dashboard/supervisor-activity?week_offset=${week}`).then(a=>{if(alive)setActivity(a);}).catch(()=>{if(alive)setActivityError('Activity unavailable');});return()=>{alive=false;};},[week,revision,isAdmin,supportingOpen]);
+ useEffect(()=>{if(!isAdmin||!supportingOpen)return;let alive=true;setActivity(null);setActivityError('');apiFetch(`/admin/dashboard/supervisor-activity?exclude_away=1&week_offset=${week}`).then(a=>{if(alive)setActivity(a);}).catch(()=>{if(alive)setActivityError('Activity unavailable');});return()=>{alive=false;};},[week,revision,isAdmin,supportingOpen,awayRevision]);
  const rows=useMemo(()=>people.map(person=>{
   const owned=boards.filter(b=>b.supervisor_user_id===person.supervisor_user_id);
   const cards=owned.flatMap(b=>details[b.id]||[]);const complete=owned.every(b=>details[b.id]!==undefined);
@@ -46,7 +49,7 @@ export default function AdminReportsPage(){
   const overdue=cards.filter(c=>c.status.toLowerCase()!=='done' && c.due_date && new Date(c.due_date.slice(0,10)+'T00:00:00')<today).length;
   return {...person,owned,cards:cards.length,done,overdue,complete,finished:owned.filter(b=>details[b.id]?.length>0 && details[b.id].every(c=>c.status.toLowerCase()==='done')).length};
  }),[people,boards,details]);
- const visible=rows.filter(r=>(r.full_name+' '+r.nickname).toLowerCase().includes(query.toLowerCase())&&(filter==='all'||(filter==='active'||filter==='inactive'?activity?.supervisors?.some(a=>a.user_id===r.supervisor_user_id&&a.active===(filter==='active')):filter==='overdue'?r.overdue>0:r.owned.length===0)));
+ const visible=rows.filter(r=>(r.full_name+' '+r.nickname).toLowerCase().includes(query.toLowerCase())&&(filter==='all'||(filter==='active'||filter==='inactive'?activity?.supervisors?.some(a=>a.user_id===r.supervisor_user_id&&!a.excused&&a.active===(filter==='active')):filter==='overdue'?r.overdue>0:r.owned.length===0)));
  const totals=rows.reduce((a,r)=>({cards:a.cards+r.cards,done:a.done+r.done,overdue:a.overdue+r.overdue}),{cards:0,done:0,overdue:0});
  const complete=rows.every(r=>r.complete);
  const today=new Date();today.setHours(0,0,0,0);const soon=new Date(today);soon.setDate(soon.getDate()+7);
@@ -66,8 +69,8 @@ export default function AdminReportsPage(){
   {isAdmin ? <ReportInsights boards={boards} people={people} avatars={avatars} done={totals.done} cards={totals.cards} complete={!loading&&complete} revision={revision}/> : <RustPiscineReport key={revision} users={assigned} loading={loading} error={error}/>}
   {isAdmin && <section className="reports-overview">
    <div className="reports-activity"><div className="reports-activity-head"><span>SUPERVISOR ACTIVITY</span><div><button aria-label="Previous week" onClick={()=>setWeek(w=>w+1)}><ChevronLeft size={16}/></button><span>{week===0?'This week':`${week} week${week===1?'':'s'} ago`}</span><button aria-label="Next week" disabled={!week} onClick={()=>setWeek(w=>w-1)}><ChevronRight size={16}/></button></div></div>
-   <div className="reports-activity-number">{activity?<><strong>{activity.active.count}<small> / {activity.total}</small></strong><span>supervisors active</span></>:<span role="status">{activityError||'Loading activity…'}</span>}</div>
-   <p>Activity includes creating boards, booking meetings, or updating cards during the selected week.</p></div>
+   <div className="reports-activity-number">{activity?<><strong>{activity.active.count}<small> / {activity.total}</small></strong><span>supervisors active{activity.excused? ` · ${activity.excused} away / excused`:""}</span></>:<span role="status">{activityError||'Loading activity…'}</span>}</div>
+   <p>Activity includes creating boards, booking meetings, or updating cards during the selected week. Supervisors away for every elapsed day are excused.</p></div>
    <div className="reports-progress"><span>WORKSPACE PROGRESS · ALL TIME</span><h2>{loading?'Loading…':complete?`${totals.done} of ${totals.cards} tasks done`:'Some board details are unavailable'}</h2><div className="reports-progress-track"><i style={{width:`${complete&&totals.cards?totals.done/totals.cards*100:0}%`}}/></div><div className="reports-progress-notes"><span>{boards.length} project boards</span><span className={totals.overdue?'has-overdue':''}>{loading?'…':complete?totals.overdue:'—'} overdue tasks</span></div><p>Task completion is based on cards marked done.</p></div>
   </section>
   }
@@ -76,11 +79,12 @@ export default function AdminReportsPage(){
   {isAdmin && <section className="reports-directory"><div className="reports-directory-heading"><div><span>PEOPLE & PROJECTS</span><h2>Supervisor breakdown</h2><p>Expand a supervisor to review each board’s progress.</p></div><label className="reports-search"><Search size={16}/><input aria-label="Search supervisors" placeholder="Find a supervisor…" value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
    <div className="reports-filters">{[['all','All supervisors'],['active','Active in selected week'],['inactive','No activity'],['overdue','Overdue work'],['unassigned','No boards']].map(([value,label])=><button key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label}</button>)}</div>
    <div className="reports-column-head"><span>Supervisor</span><span>Boards</span><span>Tasks done</span><span>Overdue</span><span/></div>
-   {loading?<p className="reports-empty" role="status">Loading board progress…</p>:!visible.length?<p className="reports-empty">{(filter==='active'||filter==='inactive')&&!activity?.supervisors ? 'Individual activity details are unavailable. Refresh after the API has updated.' : 'No supervisors match this view.'}</p>:visible.map(r=><div key={r.supervisor_user_id} className="reports-person"><button className="reports-person-row" aria-expanded={expanded===r.supervisor_user_id} onClick={()=>setExpanded(expanded===r.supervisor_user_id?null:r.supervisor_user_id)}><span className="reports-identity"><UserAvatar src={avatars[r.nickname?.toLowerCase()]} alt={r.full_name} fallback={r.full_name.slice(0,2)} sizeClass="h-10 w-10"/><span><strong>{r.full_name}</strong><small>{r.nickname?`@${r.nickname}`:'Supervisor'}</small><small className="reports-activity-badge">{activity?.supervisors?.find(a=>a.user_id===r.supervisor_user_id)?.active ? '● Active' : activity?.supervisors?.some(a=>a.user_id===r.supervisor_user_id) ? '○ No recorded activity' : 'Activity unavailable'}</small></span></span><span><strong>{r.owned.length}</strong><small>{r.complete?`${r.finished} with all tasks done`:'Details unavailable'}</small></span><span><strong>{r.complete?`${r.done} / ${r.cards}`:'—'}</strong><span className="reports-mini-track"><i style={{width:`${r.complete&&r.cards?r.done/r.cards*100:0}%`}}/></span></span><span className={r.overdue?'has-overdue':''}>{r.complete?r.overdue:'—'}</span><ChevronDown size={17}/></button>
+   {loading?<p className="reports-empty" role="status">Loading board progress…</p>:!visible.length?<p className="reports-empty">{(filter==='active'||filter==='inactive')&&!activity?.supervisors ? 'Individual activity details are unavailable. Refresh after the API has updated.' : 'No supervisors match this view.'}</p>:visible.map(r=><div key={r.supervisor_user_id} className="reports-person"><button className="reports-person-row" aria-expanded={expanded===r.supervisor_user_id} onClick={()=>setExpanded(expanded===r.supervisor_user_id?null:r.supervisor_user_id)}><span className="reports-identity"><UserAvatar src={avatars[r.nickname?.toLowerCase()]} alt={r.full_name} fallback={r.full_name.slice(0,2)} sizeClass="h-10 w-10"/><span><strong>{r.full_name}</strong><small>{r.nickname?`@${r.nickname}`:'Supervisor'}</small><small className="reports-activity-badge">{activity?.supervisors?.find(a=>a.user_id===r.supervisor_user_id)?.excused ? 'Away · excused' : activity?.supervisors?.find(a=>a.user_id===r.supervisor_user_id)?.active ? '● Active' : activity?.supervisors?.some(a=>a.user_id===r.supervisor_user_id) ? '○ No recorded activity' : 'Activity unavailable'}</small></span></span><span><strong>{r.owned.length}</strong><small>{r.complete?`${r.finished} with all tasks done`:'Details unavailable'}</small></span><span><strong>{r.complete?`${r.done} / ${r.cards}`:'—'}</strong><span className="reports-mini-track"><i style={{width:`${r.complete&&r.cards?r.done/r.cards*100:0}%`}}/></span></span><span className={r.overdue?'has-overdue':''}>{r.complete?r.overdue:'—'}</span><ChevronDown size={17}/></button>
    {expanded===r.supervisor_user_id&&<div className="reports-boards">{activity?.supervisors?.filter(a=>a.user_id===r.supervisor_user_id).map(a=><p key={a.user_id}>Selected week: {a.boards_created} boards created · {a.meetings_created} meetings booked · {a.card_updates} card updates</p>)}{!r.owned.length?<p>No boards assigned yet.</p>:r.owned.map(b=>{const cards=details[b.id];const done=cards?.filter(c=>c.status.toLowerCase()==='done').length||0;return <Link key={b.id} to={`/admin/boards/${b.id}`}><span>{b.name}</span><small>{cards?cards.length?`${done} / ${cards.length} tasks done`:'No tasks yet':'Details unavailable'}</small><ArrowUpRight size={15}/></Link>;})}</div>}</div>)}
   </section>
  }
  </>}
  </details>
+ {isAdmin && <AwayReport revision={revision}/>}
  </div></AdminLayout>;
 }

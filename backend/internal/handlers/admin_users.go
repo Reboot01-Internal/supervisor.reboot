@@ -377,13 +377,28 @@ func (a *API) AdminSupervisorActivity(w http.ResponseWriter, r *http.Request) {
 
 	location, err := time.LoadLocation("Asia/Bahrain")
 	if err != nil {
-		location = time.UTC
+		location = awayZone
 	}
 	nowLocal := time.Now().In(location)
 	startLocal := time.Date(nowLocal.Year(), nowLocal.Month(), nowLocal.Day(), 0, 0, 0, 0, location)
 	startLocal = startLocal.AddDate(0, 0, -int(startLocal.Weekday()))
 	startLocal = startLocal.AddDate(0, 0, -7*weekOffset)
 	endLocal := startLocal.AddDate(0, 0, 7)
+	// The report view excludes a fully excused elapsed week from the
+	// activity denominator; keep the dashboard's raw activity metric intact.
+	var awayRanges []awayRange
+	assessEnd := endLocal
+	tomorrow := time.Date(nowLocal.Year(), nowLocal.Month(), nowLocal.Day(), 0, 0, 0, 0, location).AddDate(0, 0, 1)
+	if tomorrow.Before(assessEnd) {
+		assessEnd = tomorrow
+	}
+	if r.URL.Query().Get("exclude_away") == "1" {
+		awayRanges, err = a.monthlyAwayRanges(startLocal, assessEnd, 0)
+		if err != nil {
+			writeErr(w, 500, "could not load away dates")
+			return
+		}
+	}
 	startUTC := startLocal.UTC().Format("2006-01-02 15:04:05")
 	endUTC := endLocal.UTC().Format("2006-01-02 15:04:05")
 
@@ -401,7 +416,7 @@ func (a *API) AdminSupervisorActivity(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 	details := []map[string]any{}
-	activeCount, inactiveCount := 0, 0
+	activeCount, inactiveCount, excusedCount := 0, 0, 0
 	for rows.Next() {
 		var id int64
 		var name string
@@ -411,12 +426,20 @@ func (a *API) AdminSupervisorActivity(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		active := boards+meetings+updates > 0
-		if active {
+		excused := len(awayRanges) > 0
+		for d := startLocal; excused && d.Before(assessEnd); d = d.AddDate(0, 0, 1) {
+			if !awayDay(d.Format("2006-01-02"), awayRanges, id) {
+				excused = false
+			}
+		}
+		if excused {
+			excusedCount++
+		} else if active {
 			activeCount++
 		} else {
 			inactiveCount++
 		}
-		details = append(details, map[string]any{"user_id": id, "name": name, "active": active, "boards_created": boards, "meetings_created": meetings, "card_updates": updates})
+		details = append(details, map[string]any{"user_id": id, "name": name, "active": active, "excused": excused, "boards_created": boards, "meetings_created": meetings, "card_updates": updates})
 	}
 	if err := rows.Err(); err != nil {
 		writeErr(w, http.StatusInternalServerError, "db error")
@@ -441,6 +464,7 @@ func (a *API) AdminSupervisorActivity(w http.ResponseWriter, r *http.Request) {
 			"percentage": inactivePct,
 		},
 		"total":       total,
+		"excused":     excusedCount,
 		"supervisors": details,
 	})
 }

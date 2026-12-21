@@ -20,7 +20,7 @@ func TestOwnAttendanceScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"021_attendance_members.sql", "023_attendance_dates.sql"} {
+	for _, name := range []string{"021_attendance_members.sql", "023_attendance_dates.sql", "030_user_away_periods.sql"} {
 		b, e := os.ReadFile("../../migrations/" + name)
 		if e != nil {
 			t.Fatal(e)

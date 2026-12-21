@@ -1,3 +1,4 @@
+import { AwayAction } from "../components/AwaySchedule";
 import AccountStatusAction from "../components/AccountStatusAction";
 import { DirectoryCard, DirectoryCounter as Counter, DirectorySearch } from "../components/UserDirectory";
 import "../components/UserDirectory.css";
@@ -961,7 +962,7 @@ export default function AdminUsersPage() {
               return (
                 <DirectoryCard key={u.id} name={u.full_name} username={u.nickname} avatar={avatarUrl} contact={phoneByLogin[userLogin] || "No phone available"} contactType="phone"
                   onOpen={()=>nav(`/admin/users/${u.id}/profile`, {state:{backTo:"/admin/users",preserveListState:true}})}
-                  actions={!deleteMode && <AccountStatusAction id={u.id} name={u.full_name} role={u.role} active={u.is_active} onChange={active=>setRows(previous=>previous.map(row=>row.id===u.id?{...row,is_active:active}:row))}/>}
+                  actions={!deleteMode && <div className="away-user-actions"><AccountStatusAction id={u.id} name={u.full_name} role={u.role} active={u.is_active} onChange={active=>setRows(previous=>previous.map(row=>row.id===u.id?{...row,is_active:active}:row))}/><AwayAction id={u.id} name={u.full_name} nickname={userLogin} role={u.role} active={u.is_active}/></div>}
                   selection={deleteMode?{selected:selectedUserIds.has(u.id),disabled:deletingUsers,onToggle:()=>toggleUserSelection(u.id)}:undefined}
                   badges={<><span className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-extrabold ${roleTone(u.role)}`}>{roleDisplay(u.role)}</span><span className="inline-flex h-7 items-center rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-extrabold text-slate-700">{normalizeCohort(u.cohort)||"No cohort"}</span></>}
                 />

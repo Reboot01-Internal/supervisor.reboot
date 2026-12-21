@@ -45,13 +45,13 @@ export function loadReportResource<T>(key: string, loader: (force: boolean) => P
   if (!stillCurrent()) throw new Error('Report session changed');
   return loader(force);
  }).then(value => {
-  if (stillCurrent()) {
+  if (stillCurrent() && pending.get(key) === request) {
    entries.set(key, { value, syncedAt: Date.now(), loading: false, error: '' });
    pending.delete(key); notify();
   }
   return value;
  }, cause => {
-  if (stillCurrent()) {
+  if (stillCurrent() && pending.get(key) === request) {
    const prior = peekReportResource<T>(key);
    entries.set(key, { ...prior, loading: false, error: cause instanceof Error ? cause.message : 'Unable to sync report.' });
    pending.delete(key); notify();
@@ -68,5 +68,15 @@ export function updateReportResource<T>(key: string, session: string, update: (v
  const prior = peekReportResource<T>(key);
  if (prior.value === undefined) return;
  entries.set(key, { ...prior, value: update(prior.value) });
+ notify();
+}
+
+// Refresh only months touched by a changed away period; discard stale in-flight data.
+export function invalidateAwayReports(ranges?: readonly {start_date:string;end_date:string}[]) {
+ ensureSession();
+ for (const key of new Set([...entries.keys(), ...pending.keys()])) {
+  const month=key.match(/(\d{4}-\d{2})$/)?.[1];
+  if (/^(monthly:|attendance:|away:)/.test(key) && (!ranges || !month || ranges.some(r=>r.start_date.slice(0,7)<=month&&r.end_date.slice(0,7)>=month))) { entries.delete(key); pending.delete(key); }
+ }
  notify();
 }

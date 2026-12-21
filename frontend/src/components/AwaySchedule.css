@@ -1,0 +1,271 @@
+/* Availability report: compact, photo-first period cards with coordinated
+   pictograms and a legible start-to-end calendar range. */
+.away-report {
+  --away-ink:var(--rp-ink,#29263b);
+  --away-muted:var(--rp-muted,#787589);
+  --away-line:var(--rp-line,#e4e0ec);
+  --away-paper:var(--rp-paper,#fff);
+  --away-subtle:#faf9fc;
+  --away-violet:#7851a4;
+  --away-violet-soft:#f0eaf8;
+  container-type:inline-size;
+  background:var(--away-paper);
+  color:var(--away-ink);
+  border:1px solid var(--away-line);
+  border-radius:20px;
+  overflow:hidden;
+  margin:26px 0;
+  box-shadow:0 5px 24px #31233c05;
+}
+.away-report-head {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:20px;
+  padding:26px 28px 22px;
+  flex-wrap:wrap;
+}
+.away-report-heading{display:flex;align-items:center;gap:15px;min-width:0}
+.away-report-heading>.away-mark{width:62px;height:62px;border-radius:20px;--mark-bg:#7b54a6;--mark-ink:#fff;--mark-line:#bfa4df;--mark-accent:#fff;--mark-accent-ink:#7954a2;box-shadow:0 6px 18px #7851a42a}
+.away-report-heading>.away-mark .away-mark-glyph{width:30px;height:30px}
+.away-report-heading>.away-mark .away-mark-accent{width:22px;height:22px;background:#f4e7ff;border-color:#916bb6}
+.away-report h2{font-size:25px;line-height:1.2;font-weight:750;letter-spacing:-.045em;margin:0}
+.away-report-head p{font-size:13px;color:var(--away-muted);margin:6px 0 0;line-height:1.5}
+.away-report-tools,.away-list-toolbar,.away-month,.away-card footer,.away-row-actions{display:flex;align-items:center;gap:9px}
+.away-report-tools{flex-wrap:wrap}
+.away-month{border:1px solid var(--away-line);border-radius:11px;padding:5px;background:var(--away-paper)}
+.away-month button,.away-icon-button{display:grid;place-items:center;border:0;background:transparent;padding:6px;color:inherit;border-radius:7px;cursor:pointer}
+.away-month button:hover,.away-icon-button:hover{background:#9d82b414}
+.away-month input{border:0;background:transparent;color:inherit;font-size:12px;min-width:0}
+.away-primary,.away-secondary{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;padding:10px 14px;border-radius:9px;font-size:12px;font-weight:650;white-space:nowrap;cursor:pointer;transition:background .16s,border-color .16s,box-shadow .16s}
+.away-primary{background:#7954a2;color:#fff;box-shadow:0 3px 8px #7854a220}
+.away-primary:hover{background:#68448d}
+.away-primary:disabled{opacity:.5;cursor:not-allowed}
+.away-secondary{background:transparent;color:inherit;border-color:var(--away-line,#e0dce8)}
+.away-secondary:hover{background:#9477b511}
+
+/* Original visual mark family: coloured main symbol, cropped orbit, offset
+   miniature seal. All marks remain decorative next to accessible text. */
+.away-mark{
+  --mark-bg:#efe8f8;--mark-ink:#7950a6;--mark-line:#dac8ed;--mark-accent:#fff;--mark-accent-ink:#7950a6;
+  position:relative;display:grid;place-items:center;width:50px;height:50px;flex:none;isolation:isolate;
+  border:1px solid var(--mark-line);border-radius:16px;
+  background:var(--mark-bg);color:var(--mark-ink);
+  box-shadow:inset 0 1px 0 #ffffff70;
+}
+.away-mark-orbit{position:absolute;inset:0;overflow:hidden;border-radius:inherit;z-index:-1}
+.away-mark-orbit::before,.away-mark-orbit::after{content:"";position:absolute;border:1px solid var(--mark-line);border-radius:50%;width:44px;height:44px;top:-22px;right:-17px}
+.away-mark-orbit::after{width:27px;height:27px;top:auto;right:auto;left:-12px;bottom:-13px}
+.away-mark-glyph{transform:translate(-1px,-1px)}
+.away-mark-accent{display:grid;place-items:center;position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border:1px solid var(--mark-line);background:var(--mark-accent);color:var(--mark-accent-ink);border-radius:7px;box-shadow:0 1px 3px #40244e12}
+.away-mark-small{width:34px;height:34px;border-radius:10px}
+.away-mark-small .away-mark-accent{width:14px;height:14px;border-radius:5px;right:-2px;bottom:-2px}
+.away-mark[data-kind="supervisor"]{--mark-bg:#e0f2ef;--mark-ink:#247f76;--mark-line:#bce0d9;--mark-accent-ink:#247f76}
+.away-mark[data-kind="student"]{--mark-bg:#e8eafa;--mark-ink:#555eae;--mark-line:#cdd3f0;--mark-accent-ink:#555eae}
+.away-mark[data-kind="travel"]{--mark-bg:#e3f1fa;--mark-ink:#317ca6;--mark-line:#bddfee;--mark-accent-ink:#317ca6}
+.away-mark[data-kind="bereavement"]{--mark-bg:#f2eaf1;--mark-ink:#856782;--mark-line:#e3d3e1;--mark-accent-ink:#856782}
+.away-mark[data-kind="medical"]{--mark-bg:#e8f4ed;--mark-ink:#39805d;--mark-line:#c7e5d2;--mark-accent-ink:#39805d}
+.away-mark[data-kind="personal"]{--mark-bg:#f9efe1;--mark-ink:#9a712d;--mark-line:#efdfbe;--mark-accent-ink:#9a712d}
+.away-mark[data-kind="work_study"]{--mark-bg:#eae8f9;--mark-ink:#6453aa;--mark-line:#d6cff1;--mark-accent-ink:#6453aa}
+.away-mark[data-kind="other"]{--mark-bg:#edf0f4;--mark-ink:#687487;--mark-line:#d5dce6;--mark-accent-ink:#687487}
+
+/* The metric cards are also quick role filters. */
+.away-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 28px 22px}
+.away-metric{
+  display:flex;position:relative;align-items:center;gap:13px;text-align:left;
+  padding:15px 16px;min-width:0;min-height:87px;border:1px solid #e4dced;border-radius:14px;
+  background:linear-gradient(110deg,#f6f0fa,#faf8fc);color:var(--away-ink);cursor:pointer;
+  transition:border-color .16s,box-shadow .16s,transform .16s;
+}
+.away-metric[data-kind="supervisor"]{background:linear-gradient(110deg,#ecf7f4,#f7fbfa);border-color:#d9eee8}
+.away-metric[data-kind="student"]{background:linear-gradient(110deg,#f0f1fc,#fafaff);border-color:#e0e2f5}
+.away-metric:hover{box-shadow:0 4px 13px #31233c0b;transform:translateY(-1px)}
+.away-metric[aria-pressed=true]{border-color:#bba2d5}
+.away-metric[data-kind="supervisor"][aria-pressed=true]{border-color:#83bdb2}
+.away-metric[data-kind="student"][aria-pressed=true]{border-color:#a8afe0}
+.away-metric-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.away-metric strong{display:block;font-size:27px;line-height:1;color:var(--away-ink);font-weight:760;letter-spacing:-.04em}
+.away-metric small{display:block;font-size:11px;font-weight:500;color:var(--away-muted);line-height:1.35}
+.away-metric-arrow{position:absolute;right:11px;top:11px;color:#9d80b6;opacity:.8}
+.away-metric[data-kind="supervisor"] .away-metric-arrow{color:#60a99b}
+.away-metric[data-kind="student"] .away-metric-arrow{color:#8189c3}
+.away-list-toolbar{padding:17px 28px 17px;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--away-line)}
+.away-role-tabs{display:flex;gap:3px;padding:4px;border:1px solid var(--away-line);border-radius:10px;flex-wrap:wrap}
+.away-role-tabs button{padding:7px 11px;border:0;border-radius:7px;background:transparent;color:var(--away-muted);font-size:12px;white-space:nowrap;cursor:pointer}
+.away-role-tabs button[aria-pressed=true]{background:var(--away-violet-soft,#eee8f7);color:var(--away-violet,#725198);font-weight:650}
+.away-search{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--away-line,#e0dce8);border-radius:9px;color:var(--away-muted,#837e90);min-width:150px;flex:1}
+.away-search input{border:0;background:transparent;color:var(--away-ink,#30283e);outline:0;width:100%;min-width:0;font-size:12px}
+.away-search input::placeholder{color:var(--away-muted);opacity:.8}
+.away-search:focus-within{outline:2px solid #b199cb}
+.away-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:14px;padding:0 28px 24px}
+.away-card{
+  --reason-bg:#f4f1f8;--reason-ink:#7954a2;
+  position:relative;min-width:0;display:flex;flex-direction:column;gap:13px;
+  border:1px solid var(--away-line);border-radius:16px;padding:17px;
+  background:var(--away-paper);box-shadow:0 3px 14px #30233c05;
+}
+.away-card[data-reason="travel"]{--reason-bg:#f0f7fb;--reason-ink:#317ca6}
+.away-card[data-reason="bereavement"]{--reason-bg:#f8f2f7;--reason-ink:#856782}
+.away-card[data-reason="medical"]{--reason-bg:#f0f8f3;--reason-ink:#39805d}
+.away-card[data-reason="personal"]{--reason-bg:#fcf6eb;--reason-ink:#9a712d}
+.away-card[data-reason="work_study"]{--reason-bg:#f4f2fc;--reason-ink:#6453aa}
+.away-card[data-reason="other"]{--reason-bg:#f4f5f7;--reason-ink:#687487}
+.away-card::before{position:absolute;content:"";left:18px;top:0;width:36px;height:3px;border-radius:0 0 3px 3px;background:var(--reason-ink);opacity:.7}
+.away-card-person{display:flex;align-items:center;gap:11px;min-width:0}
+.away-avatar-size{width:38px;height:38px}
+.away-avatar-size-large{width:55px;height:55px}
+.away-photo{flex:0 0 auto!important;border:2px solid var(--away-paper,#fff)!important;border-radius:15px!important;background:#eee8f6!important;box-shadow:0 0 0 1px #e4daee,0 3px 7px #39244910}
+.away-photo.away-avatar-size{border-radius:10px!important}
+.away-photo-initials{font-size:12px;color:#7954a2!important}
+.away-avatar-size-large .away-photo-initials{font-size:17px}
+.away-card-identity{min-width:0;flex:1}
+.away-card-identity a{display:flex;align-items:center;gap:4px;width:fit-content;font-size:14px;font-weight:700;color:var(--away-ink);overflow-wrap:anywhere;text-decoration:none;line-height:1.35}
+.away-card-identity a svg{flex:none;color:var(--away-muted);opacity:.75}
+.away-card-identity a:hover{color:var(--away-violet)}
+.away-card-role{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--away-muted);margin-top:5px}
+.away-card-role svg{color:#9480aa}
+.away-card small,.away-selected-person small,.away-history-row small,.away-picker-list small{display:block;font-size:11px;color:var(--away-muted,#827c8e);margin-top:3px}
+.away-badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;white-space:nowrap;font-weight:650;padding:5px 8px;border-radius:20px;background:#eee8f7;color:#6e4b97;flex:none}
+.away-badge[data-status="Away now"]{background:#fff3db;color:#8a5d13}
+.away-badge[data-status="Returned"]{background:#e7f4ed;color:#34734f}
+.away-status-dot{width:7px;height:7px;border-radius:50%;background:#d6a13c;box-shadow:0 0 0 2px #f3d89d}
+.away-card-reason{display:flex;align-items:center;gap:11px;min-width:0;padding:11px 13px;background:var(--reason-bg);border-radius:12px}
+.away-card-reason .away-mark{width:43px;height:43px;border-radius:13px}
+.away-card-reason .away-mark-glyph{width:24px;height:24px}
+.away-card-reason>div{min-width:0;flex:1}
+.away-card-reason small{margin:0 0 3px;color:var(--reason-ink);font-size:10px}
+.away-card-reason strong{font-size:13px;display:block;color:var(--away-ink);font-weight:650;overflow-wrap:anywhere;line-height:1.4}
+.away-card-reason p{font-size:11px;line-height:1.5;color:var(--away-muted);overflow-wrap:anywhere;margin:3px 0 0;white-space:pre-wrap}
+.away-card-dates{display:grid;grid-template-columns:minmax(0,1fr) minmax(42px,.55fr) minmax(0,1fr);align-items:center;gap:9px;padding:2px 0}
+.away-calendar-point{display:flex;align-items:center;gap:7px;min-width:0}
+.away-calendar-tile{display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;width:39px;height:45px;border:1px solid var(--away-line);border-radius:9px;background:var(--away-subtle,#faf9fc);overflow:hidden}
+.away-calendar-tile small{display:block;width:100%;padding:3px 1px 2px;margin:0;text-align:center;font-size:9px;font-weight:750;line-height:1;background:var(--away-violet-soft,#f0eaf8);color:var(--away-violet,#7954a2);text-transform:uppercase;letter-spacing:.045em}
+.away-calendar-tile strong{display:grid;place-items:center;flex:1;font-size:18px;line-height:1;font-weight:750;color:var(--away-ink)}
+.away-calendar-point>div{min-width:0}
+.away-calendar-point>div small{font-size:10px;margin:0 0 3px}
+.away-calendar-point>div strong{display:block;color:var(--away-ink);font-size:11px;font-weight:650;line-height:1.35;white-space:nowrap}
+.away-date-connector{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;color:#9b85b2}
+.away-date-duration{font-size:10px;font-weight:650;white-space:nowrap;color:var(--away-muted);padding:3px 7px;background:var(--away-subtle);border-radius:6px}
+.away-date-track{display:flex;align-items:center;position:relative;width:100%;height:10px}
+.away-date-track i{width:100%;border-top:1px dashed #b4a0c9}
+.away-date-track svg{flex:none;margin-left:-6px}
+.away-card footer{justify-content:space-between;margin-top:auto;border-top:1px solid var(--away-line);padding-top:11px;gap:8px;flex-wrap:wrap}
+.away-account{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:550;color:var(--away-muted);white-space:nowrap}
+.away-account>span{width:6px;height:6px;background:#98a0ad;border-radius:50%}
+.away-account[data-active=true]>span{background:#62a885;box-shadow:0 0 0 2px #62a8851f}
+.away-card footer button{font-size:11px;padding:7px 10px}
+.away-manage{color:var(--away-violet);border-color:transparent;background:var(--away-violet-soft)}
+.away-manage:hover{border-color:#bba4ce;background:var(--away-violet-soft)}
+.away-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;min-height:150px;color:var(--away-muted);font-size:13px;margin:0 28px 24px;border:1px dashed var(--away-line);border-radius:12px}
+.away-empty strong{color:var(--away-ink);font-size:14px}
+.away-report-foot{padding:13px 28px;border-top:1px solid var(--away-line);display:flex;gap:8px;color:var(--away-muted);font-size:11px;align-items:center;line-height:1.5;background:var(--away-subtle)}
+.away-report-foot svg{flex-shrink:0;color:#8e77aa}
+
+/* One period is a compact row at full report width, instead of a large
+   mostly-empty box. Multiple periods flow into the card grid. */
+@container (min-width:1040px){
+ .away-grid[data-single="true"] .away-card{display:grid;grid-template-columns:minmax(215px,1.1fr) minmax(170px,.8fr) minmax(240px,1.3fr) auto;gap:14px;align-items:center;padding:21px 18px}
+ .away-grid[data-single="true"] .away-card-person{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:center}
+ .away-grid[data-single="true"] .away-card-person .away-photo{width:64px;height:64px;grid-column:1;grid-row:1 / span 2}
+ .away-grid[data-single="true"] .away-card-identity{grid-column:2;grid-row:1}
+ .away-grid[data-single="true"] .away-card-person .away-badge{grid-column:2;grid-row:2;justify-self:start}
+ .away-grid[data-single="true"] .away-card-reason{min-height:70px;align-self:stretch}
+ .away-grid[data-single="true"] .away-card footer{flex-direction:column;align-items:flex-end;justify-content:center;margin:0;border:0;border-left:1px solid var(--away-line);padding:0 0 0 13px;align-self:stretch}
+}
+@container (min-width:760px) and (max-width:1039px){
+ .away-grid[data-single="true"] .away-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;column-gap:20px}
+ .away-grid[data-single="true"] .away-card-reason{grid-column:2}
+ .away-grid[data-single="true"] .away-card-dates{grid-column:1}
+ .away-grid[data-single="true"] .away-card footer{grid-column:2;margin:0;justify-content:space-between}
+}
+@container (max-width:660px){
+ .away-report-head,.away-list-toolbar{padding:17px 18px}
+ .away-report-heading>.away-mark{width:49px;height:49px;border-radius:15px}
+ .away-report-heading{gap:11px}
+ .away-report h2{font-size:22px}
+ .away-metrics{padding:0 18px 17px;gap:7px}
+ .away-metric{padding:12px 9px;gap:7px;flex-direction:column;align-items:flex-start}
+ .away-metric>.away-mark{width:37px;height:37px;border-radius:11px}
+ .away-metric>.away-mark .away-mark-glyph{width:22px;height:22px}
+ .away-metric-arrow{display:none}
+ .away-metric strong{font-size:23px}
+ .away-metric small{font-size:10px}
+ .away-metric-info{flex-direction:column-reverse}
+ .away-grid{padding:0 18px 18px}
+ .away-list-toolbar .away-search{flex-basis:100%}
+ .away-report-foot{padding:12px 18px}
+ .away-empty{margin:0 18px 18px}
+}
+@container(max-width:380px){
+ .away-report-head,.away-list-toolbar{padding:14px}
+ .away-report-tools{width:100%;gap:6px}
+ .away-report-tools .away-primary{flex:1;padding:10px 8px}
+ .away-month{gap:1px}
+ .away-month button{padding:4px}
+ .away-metrics{padding:0 14px 14px}
+ .away-grid{padding:0 14px 15px}
+ .away-card{padding:13px;gap:11px}
+ .away-card-dates{gap:4px;grid-template-columns:minmax(0,1fr) minmax(36px,.5fr) minmax(0,1fr)}
+ .away-calendar-point{gap:5px;flex-wrap:wrap}
+ .away-calendar-point>div strong{font-size:10px}
+}
+.away-user-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.away-action{flex-shrink:0}.away-action>button{display:flex;align-items:center;gap:4px;padding:6px 8px;border:1px solid #e4dbef;border-radius:7px;background:#f6f2fa;color:#7954a2;font-size:10px;font-weight:650;white-space:nowrap}.away-action>button[data-away=true]{color:#98610b;background:#fff2d7;border-color:#eed59a}.away-action>button:hover{background:#eee6f7}.away-dialog{--away-ink:#30283e;--away-muted:#827a8d;--away-line:#e5e0eb;margin:auto;padding:0;max-width:min(530px,calc(100vw - 28px));width:530px;max-height:90dvh;border:1px solid #e1d9e9;border-radius:18px;color:var(--away-ink);background:#fff;box-shadow:0 24px 90px #23152d43;overflow:auto}.away-dialog::backdrop{background:#21192969;backdrop-filter:blur(3px)}.away-dialog-inner{padding:24px}.away-dialog header{display:flex;align-items:center;gap:12px;margin-bottom:20px}.away-dialog header h2{font-size:20px;letter-spacing:-.035em;margin:0;font-weight:750}.away-dialog header p{font-size:12px;line-height:1.4;color:var(--away-muted);margin:4px 0 0}.away-dialog header .away-icon-button{margin-left:auto;color:#756c82}.away-dialog form{display:flex;flex-direction:column;gap:13px}.away-dialog form label{font-size:12px;font-weight:650;display:flex;flex-direction:column;gap:6px}.away-dialog input:not(.away-search input),.away-dialog select,.away-dialog textarea{border:1px solid var(--away-line);border-radius:8px;background:transparent;color:inherit;width:100%;box-sizing:border-box;padding:10px;font-size:13px;font-weight:400}.away-dialog textarea{resize:vertical;min-height:58px}.away-dialog input:focus,.away-dialog textarea:focus,.away-dialog select:focus{outline:2px solid #b39acb;outline-offset:1px}.away-date-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.away-duration-preview{display:flex;gap:7px;align-items:center;font-size:11px;color:#7954a2;margin-top:-5px}.away-form-note{font-size:11px;line-height:1.5;background:#f7f4fb;border-radius:8px;color:#78698a;padding:10px;margin:0}.away-dialog form footer{display:flex;justify-content:flex-end;gap:8px}.away-selected-person{display:flex;gap:10px;padding:12px;align-items:center;border:1px solid var(--away-line);border-radius:10px;background:#faf8fc}.away-selected-person>div{flex:1}.away-selected-person strong{font-size:13px;display:block}.away-selected-person button,.away-row-actions button{font-size:11px;color:#7954a2;background:none;border:0;font-weight:650;padding:6px}.away-picker{display:flex;flex-direction:column;gap:7px}.away-picker-list{max-height:170px;overflow:auto;border:1px solid var(--away-line);border-radius:9px}.away-picker-list>button{display:flex;width:100%;gap:9px;align-items:center;text-align:left;padding:8px 10px;border:0;background:transparent;border-bottom:1px solid var(--away-line);color:inherit}.away-picker-list>button:hover{background:#f6f1fa}.away-picker-list>button>span:nth-child(2){flex:1}.away-picker-list>button strong{font-size:12px}.away-picker-list>p{padding:10px;color:var(--away-muted);font-size:12px}.away-alert,.away-success{margin:8px 0;padding:9px 12px;border-radius:8px;font-size:12px;background:#fff1f2;color:#a12f42}.away-success{background:#e7f6ec;color:#2d724a}.away-report>.away-alert{margin:0 28px 16px}.away-person-history{margin-top:22px;border-top:1px solid var(--away-line);padding-top:15px}.away-person-history h3{font-size:14px;font-weight:700;margin:0 0 9px}.away-person-history>p{font-size:12px;color:var(--away-muted)}.away-history-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-top:1px solid var(--away-line)}.away-history-row strong{font-size:12px;font-weight:650;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.away-row-actions{flex-shrink:0}.away-row-actions .away-cancel{color:#a12f42}.away-dialog button:focus-visible,.away-report button:focus-visible,.away-action button:focus-visible{outline:2px solid #a98ec4;outline-offset:2px}
+.admin-dark .away-action>button{background:#3b3049;border-color:#574466;color:#dbc4ee}.admin-dark .away-action>button[data-away=true]{background:#4c3d25;color:#f5cf82}
+
+.directory-user-card .away-user-actions{flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;flex-wrap:nowrap}
+
+/* Picker and editor share the same photos and reason vocabulary. */
+.away-dialog{--away-paper:#fff;--away-violet:#7954a2;--away-violet-soft:#f0eaf8}
+.away-dialog header>.away-mark{width:48px;height:48px;border-radius:15px}
+.away-selected-person>.away-photo{flex:0 0 auto}
+.away-picker-list .away-avatar-size{width:32px;height:32px}
+.away-reason-options{padding:0;border:0;margin:0;min-width:0}
+.away-reason-options legend{font-size:12px;font-weight:650;margin-bottom:7px;padding:0}
+.away-reason-options>div{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.away-reason-option{display:flex;align-items:center;gap:9px;text-align:left;min-width:0;border:1px solid var(--away-line);background:#fff;color:var(--away-ink);border-radius:9px;padding:8px;font-size:11px;font-weight:600;cursor:pointer;position:relative}
+.away-reason-option>span:nth-child(2){flex:1;line-height:1.35}
+.away-reason-option[aria-pressed=true]{background:#f8f4fc;border-color:#bb9bd9;box-shadow:0 0 0 1px #bb9bd91f}
+.away-reason-check{flex:none;color:#7954a2}
+.away-reason-option:hover{border-color:#bb9bd9}
+.away-history-details{min-width:0;flex:1}
+.away-history-row{gap:10px}
+.admin-dark .away-report{--away-subtle:#2b2733;--away-violet:#d6b8ec;--away-violet-soft:#40334e}
+.admin-dark .away-metric{background:#382e43;border-color:#4a3b57}
+.admin-dark .away-metric[data-kind="supervisor"]{background:#243c39;border-color:#38544e}
+.admin-dark .away-metric[data-kind="student"]{background:#30344d;border-color:#414862}
+.admin-dark .away-metric[aria-pressed=true]{border-color:#a88bc7}
+.admin-dark .away-metric[data-kind="supervisor"][aria-pressed=true]{border-color:#70b7ad}
+.admin-dark .away-metric[data-kind="student"][aria-pressed=true]{border-color:#9199dc}
+.admin-dark .away-card[data-reason="travel"]{--reason-bg:#293e4c;--reason-ink:#8ec7e9}
+.admin-dark .away-card[data-reason="bereavement"]{--reason-bg:#443546;--reason-ink:#d6b3d0}
+.admin-dark .away-card[data-reason="medical"]{--reason-bg:#30473b;--reason-ink:#99d4ad}
+.admin-dark .away-card[data-reason="personal"]{--reason-bg:#483d2d;--reason-ink:#e5c47e}
+.admin-dark .away-card[data-reason="work_study"]{--reason-bg:#38334d;--reason-ink:#c6b9ef}
+.admin-dark .away-card[data-reason="other"]{--reason-bg:#383c47;--reason-ink:#b5bfce}
+@media(max-width:450px){.away-dialog-inner{padding:16px}.away-date-fields{gap:8px}.away-reason-option{gap:6px;padding:7px}.away-reason-option .away-mark{width:30px;height:30px}.away-dialog header h2{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.away-metric,.away-primary,.away-secondary{transition:none}.away-metric:hover{transform:none}}
+
+/* Keep the profile entry point a compact button; use the same report mark
+   and date cards within the shared scheduling popup. */
+.away-profile-action>button{gap:7px;padding:4px 9px 4px 4px;border-radius:10px;font-size:11px;line-height:1.2}
+.away-profile-action>button .away-mark{width:24px;height:24px;border-radius:7px}
+.away-profile-action>button .away-mark-glyph{width:15px;height:15px}
+.away-profile-action>button .away-mark-accent{width:10px;height:10px;border-radius:4px}
+.away-profile-action>button .away-mark-accent svg{width:7px;height:7px}
+.away-profile-action>button[data-away=true] .away-mark{--mark-bg:#fff3d9;--mark-ink:#946611;--mark-line:#e9d09a;--mark-accent-ink:#946611}
+.away-dialog{--away-subtle:#faf9fc}
+.away-person-history h3{display:flex;align-items:center;gap:7px}
+.away-history-count{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:6px;font-size:10px;background:var(--away-violet-soft);color:var(--away-violet)}
+.away-history-grid{display:flex;flex-direction:column;gap:10px}
+.away-dialog .away-history-card{padding:12px;gap:11px;box-shadow:none}
+.away-dialog .away-history-card-header{margin:0;padding:9px 10px;gap:10px;background:var(--reason-bg);border-radius:10px}
+.away-history-card-header>.away-mark{width:38px;height:38px;border-radius:11px}
+.away-history-card-header>.away-mark .away-mark-glyph{width:23px;height:23px}
+.away-history-card-header>div{flex:1;min-width:0}
+.away-history-card-header>div strong{font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.away-history-card-header>div p{overflow-wrap:anywhere;margin:3px 0 0;font-size:11px;white-space:pre-wrap}
+.away-history-card .away-row-actions .away-manage{background:var(--away-violet-soft);padding:6px 8px;border-radius:7px}
+.away-history-confirm-label{font-size:11px;color:#a12f42}
+@media(max-width:390px){.away-dialog .away-history-card-header{flex-wrap:wrap}.away-dialog .away-history-card-header>div{min-width:120px}.away-dialog .away-calendar-point{flex-wrap:wrap}.away-dialog .away-card-dates{gap:5px}}
+.away-history-readonly{display:flex;align-items:center;gap:6px;white-space:normal;font-size:11px;color:var(--away-muted);font-weight:500}
+.away-history-readonly svg{flex:none}
