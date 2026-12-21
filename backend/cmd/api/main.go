@@ -301,6 +301,7 @@ func runMigrations(conn *sql.DB) error {
 		"migrations/028_monthly_winners.sql",
 		"migrations/029_rust_achievements.sql",
 		"migrations/030_user_away_periods.sql",
+		"migrations/031_correct_haabbas_rust_credit.sql",
 		// "migrations/006_users_nickname_cohort.sql",
 	}
 
