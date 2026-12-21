@@ -115,7 +115,13 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
  COALESCE((SELECT b.name FROM board_members bm JOIN boards b ON b.id=bm.board_id WHERE bm.user_id=u.id AND datetime(bm.added_at)<datetime(?) ORDER BY datetime(bm.added_at) DESC,b.id DESC LIMIT 1),''),
  COALESCE((SELECT b.name FROM board_members bm JOIN boards b ON b.id=bm.board_id WHERE bm.user_id=u.id AND datetime(bm.added_at)<datetime(?) ORDER BY datetime(bm.added_at) DESC,b.id DESC LIMIT 1),'')
   , pe.student_user_id IS NOT NULL AND (pe.resumed_at='' OR datetime(pe.resumed_at)>=datetime(?)),COALESCE(marker.full_name,''),COALESCE(pe.marked_at,''),ss.assigned_at,COALESCE(pe.resumed_at,'')
- FROM supervisor_students ss JOIN users u ON u.id=ss.student_user_id LEFT JOIN piscine_report_exclusions pe ON pe.student_user_id=u.id AND pe.month=? LEFT JOIN users marker ON marker.id=pe.marked_by WHERE u.is_active=1 AND datetime(ss.assigned_at)<datetime(?) AND (?=0 OR ss.supervisor_user_id=?) ORDER BY u.full_name`, from, to, to, start.Format("2006-01"), to, scope, scope)
+ FROM supervisor_students ss JOIN users u ON u.id=ss.student_user_id LEFT JOIN piscine_report_exclusions pe ON pe.student_user_id=u.id AND pe.month=? LEFT JOIN users marker ON marker.id=pe.marked_by WHERE datetime(ss.assigned_at)<datetime(?) AND (?=0 OR ss.supervisor_user_id=?)
+ AND EXISTS (
+   SELECT 1 FROM user_status_history h
+   WHERE h.user_id=u.id AND h.is_active=1 AND julianday(h.changed_at)<julianday(?)
+   AND COALESCE((SELECT julianday(n.changed_at) FROM user_status_history n WHERE n.user_id=h.user_id AND n.id>h.id ORDER BY n.id LIMIT 1),julianday('9999-12-31'))
+       > MAX(julianday(?),julianday(ss.assigned_at))
+ ) ORDER BY u.full_name`, from, to, to, start.Format("2006-01"), to, scope, scope, to, from)
 	if err != nil {
 		writeErr(w, 500, "could not load talent journey")
 		return
@@ -147,5 +153,39 @@ func (a *API) AdminMonthlyReport(w http.ResponseWriter, r *http.Request) {
 			reportParticipants = append(reportParticipants, p)
 		}
 	}
-	writeJSON(w, 200, map[string]any{"tasks": evidence, "participants": reportParticipants, "journeys": journeys, "eligibility_warning": piscineWarning})
+	// Achievements are dated and attributed independently of current assignments.
+	type Achievement struct {
+		SupervisorID int64  `json:"supervisor_id"`
+		StudentID    int64  `json:"student_id"`
+		Name         string `json:"name"`
+		RecordedAt   string `json:"recorded_at"`
+		Source       string `json:"source"`
+		PassedAt     string `json:"passed_at"`
+	}
+	achievements := []Achievement{}
+	rows, err = a.conn.Query(`SELECT rs.supervisor_user_id,ra.student_user_id,u.full_name,ra.recorded_at,ra.source,ra.passed_at
+	FROM rust_completion_achievements ra JOIN rust_completion_supervisors rs ON rs.student_user_id=ra.student_user_id
+	JOIN users u ON u.id=ra.student_user_id
+	WHERE julianday(ra.recorded_at)>=julianday(?) AND julianday(ra.recorded_at)<julianday(?) AND (?=0 OR rs.supervisor_user_id=?)
+	ORDER BY ra.recorded_at,u.full_name`, from, to, scope, scope)
+	if err != nil {
+		writeErr(w, 500, "could not load Rust achievements")
+		return
+	}
+	for rows.Next() {
+		var achievement Achievement
+		if err = rows.Scan(&achievement.SupervisorID, &achievement.StudentID, &achievement.Name, &achievement.RecordedAt, &achievement.Source, &achievement.PassedAt); err != nil {
+			break
+		}
+		achievements = append(achievements, achievement)
+	}
+	if err == nil {
+		err = rows.Err()
+	}
+	rows.Close()
+	if err != nil {
+		writeErr(w, 500, "could not read Rust achievements")
+		return
+	}
+	writeJSON(w, 200, map[string]any{"tasks": evidence, "participants": reportParticipants, "journeys": journeys, "achievements": achievements, "eligibility_warning": piscineWarning})
 }

@@ -4,13 +4,13 @@ import { Check, Minus } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { useConfirm } from '../lib/useConfirm';
 import './AccountStatusAction.css';
-export default function AccountStatusAction({id,name,active,onChange}:{id:number;name:string;active:boolean;onChange:(active:boolean)=>void}) {
+export default function AccountStatusAction({id,name,active,role,onChange}:{id:number;name:string;active:boolean;role?:string;onChange:(active:boolean)=>void}) {
  const {isAdmin}=useAuth();
  const {confirm,dialog}=useConfirm();const [busy,setBusy]=useState(false);const [error,setError]=useState('');
  async function update(){
   if(!isAdmin)return;
   const next=!active;
-  if(!await confirm({title:`${next?'Activate':'Deactivate'} ${name}?`,message:next?'This account can be used for new boards and assignments again.':'Their previous boards, tasks, and records will remain. They will lose account access and cannot receive new assignments until reactivated.',confirmLabel:next?'Activate':'Deactivate'}))return;
+  if(!await confirm({title:`${next?'Activate':'Deactivate'} ${name}?`,message:next?'This account can be used for new boards and assignments again. Any previous Rust completion achievement will be kept, and automatic deactivation will not override your choice.':role==='student'?'This will recognize their Rust completion in the monthly report and credit their supervisor. Previous report effort remains. They will lose account access until reactivated.':'Their previous boards, tasks, and records will remain. They will lose account access and cannot receive new assignments until reactivated.',confirmLabel:next?'Activate':'Deactivate'}))return;
   setBusy(true);setError('');
   try{await apiFetch('/admin/users/status',{method:'POST',body:JSON.stringify({user_id:id,is_active:next})});onChange(next);}catch(e){setError(e instanceof Error?e.message:'Could not update status');}finally{setBusy(false);}
  }

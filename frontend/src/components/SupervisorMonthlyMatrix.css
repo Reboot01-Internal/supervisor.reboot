@@ -73,3 +73,25 @@
 .mm-checks .mm-status-reasons { margin: 4px 0 0; }
 .mm-requirement-details { margin-bottom: 16px; }
 .mm-requirement-details .mm-checks { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+
+.mm-crowned-name { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.mm-rust-crown { display: inline-flex; align-items: center; gap: .3rem; color: #9b6508; background: #fff4d1; border: 1px solid #e8cd80; border-radius: 999px; padding: .15rem .4rem; font-weight: 700; font-size: .75rem; white-space: nowrap; vertical-align: middle; }
+.mm-rust-label { color: #986508; font-weight: 700; }
+.mm-rust-achievements { border: 1px solid #e8cd80; background: #fffaf0; border-radius: 12px; padding: 1rem; margin: 1rem 0; color: #67470c; }
+.mm-rust-achievements h3 { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.mm-rust-achievements ul { list-style: none; padding: 0; margin: .75rem 0 0; }
+.mm-rust-achievements li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .5rem 0; border-top: 1px solid #f0dfb0; }
+.mm-rust-achievements a { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; }
+.mm-rust-achievements li small { margin-left: auto; }
+.mm-stats { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.mm-stats > div { padding-inline: clamp(12px,1.6vw,28px); }
+.mm-detail .mm-rust-achievements h3 { justify-content: flex-start; }
+.admin-dark .mm-rust-crown { background: #4a391d; border-color: #82652e; color: #f4d584; }
+.admin-dark .mm-rust-achievements { background: #362b1e; border-color: #82652e; color: #f4d584; }
+.admin-dark .mm-rust-achievements li { border-color: #624e2d; }
+.admin-dark .mm-rust-label { color: #e5c46f; }
+@media (max-width:800px) {
+ .mm-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .mm-stats > div:nth-child(even) { border-right: 0; }
+ .mm-stats > div:last-child { grid-column: 1 / -1; border-bottom: 0; }
+}

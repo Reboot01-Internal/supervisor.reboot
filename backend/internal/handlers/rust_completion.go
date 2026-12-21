@@ -1,0 +1,185 @@
+package handlers
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"strings"
+	"time"
+)
+
+// Record the first completion only, and keep its original supervisor credit
+// even if the talent is reactivated or reassigned later.
+func recordRustAchievement(tx *sql.Tx, studentID int64, source, passedAt string) error {
+	res, err := tx.Exec(`INSERT INTO rust_completion_achievements(student_user_id,source,passed_at)
+	VALUES(?,?,?) ON CONFLICT(student_user_id) DO NOTHING`, studentID, source, passedAt)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil || n == 0 {
+		return err
+	}
+	_, err = tx.Exec(`INSERT INTO rust_completion_supervisors(student_user_id,supervisor_user_id)
+	SELECT student_user_id,supervisor_user_id FROM supervisor_students WHERE student_user_id=?`, studentID)
+	return err
+}
+
+// Only an actual passing result for the module's final Rust project qualifies.
+// Working, failed, undated or unrelated records cannot deactivate an account.
+func rustPassDates(progress []piscineProgressRecord, now time.Time) map[string]time.Time {
+	passes := map[string]time.Time{}
+	for _, p := range progress {
+		path := strings.TrimRight(p.Path, "/")
+		if !strings.HasPrefix(path, "/bahrain/bh-module/") || !strings.HasSuffix(path, "/0-shell") ||
+			strings.Contains(path, "/piscine-") || !p.Done || p.Grade == nil || *p.Grade < 1 {
+			continue
+		}
+		passed, err := time.Parse(time.RFC3339Nano, p.UpdatedAt)
+		if err != nil || passed.After(now) {
+			continue
+		}
+		login := strings.ToLower(strings.TrimSpace(p.Login))
+		if login == "" {
+			continue
+		}
+		if prior := passes[login]; prior.IsZero() || passed.Before(prior) {
+			passes[login] = passed
+		}
+	}
+	return passes
+}
+
+func fetchRustPassDates(ctx context.Context, logins []string) (map[string]time.Time, error) {
+	token, err := getRebootAdminToken()
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	// The final project may be a direct module child or nested under a track.
+	payload, _ := json.Marshal(map[string]any{"query": `query RustCompletionDates($logins:[String!]!) {
+	  progress(where:{userLogin:{_in:$logins},_or:[{path:{_eq:"/bahrain/bh-module/0-shell"}},{path:{_like:"/bahrain/bh-module/%/0-shell"}}],isDone:{_eq:true},grade:{_gte:1}}) {userLogin path grade isDone updatedAt}
+	}`, "variables": map[string]any{"logins": logins}})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, rebootSchoolURL()+"/api/graphql-engine/v1/graphql", bytes.NewReader(payload))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	var result struct {
+		Data struct {
+			Progress []piscineProgressRecord `json:"progress"`
+		} `json:"data"`
+		Errors []any `json:"errors"`
+	}
+	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&result) != nil || len(result.Errors) > 0 {
+		return nil, fmt.Errorf("0-shell passing results unavailable")
+	}
+	return rustPassDates(result.Data.Progress, time.Now()), nil
+}
+
+// Do not touch staff accounts or talents explicitly reactivated by an admin.
+// Re-check eligibility in the transaction, since a sync can race a manual edit.
+const rustAutoEligible = `u.role='student' AND u.is_active=1
+ AND EXISTS(SELECT 1 FROM supervisor_students ss WHERE ss.student_user_id=u.id)
+ AND NOT EXISTS(SELECT 1 FROM user_roles ur WHERE ur.user_id=u.id AND ur.role IN ('admin','supervisor'))
+ AND NOT EXISTS(SELECT 1 FROM rust_completion_achievements ra WHERE ra.student_user_id=u.id)
+ AND NOT EXISTS(SELECT 1 FROM rust_completion_overrides ro WHERE ro.student_user_id=u.id)`
+
+func (a *API) applyRustPass(id int64, login string, passed time.Time) error {
+	tx, err := a.conn.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var currentLogin string
+	err = tx.QueryRow(`SELECT u.nickname FROM users u WHERE u.id=? AND LOWER(u.nickname)=LOWER(?) AND `+rustAutoEligible, id, login).Scan(&currentLogin)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if resolvedRole(currentLogin, "student") != "student" {
+		return nil
+	}
+	if _, err = tx.Exec("UPDATE users SET is_active=0 WHERE id=?", id); err != nil {
+		return err
+	}
+	if err = recordRustAchievement(tx, id, "verified", passed.UTC().Format(time.RFC3339Nano)); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (a *API) syncRustCompletions(ctx context.Context) error {
+	rows, err := a.conn.Query(`SELECT u.id,u.nickname FROM users u WHERE TRIM(u.nickname)<>'' AND ` + rustAutoEligible)
+	if err != nil {
+		return err
+	}
+	type candidate struct {
+		id    int64
+		login string
+	}
+	candidates := []candidate{}
+	for rows.Next() {
+		var c candidate
+		if err = rows.Scan(&c.id, &c.login); err != nil {
+			rows.Close()
+			return err
+		}
+		if resolvedRole(c.login, "student") == "student" {
+			candidates = append(candidates, c)
+		}
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	// Batch requests to keep the upstream query bounded.
+	for i := 0; i < len(candidates); i += 100 {
+		batch := candidates[i:min(i+100, len(candidates))]
+		logins := make([]string, 0, len(batch))
+		for _, c := range batch {
+			logins = append(logins, c.login)
+		}
+		passes, err := fetchRustPassDates(ctx, logins)
+		if err != nil {
+			return err
+		}
+		for _, c := range batch {
+			if passed := passes[strings.ToLower(c.login)]; !passed.IsZero() {
+				if err := a.applyRustPass(c.id, c.login, passed); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func (a *API) StartRustCompletionWorker() {
+	go func() {
+		ticker := time.NewTicker(15 * time.Minute)
+		defer ticker.Stop()
+		for {
+			if rebootSchoolURL() != "" {
+				if err := a.syncRustCompletions(context.Background()); err != nil {
+					log.Printf("Rust completion check unavailable: %v", err)
+				}
+			}
+			<-ticker.C
+		}
+	}()
+}

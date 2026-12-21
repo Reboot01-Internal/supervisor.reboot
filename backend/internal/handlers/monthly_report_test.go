@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	_ "github.com/mattn/go-sqlite3"
 	"net/http/httptest"
+	"os"
 	"testing"
 )
 
@@ -16,7 +17,7 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 	defer conn.Close()
 	conn.SetMaxOpenConns(1)
 	_, err = conn.Exec(`
- CREATE TABLE users(id INTEGER,full_name TEXT,role TEXT,is_active INTEGER,nickname TEXT DEFAULT '');
+ CREATE TABLE users(id INTEGER,full_name TEXT,role TEXT,is_active INTEGER,nickname TEXT DEFAULT '',created_at TEXT DEFAULT '2020-01-01');
  CREATE TABLE user_roles(user_id INTEGER,role TEXT);
  CREATE TABLE supervisor_files(id INTEGER,supervisor_user_id INTEGER);
  CREATE TABLE boards(id INTEGER,supervisor_file_id INTEGER,name TEXT);
@@ -42,6 +43,13 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	migration, err := os.ReadFile("../../migrations/029_rust_achievements.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = conn.Exec(string(migration)); err != nil {
+		t.Fatal(err)
+	}
 	api := &API{conn: conn}
 	w := httptest.NewRecorder()
 	api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month=2025-02", nil))
@@ -56,6 +64,11 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 		Participants []struct {
 			MeetingID int `json:"meeting_id"`
 			UserID    int `json:"user_id"`
+		}
+		Achievements []struct {
+			SupervisorID int    `json:"supervisor_id"`
+			StudentID    int    `json:"student_id"`
+			Source       string `json:"source"`
 		}
 		Journeys []struct {
 			Start, End string
@@ -131,8 +144,11 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 	if len(result.Journeys) != 1 {
 		t.Fatalf("leaked other supervisor journeys: %+v", result.Journeys)
 	}
-	// Deactivation immediately removes the last counted supervisee, including past-month reviews.
-	if _, err = conn.Exec("UPDATE users SET is_active=0 WHERE id=3"); err != nil {
+	// Deactivation must not remove the talent from previous monthly reviews.
+	if _, err = conn.Exec(`UPDATE users SET is_active=0 WHERE id=3;
+	UPDATE user_status_history SET changed_at='2025-02-20T10:00:00Z' WHERE user_id=3 AND is_active=0;
+	INSERT INTO rust_completion_achievements(student_user_id,source,recorded_at) VALUES(3,'manual','2025-02-20T10:00:00Z');
+	INSERT INTO rust_completion_supervisors VALUES(3,1);`); err != nil {
 		t.Fatal(err)
 	}
 	w = httptest.NewRecorder()
@@ -143,11 +159,23 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 	if err = json.Unmarshal(w.Body.Bytes(), &result); err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Journeys) != 0 {
-		t.Fatalf("inactive supervisees still counted: %+v", result.Journeys)
+	if len(result.Journeys) != 1 {
+		t.Fatalf("historical supervisee lost: %+v", result.Journeys)
+	}
+	if len(result.Achievements) != 1 || result.Achievements[0].SupervisorID != 1 || result.Achievements[0].StudentID != 3 {
+		t.Fatalf("achievement missing: %+v", result.Achievements)
+	}
+	w = httptest.NewRecorder()
+	api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month=2025-03", nil))
+	if err = json.Unmarshal(w.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Journeys) != 0 || len(result.Achievements) != 0 {
+		t.Fatalf("inactive talent or achievement leaked into later month: %+v", result)
 	}
 	// Reactivation restores eligibility without altering assignments.
-	if _, err = conn.Exec("UPDATE users SET is_active=1 WHERE id=3"); err != nil {
+	if _, err = conn.Exec(`UPDATE users SET is_active=1 WHERE id=3;
+	UPDATE user_status_history SET changed_at='2025-04-05T10:00:00Z' WHERE user_id=3 AND is_active=1 AND id=(SELECT MAX(id) FROM user_status_history WHERE user_id=3)`); err != nil {
 		t.Fatal(err)
 	}
 	w = httptest.NewRecorder()
@@ -158,8 +186,24 @@ func TestMonthlyReportBoundariesAndEvidence(t *testing.T) {
 	if err = json.Unmarshal(w.Body.Bytes(), &result); err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Journeys) != 1 {
-		t.Fatalf("active supervisee missing: %+v", result.Journeys)
+	if len(result.Journeys) != 1 || len(result.Achievements) != 1 {
+		t.Fatalf("past effort or achievement lost after reactivation: %+v", result)
+	}
+	w = httptest.NewRecorder()
+	api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month=2025-03", nil))
+	if err = json.Unmarshal(w.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Journeys) != 0 || len(result.Achievements) != 0 {
+		t.Fatal("reactivating rewrote inactive month")
+	}
+	w = httptest.NewRecorder()
+	api.AdminMonthlyReport(w, httptest.NewRequest("GET", "/admin/reports/monthly?month=2025-04", nil))
+	if err = json.Unmarshal(w.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Journeys) != 1 || len(result.Achievements) != 0 {
+		t.Fatal("reactivated talent not eligible again, or crown duplicated")
 	}
 	if _, err = conn.Exec("UPDATE users SET role='student' WHERE id=1"); err != nil {
 		t.Fatal(err)

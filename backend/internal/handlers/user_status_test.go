@@ -16,11 +16,18 @@ func TestUserStatusPreservesHistoryAndScopesAccess(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer c.Close()
-	_, e = c.Exec(`CREATE TABLE users(id INTEGER PRIMARY KEY,nickname TEXT,email TEXT,role TEXT,is_active INTEGER); CREATE TABLE supervisor_students(supervisor_user_id INTEGER,student_user_id INTEGER); CREATE TABLE supervisor_files(id INTEGER,supervisor_user_id INTEGER); CREATE TABLE boards(id INTEGER,supervisor_file_id INTEGER); CREATE TABLE board_members(board_id INTEGER,user_id INTEGER); CREATE TABLE card_assignments(card_id INTEGER,user_id INTEGER); INSERT INTO users VALUES(1,'staff','staff@test','supervisor',1),(2,'talent','talent@test','student',1),(3,'other','other@test','student',1); INSERT INTO supervisor_students VALUES(1,2); INSERT INTO board_members VALUES(10,2); INSERT INTO card_assignments VALUES(20,2);`)
+	_, e = c.Exec(`CREATE TABLE users(id INTEGER PRIMARY KEY,nickname TEXT,email TEXT,role TEXT,is_active INTEGER,created_at TEXT DEFAULT '2020-01-01'); CREATE TABLE supervisor_students(supervisor_user_id INTEGER,student_user_id INTEGER); CREATE TABLE supervisor_files(id INTEGER,supervisor_user_id INTEGER); CREATE TABLE boards(id INTEGER,supervisor_file_id INTEGER); CREATE TABLE board_members(board_id INTEGER,user_id INTEGER); CREATE TABLE card_assignments(card_id INTEGER,user_id INTEGER); INSERT INTO users(id,nickname,email,role,is_active) VALUES(1,'staff','staff@test','supervisor',1),(2,'talent','talent@test','student',1),(3,'other','other@test','student',1); INSERT INTO supervisor_students VALUES(1,2); INSERT INTO board_members VALUES(10,2); INSERT INTO card_assignments VALUES(20,2);`)
 	if e != nil {
 		t.Fatal(e)
 	}
 	migration, e := os.ReadFile("../../migrations/019_inactive_assignments.sql")
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = c.Exec(string(migration)); e != nil {
+		t.Fatal(e)
+	}
+	migration, e = os.ReadFile("../../migrations/029_rust_achievements.sql")
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -49,6 +56,13 @@ func TestUserStatusPreservesHistoryAndScopesAccess(t *testing.T) {
 	}
 	change(`{"user_id":1,"is_active":false}`, 403)
 	change(`{"user_id":2,"is_active":false}`, 200)
+	var awards int
+	if err := c.QueryRow("SELECT COUNT(*) FROM rust_completion_achievements WHERE student_user_id=2 AND source='manual'").Scan(&awards); err != nil || awards != 1 {
+		t.Fatal("manual completion not recorded")
+	}
+	if err := c.QueryRow("SELECT COUNT(*) FROM rust_completion_supervisors WHERE student_user_id=2 AND supervisor_user_id=1").Scan(&awards); err != nil || awards != 1 {
+		t.Fatal("supervisor credit not recorded")
+	}
 	for _, table := range []string{"board_members", "card_assignments", "supervisor_students"} {
 		var n int
 		c.QueryRow("SELECT COUNT(*) FROM " + table).Scan(&n)
@@ -69,6 +83,17 @@ func TestUserStatusPreservesHistoryAndScopesAccess(t *testing.T) {
 		t.Fatal(w.Code)
 	}
 	change(`{"user_id":2,"is_active":true}`, 200)
+	if err := c.QueryRow("SELECT COUNT(*) FROM rust_completion_overrides WHERE student_user_id=2").Scan(&awards); err != nil || awards != 1 {
+		t.Fatal("manual reactivation override not saved")
+	}
+	if err := c.QueryRow("SELECT COUNT(*) FROM rust_completion_achievements WHERE student_user_id=2").Scan(&awards); err != nil || awards != 1 {
+		t.Fatal("reactivation lost achievement")
+	}
+	change(`{"user_id":2,"is_active":false}`, 200)
+	change(`{"user_id":2,"is_active":true}`, 200)
+	if err := c.QueryRow("SELECT COUNT(*) FROM rust_completion_achievements WHERE student_user_id=2").Scan(&awards); err != nil || awards != 1 {
+		t.Fatal("achievement duplicated")
+	}
 	if _, e = c.Exec("INSERT INTO board_members VALUES(11,2)"); e != nil {
 		t.Fatal(e)
 	}

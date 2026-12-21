@@ -36,7 +36,25 @@ func (a *API) UpdateUserStatus(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 403, "this account is protected")
 		return
 	}
-	if _, err := a.conn.Exec("UPDATE users SET is_active=? WHERE id=?", *req.Active, req.UserID); err != nil {
+	tx, err := a.conn.Begin()
+	if err != nil {
+		writeErr(w, 500, "could not update account status")
+		return
+	}
+	defer tx.Rollback()
+	result, err := tx.Exec("UPDATE users SET is_active=? WHERE id=? AND is_active<>?", *req.Active, req.UserID, *req.Active)
+	if err == nil {
+		var changed int64
+		changed, err = result.RowsAffected()
+		if err == nil && changed > 0 && resolvedRole(targetLogin, targetRole) == "student" {
+			if *req.Active {
+				_, err = tx.Exec("INSERT OR IGNORE INTO rust_completion_overrides(student_user_id) VALUES(?)", req.UserID)
+			} else {
+				err = recordRustAchievement(tx, req.UserID, "manual", "")
+			}
+		}
+	}
+	if err != nil || tx.Commit() != nil {
 		writeErr(w, 500, "could not update account status")
 		return
 	}

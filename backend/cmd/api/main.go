@@ -59,6 +59,7 @@ func main() {
 	api := handlers.NewAPI(conn, discord.NewFromEnv())
 	api.StartDiscordReminderWorker()
 	api.StartAttendanceRequirementWorker()
+	api.StartRustCompletionWorker()
 	api.SyncAllBoardDiscordChannelsAsync()
 
 	r := chi.NewRouter()
@@ -295,6 +296,7 @@ func runMigrations(conn *sql.DB) error {
 		"migrations/026_piscine_resume_dates.sql",
 		"migrations/027_supervisor_stipend_payments.sql",
 		"migrations/028_monthly_winners.sql",
+		"migrations/029_rust_achievements.sql",
 		// "migrations/006_users_nickname_cohort.sql",
 	}
 
