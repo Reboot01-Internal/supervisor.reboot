@@ -1,15 +1,16 @@
 package models
 
 type User struct {
-	ID             int64    `json:"id"`
-	FullName       string   `json:"full_name"`
-	Email          string   `json:"email"`
-	Role           string   `json:"role"` // admin|supervisor|student
-	IsActive       bool     `json:"is_active"`
-	CreatedAt      string   `json:"created_at"`
-	Nickname       string   `json:"nickname"`
-	Cohort         string   `json:"cohort"`
-	AssignedBoards []string `json:"assigned_boards,omitempty"`
+	ID                  int64    `json:"id"`
+	FullName            string   `json:"full_name"`
+	Email               string   `json:"email"`
+	Role                string   `json:"role"` // admin|supervisor|student
+	IsActive            bool     `json:"is_active"`
+	CreatedAt           string   `json:"created_at"`
+	Nickname            string   `json:"nickname"`
+	Cohort              string   `json:"cohort"`
+	AssignedBoards      []string `json:"assigned_boards,omitempty"`
+	RustCompletionCount int64    `json:"rust_completion_count,omitempty"`
 }
 
 type SupervisorRow struct {

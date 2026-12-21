@@ -1,0 +1,63 @@
+/* Achievement gold stands apart from purple workspace actions and status pills. */
+.rust-award {
+  --award-ink: #87520b;
+  --award-border: #e9ce85;
+  --award-surface: linear-gradient(115deg, #fff9e9, #fffcf5 70%);
+  --award-medal: linear-gradient(145deg, #fff5ce, #f4d273);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 2px 8px 2px 3px;
+  border: 1px solid var(--award-border);
+  border-radius: 999px;
+  background: var(--award-surface);
+  color: var(--award-ink);
+  box-shadow: inset 0 1px 0 #ffffffb3, 0 2px 5px #b7791112;
+  vertical-align: middle;
+  white-space: nowrap;
+  line-height: 1;
+}
+.rust-award-medallion {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid #dcb455;
+  background: var(--award-medal);
+  color: #8b560a;
+  box-shadow: inset 0 1px 1px #fff9d9;
+}
+.rust-award-crown { fill: #ffedaa; filter: drop-shadow(0 1px 0 #fff8df); }
+.rust-award-spark { position: absolute; top: -3px; right: -3px; color: #bc851c; fill: #fff9d4; }
+.rust-award-copy { display: inline-flex; align-items: baseline; gap: 4px; }
+.rust-award-count { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rust-award-label { font-size: 10px; font-weight: 650; letter-spacing: .01em; }
+.rust-award-profile {
+  min-height: 45px;
+  gap: 10px;
+  border-radius: 13px;
+  padding: 5px 11px 5px 6px;
+  box-shadow: inset 0 1px 0 #ffffffb3, 0 4px 14px #b7791112;
+}
+.rust-award-profile .rust-award-medallion { width: 34px; height: 34px; border-radius: 10px; }
+.rust-award-profile .rust-award-spark { top: -3px; right: -4px; }
+.rust-award-profile .rust-award-count { font-size: 21px; font-weight: 800; letter-spacing: -.045em; }
+.rust-award-profile .rust-award-label { font-size: 12px; font-weight: 650; }
+.rust-award-lifetime { font-size: 10px; font-weight: 600; padding-left: 9px; border-left: 1px solid var(--award-border); opacity: .86; }
+.admin-dark .rust-award {
+  --award-ink: #ffe3a1;
+  --award-border: #8c6c33;
+  --award-surface: linear-gradient(115deg, #48361f, #332a20);
+  box-shadow: inset 0 1px 0 #ffffff0d, 0 3px 10px #0002;
+}
+@media(max-width: 480px) {
+  .rust-award-profile { gap: 7px; max-width: 100%; }
+  .rust-award-profile .rust-award-copy { flex-wrap: wrap; white-space: normal; }
+  .rust-award-lifetime { display: none; }
+  .rust-award-profile .rust-award-label { font-size: 11px; }
+}

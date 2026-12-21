@@ -10,7 +10,47 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"taskflow/internal/models"
 )
+
+// Use retained award attribution, not today's supervisor assignments or active
+// account status. Each supervisor/talent pair is unique in the achievement table.
+const supervisorRustCompletionCredits = `FROM rust_completion_supervisors rs
+ JOIN rust_completion_achievements ra ON ra.student_user_id = rs.student_user_id`
+
+func (a *API) supervisorRustCompletionCount(supervisorID int64) (int64, error) {
+	var count int64
+	err := a.conn.QueryRow("SELECT COUNT(*) "+supervisorRustCompletionCredits+" WHERE rs.supervisor_user_id = ?", supervisorID).Scan(&count)
+	return count, err
+}
+
+func (a *API) addSupervisorRustCompletionCounts(users []models.User) error {
+	supervisors := make(map[int64]int)
+	for i := range users {
+		if users[i].Role == "supervisor" {
+			supervisors[users[i].ID] = i
+		}
+	}
+	if len(supervisors) == 0 {
+		return nil
+	}
+	rows, err := a.conn.Query("SELECT rs.supervisor_user_id, COUNT(*) " + supervisorRustCompletionCredits + " GROUP BY rs.supervisor_user_id")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, count int64
+		if err := rows.Scan(&id, &count); err != nil {
+			return err
+		}
+		if i, ok := supervisors[id]; ok {
+			users[i].RustCompletionCount = count
+		}
+	}
+	return rows.Err()
+}
 
 // Record the first completion only, and keep its original supervisor credit
 // even if the talent is reactivated or reassigned later.

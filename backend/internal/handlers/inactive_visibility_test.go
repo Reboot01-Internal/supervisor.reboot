@@ -16,6 +16,8 @@ func TestInactiveTalentVisibilityPreservesRecords(t *testing.T) {
 	_, err = c.Exec(`
  CREATE TABLE users(id INTEGER,full_name TEXT,nickname TEXT,email TEXT,is_active INTEGER,role TEXT,cohort TEXT);
  CREATE TABLE supervisor_students(supervisor_user_id INTEGER,student_user_id INTEGER);
+ CREATE TABLE rust_completion_achievements(student_user_id INTEGER PRIMARY KEY);
+ CREATE TABLE rust_completion_supervisors(student_user_id INTEGER,supervisor_user_id INTEGER,PRIMARY KEY(student_user_id,supervisor_user_id));
  CREATE TABLE supervisor_files(id INTEGER,supervisor_user_id INTEGER);
  CREATE TABLE boards(id INTEGER,name TEXT,supervisor_file_id INTEGER);
  CREATE TABLE board_members(board_id INTEGER,user_id INTEGER);

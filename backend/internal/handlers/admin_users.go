@@ -1228,31 +1228,32 @@ func (a *API) AdminAllBoards(w http.ResponseWriter, r *http.Request) {
 func (a *API) AdminSearchUsers(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	role := strings.TrimSpace(strings.ToLower(r.URL.Query().Get("role")))
+	includeInactive := r.URL.Query().Get("include_inactive") == "1"
 
-	// default: all (students + supervisors)
-	if role == "" || role == "all" {
-		users, err := db.SearchUsersStudentsAndSupervisors(a.conn, q, r.URL.Query().Get("include_inactive") == "1")
-		if err != nil {
-			writeErr(w, http.StatusInternalServerError, "db error")
-			return
-		}
-		writeJSON(w, http.StatusOK, users)
-		return
-	}
-
-	if role != "student" && role != "supervisor" {
+	var users []models.User
+	var err error
+	switch role {
+	case "", "all":
+		users, err = db.SearchUsersStudentsAndSupervisors(a.conn, q, includeInactive)
+	case "student", "supervisor":
+		users, err = db.SearchUsersByRole(a.conn, role, q, includeInactive)
+	default:
 		writeErr(w, http.StatusBadRequest, "role must be all, student, or supervisor")
 		return
 	}
-
-	users, err := db.SearchUsersByRole(a.conn, role, q, r.URL.Query().Get("include_inactive") == "1")
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db error")
 		return
 	}
-
+	// Only enrich the directory, not other assignment/eligibility endpoints.
+	// A single grouped read gets durable, lifetime supervisor credit.
+	if err := a.addSupervisorRustCompletionCounts(users); err != nil {
+		writeErr(w, http.StatusInternalServerError, "could not load Rust achievement counts")
+		return
+	}
 	writeJSON(w, http.StatusOK, users)
 }
+
 func (a *API) AdminEligibleUsers(w http.ResponseWriter, r *http.Request) {
 	boardIDStr := r.URL.Query().Get("board_id")
 	role := strings.TrimSpace(strings.ToLower(r.URL.Query().Get("role")))

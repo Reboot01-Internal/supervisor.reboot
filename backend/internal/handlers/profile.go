@@ -42,6 +42,7 @@ type profileSupervisorBoard struct {
 }
 
 type profileSupervisorSection struct {
+	RustCompletionCount     int64                      `json:"rust_completion_count"`
 	AssignedStudentsOverall int64                      `json:"assigned_students_overall"`
 	AssignedStudents        []profileSupervisorStudent `json:"assigned_students"`
 	Boards                  []profileSupervisorBoard   `json:"boards"`
@@ -382,6 +383,12 @@ func (a *API) profileForSupervisor(supervisorID int64, includeInactive bool) (*p
 		AssignedStudents: []profileSupervisorStudent{},
 		Boards:           []profileSupervisorBoard{},
 	}
+
+	count, err := a.supervisorRustCompletionCount(supervisorID)
+	if err != nil {
+		return nil, err
+	}
+	section.RustCompletionCount = count
 
 	rows, err := a.conn.Query(`
 		SELECT u.id, u.full_name, IFNULL(u.nickname,''), u.email, u.is_active

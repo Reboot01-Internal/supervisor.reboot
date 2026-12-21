@@ -1,3 +1,4 @@
+import RustAchievementBadge from "../components/RustAchievementBadge";
 import { AwayAction } from "../components/AwaySchedule";
 import AccountStatusAction from "../components/AccountStatusAction";
 import { DirectoryCard, DirectoryCounter as Counter, DirectorySearch } from "../components/UserDirectory";
@@ -22,6 +23,7 @@ type UserRow = {
   assigned_boards: string[];
   is_active: boolean;
   created_at: string;
+  rust_completion_count?: number;
 };
 
 type CreateRole = "student" | "supervisor";
@@ -263,20 +265,23 @@ export default function AdminUsersPage() {
   const [createOk, setCreateOk] = useState("");
   const [creating, setCreating] = useState(false);
   const searchSeq = useRef(0);
+  const userLoadSeq = useRef(0);
 
-  async function loadUsers(nextQ: string, nextRole: "all" | "supervisor" | "student") {
-    setLoading(true);
+  async function loadUsers(nextQ: string, nextRole: "all" | "supervisor" | "student", quiet = false) {
+    const seq = ++userLoadSeq.current;
+    if (!quiet) setLoading(true);
     setErr("");
     try {
       const res = await apiFetch(
         `/admin/users?include_inactive=1&q=${encodeURIComponent(nextQ.trim())}&role=${encodeURIComponent(nextRole)}`
       );
-      setRows(Array.isArray(res) ? res : []);
+      if (seq === userLoadSeq.current) setRows(Array.isArray(res) ? res : []);
     } catch (e: any) {
+      if (seq !== userLoadSeq.current) return;
       setErr(e?.message || "Failed to load users");
-      setRows([]);
+      if (!quiet) setRows([]);
     } finally {
-      setLoading(false);
+      if (seq === userLoadSeq.current) setLoading(false);
     }
   }
 
@@ -962,9 +967,9 @@ export default function AdminUsersPage() {
               return (
                 <DirectoryCard key={u.id} name={u.full_name} username={u.nickname} avatar={avatarUrl} contact={phoneByLogin[userLogin] || "No phone available"} contactType="phone"
                   onOpen={()=>nav(`/admin/users/${u.id}/profile`, {state:{backTo:"/admin/users",preserveListState:true}})}
-                  actions={!deleteMode && <div className="away-user-actions"><AccountStatusAction id={u.id} name={u.full_name} role={u.role} active={u.is_active} onChange={active=>setRows(previous=>previous.map(row=>row.id===u.id?{...row,is_active:active}:row))}/><AwayAction id={u.id} name={u.full_name} nickname={userLogin} role={u.role} active={u.is_active}/></div>}
+                  actions={!deleteMode && <div className="away-user-actions"><AccountStatusAction id={u.id} name={u.full_name} role={u.role} active={u.is_active} onChange={active=>{setRows(previous=>previous.map(row=>row.id===u.id?{...row,is_active:active}:row));if(u.role==="student"&&!active)void loadUsers(q,role,true);}}/><AwayAction id={u.id} name={u.full_name} nickname={userLogin} role={u.role} active={u.is_active}/></div>}
                   selection={deleteMode?{selected:selectedUserIds.has(u.id),disabled:deletingUsers,onToggle:()=>toggleUserSelection(u.id)}:undefined}
-                  badges={<><span className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-extrabold ${roleTone(u.role)}`}>{roleDisplay(u.role)}</span><span className="inline-flex h-7 items-center rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-extrabold text-slate-700">{normalizeCohort(u.cohort)||"No cohort"}</span></>}
+                  badges={<><span className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-extrabold ${roleTone(u.role)}`}>{roleDisplay(u.role)}</span><span className="inline-flex h-7 items-center rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-extrabold text-slate-700">{normalizeCohort(u.cohort)||"No cohort"}</span>{u.role==="supervisor"&&<RustAchievementBadge count={u.rust_completion_count}/>}</>}
                 />
               );
             })}
