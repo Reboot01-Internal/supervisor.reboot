@@ -132,6 +132,7 @@ func main() {
 		ar.Get("/users", api.AdminSearchUsers)
 
 		ar.Get("/supervisors", api.AdminListSupervisors)
+		ar.Get("/supervisors/rust-achievements", api.SupervisorRustAchievements)
 		ar.Get("/dashboard/supervisor-activity", api.AdminSupervisorActivity)
 		ar.Get("/reports/monthly", api.AdminMonthlyReport)
 		ar.Get("/reports/supervisor-support/cpr", api.AdminSupervisorSupportCPR)

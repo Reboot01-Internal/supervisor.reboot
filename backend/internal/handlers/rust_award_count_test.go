@@ -2,9 +2,12 @@ package handlers
 
 import (
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -118,4 +121,66 @@ func TestSupervisorRustAchievementCountsRemainAcrossMonthsAndReassignments(t *te
 			t.Fatalf("wrong profile count: %+v", profile.Supervisor)
 		}
 	}
+	// The drill-down is backed by exactly the same lifetime credit. Reassigned
+	// and reactivated talents remain visible, but a former supervisor cannot
+	// follow a link into an otherwise unauthorized talent profile.
+	school := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ Variables map[string]string }
+		if json.NewDecoder(r.Body).Decode(&req) != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		login := req.Variables["login"]
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"user": []map[string]string{{"login": login, "email": login + "@example.test"}}}})
+	}))
+	defer school.Close()
+	t.Setenv("SCHOOL_URL", school.URL)
+	get := func(login string, id int64, want int) []rustAwardDetail {
+		t.Helper()
+		r := httptest.NewRequest("GET", "/admin/supervisors/rust-achievements?supervisor_id="+strconv.FormatInt(id, 10), nil)
+		if login != "" {
+			payload, _ := json.Marshal(map[string]string{"sub": login})
+			r.Header.Set("Authorization", "Bearer header."+base64.RawURLEncoding.EncodeToString(payload)+".signature")
+		}
+		// Forged legacy headers must not increase access.
+		r.Header.Set("X-User-Email", "admin@example.test")
+		r.Header.Set("X-User-Role", "admin")
+		w := httptest.NewRecorder()
+		a.SupervisorRustAchievements(w, r)
+		if w.Code != want {
+			t.Fatalf("achievement list as %s: got %d want %d: %s", login, w.Code, want, w.Body.String())
+		}
+		if want != 200 {
+			return nil
+		}
+		var awards []rustAwardDetail
+		if err := json.Unmarshal(w.Body.Bytes(), &awards); err != nil {
+			t.Fatal(err)
+		}
+		return awards
+	}
+	awards := get("admin", 2, 200)
+	if len(awards) != 2 || awards[0].StudentID != 6 || awards[0].Source != "manual" || !awards[0].CanViewProfile ||
+		awards[1].StudentID != 5 || awards[1].Source != "verified" || awards[1].CompletionDate != "2025-02-11T10:00:00.000Z" || awards[1].Nickname != "verified" || !awards[1].CanViewProfile {
+		t.Fatalf("unexpected detail list: %+v", awards)
+	}
+	if len(get("admin", 4, 200)) != 0 || len(get("admin", 8, 200)) != 1 {
+		t.Fatal("empty or dual-role achievement list is incorrect")
+	}
+	get("admin", 7, 404)
+	get("admin", 0, 400)
+	get("first", 2, 403) // inactive supervisor
+	get("second", 2, 403)
+	get("verified", 3, 403)
+	get("", 2, 403)
+	exec("UPDATE users SET is_active=1 WHERE id=2")
+	awards = get("first", 2, 200)
+	if len(awards) != 2 || awards[0].CanViewProfile || awards[1].CanViewProfile {
+		t.Fatalf("historical profiles incorrectly accessible: %+v", awards)
+	}
+	awards = get("second", 3, 200)
+	if len(awards) != 1 || awards[0].StudentID != 5 || !awards[0].CanViewProfile {
+		t.Fatalf("incorrect own achievements: %+v", awards)
+	}
+
 }

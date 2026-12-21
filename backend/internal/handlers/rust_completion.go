@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
+	"taskflow/internal/db"
 	"taskflow/internal/models"
 )
 
@@ -50,6 +52,70 @@ func (a *API) addSupervisorRustCompletionCounts(users []models.User) error {
 		}
 	}
 	return rows.Err()
+}
+
+type rustAwardDetail struct {
+	StudentID      int64  `json:"student_id"`
+	FullName       string `json:"full_name"`
+	Nickname       string `json:"nickname"`
+	Source         string `json:"source"`
+	CompletionDate string `json:"completion_date"`
+	CanViewProfile bool   `json:"can_view_profile"`
+}
+
+// SupervisorRustAchievements provides the names behind the lifetime crown.
+// Verify staff identity independently of the legacy role headers, and allow
+// supervisors to read only their own earned awards, including past assignments.
+func (a *API) SupervisorRustAchievements(w http.ResponseWriter, r *http.Request) {
+	actor, role, ok := a.privateNoteViewer(w, r)
+	if !ok {
+		return
+	}
+	supervisorID, err := strconv.ParseInt(r.URL.Query().Get("supervisor_id"), 10, 64)
+	if err != nil || supervisorID <= 0 {
+		writeErr(w, http.StatusBadRequest, "Choose a supervisor")
+		return
+	}
+	if role != "admin" && (role != "supervisor" || actor != supervisorID) {
+		writeErr(w, http.StatusForbidden, "You may only view your own Rust achievements")
+		return
+	}
+	isSupervisor, err := db.UserHasRole(a.conn, supervisorID, "supervisor")
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "Could not validate supervisor")
+		return
+	}
+	if !isSupervisor {
+		writeErr(w, http.StatusNotFound, "Supervisor not found")
+		return
+	}
+	const completionDate = `CASE WHEN ra.source='verified' AND julianday(ra.passed_at) IS NOT NULL THEN ra.passed_at ELSE ra.recorded_at END`
+	rows, err := a.conn.QueryContext(r.Context(), `SELECT ra.student_user_id, u.full_name, COALESCE(NULLIF(TRIM(u.nickname),''), substr(u.email,1,instr(u.email,'@')-1),''),
+ ra.source, COALESCE(strftime('%Y-%m-%dT%H:%M:%fZ', `+completionDate+`),''),
+ CASE WHEN ?='admin' OR (LOWER(TRIM(u.role))='student' AND EXISTS(
+ SELECT 1 FROM supervisor_students ss WHERE ss.supervisor_user_id=? AND ss.student_user_id=u.id)) THEN 1 ELSE 0 END
+ `+supervisorRustCompletionCredits+` JOIN users u ON u.id=ra.student_user_id
+ WHERE rs.supervisor_user_id=?
+ ORDER BY julianday(`+completionDate+`) DESC, u.full_name, u.id`, role, actor, supervisorID)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "Could not load Rust achievements")
+		return
+	}
+	defer rows.Close()
+	result := []rustAwardDetail{}
+	for rows.Next() {
+		var item rustAwardDetail
+		if err := rows.Scan(&item.StudentID, &item.FullName, &item.Nickname, &item.Source, &item.CompletionDate, &item.CanViewProfile); err != nil {
+			writeErr(w, http.StatusInternalServerError, "Could not read Rust achievements")
+			return
+		}
+		result = append(result, item)
+	}
+	if err := rows.Err(); err != nil {
+		writeErr(w, http.StatusInternalServerError, "Could not read Rust achievements")
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
 }
 
 // Record the first completion only, and keep its original supervisor credit

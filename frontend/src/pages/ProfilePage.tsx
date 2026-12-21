@@ -1103,7 +1103,7 @@ export default function ProfilePage() {
               <AvatarPlaceholder name={displayName} gender={genderNormalized} avatarUrl={rebootProfile?.user?.avatarUrl} />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2"><div className="min-w-0 break-words text-[26px] font-black tracking-[-0.02em] text-slate-900">{displayName}</div><RustAchievementBadge count={localProfile.supervisor?.rust_completion_count} profile/></div>
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2"><div className="min-w-0 break-words text-[26px] font-black tracking-[-0.02em] text-slate-900">{displayName}</div><RustAchievementBadge key={localProfile.user.id} count={localProfile.supervisor?.rust_completion_count} supervisorId={localProfile.user.id} supervisorName={displayName} profile/></div>
                   <GiteaProfileLink username={localProfile.user.nickname} />
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] font-bold text-slate-600">
