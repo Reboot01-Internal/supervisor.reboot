@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { X, ArrowUpRight, Sparkles, ShieldCheck } from "lucide-react";
+import { X } from "lucide-react";
 import LoginPage from "../pages/LoginPage";
 import "./LandingLogin.css";
 
@@ -22,20 +22,20 @@ export default function LandingLogin({ open, onClose }: { open: boolean; onClose
     onClick={event => { if (event.target === ref.current) onClose(); }} aria-labelledby="login-heading">
     <div className="flow-login-shell">
       <button type="button" className="flow-login-dismiss" aria-label="Close sign in" onClick={onClose}><X size={18} /></button>
-      <aside className="flow-login-visual">
-        <div className="flow-login-brand"><img src="/favicon-icon.png" alt="" /><span>TaskFlow<span>.</span></span><small>FOR REBOOT</small></div>
-        <div className="flow-login-story"><span className="flow-login-eyebrow"><span />YOUR NEXT CHAPTER</span>
-          <h2>A little spark.<br />A big <em>possibility.</em></h2><p>Your people. Your projects.<br />A space to make things happen.</p>
-        </div>
-        <div className="flow-login-visual-footer"><span>MADE FOR OUR COMMUNITY</span><span>01 / LET’S BEGIN <ArrowUpRight size={13} /></span></div>
-      </aside>
       <section className="flow-login-form">
-        <span className="flow-login-eyebrow"><span />BACK TO YOUR WORKSPACE</span>
-        <h2 id="login-heading">Welcome back.<br /><em>Find your flow.</em></h2>
-        <p>Your next great thing is waiting.<br />Sign in with your Reboot account to get started.</p>
+        <div className="flow-login-brand">TaskFlow<span>.</span></div>
+        <svg className="login-plane" viewBox="0 0 150 102" aria-hidden="true">
+          <path strokeDasharray="4 6" d="M155 91C66 97 62 52 88 62C118 75 14 102 32 44"/>
+          <g strokeWidth="2.4">
+            <path fill="white" d="M9 29L76 6L43 65L33 40Z"/>
+            <path fill="#cfc3ff" d="M33 40L76 6L25 36L23 57L36 48"/>
+          </g>
+        </svg>
+        <h2 id="login-heading">Welcome back.<br/><em>Find your flow.
+          <svg viewBox="0 0 160 20" aria-hidden="true"><path d="M4 15 Q64 -1 156 6 Q99 7 61 16"/></svg>
+        </em></h2>
+        <p>Sign in with your Reboot account.</p>
         <LoginPage embedded />
-        <div className="flow-login-trust"><ShieldCheck size={15} /><span>Your Reboot account. Your TaskFlow workspace.</span></div>
-        <div className="flow-login-form-footer"><span></span><Sparkles size={14} /></div>
       </section>
     </div>
   </dialog>;
