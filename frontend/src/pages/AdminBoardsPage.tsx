@@ -3,7 +3,7 @@ import "../components/ReassignDialog.css";
 import { projectForBoard } from "../lib/boardProjects";
 import ImagePreview from "../components/ImagePreview";
 import WorkspaceCalendar from "../components/WorkspaceCalendar";
-import { CalendarDays, Copy, Plus, X } from "lucide-react";
+import { CalendarDays, Copy, Plus, X, CircleCheck, CircleMinus, CircleDot, Layers, ShieldCheck, GraduationCap, UsersRound, ArrowUpRight, RotateCcw, Columns3, Search, SearchX } from "lucide-react";
 import "../components/WorkspaceViews.css";
 import "../components/ViewNavigation.css";
 import "./AdminBoardsPage.css";
@@ -54,6 +54,7 @@ type AdminBoardsPageState = {
   search: string;
   viewMode: ViewMode;
   statusFilter: BoardStatusFilter;
+  moduleFilter: ModuleFilter;
   scrollY: number;
   membersBoardID: number | null;
 };
@@ -65,6 +66,7 @@ function readAdminBoardsPageState(): AdminBoardsPageState | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return {
+      moduleFilter: ["go","rust","js","custom"].includes(parsed?.moduleFilter) ? parsed.moduleFilter : "all",
       search: String(parsed?.search || ""),
       viewMode: parsed?.viewMode === "calendar" ? "calendar" : parsed?.viewMode === "lists" ? "lists" : "boards",
       statusFilter: parsed?.statusFilter === "active" || parsed?.statusFilter === "inactive" ? parsed.statusFilter : "all",
@@ -115,6 +117,21 @@ const PROJECTS_BY_TRACK: Record<ProjectTrack, string[]> = {
   js: ["make-your-game", "real-time-forum", "graphql", "social-network", "mini-framework", "bomberman-dom"],
   rust: ["smart-road", "filler", "rt", "localhost", "multiplayer-fps", "0-shell"],
 };
+
+type ModuleFilter = ProjectTrack | "custom" | "all";
+
+function boardTrack(name: string) {
+  const project = projectForBoard(name);
+  return project && TRACK_OPTIONS.find(option => PROJECTS_BY_TRACK[option.value].includes(project.slug));
+}
+
+function DialogTitle({members = false}: {members?: boolean}) {
+  return <span className="boards-dialog-title">{members ? "Board " : "Create "}
+    <span>{members ? "members" : "board"}<svg viewBox="0 0 180 14" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M3 11 Q78 0 177 5 Q126 5 97 11"/>
+    </svg></span>
+  </span>;
+}
 
 function formatDate(iso: string) {
   if (!iso) return "—";
@@ -310,26 +327,6 @@ function CardStackIcon({ size = 14 }: { size?: number }) {
   );
 }
 
-function UserIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M12 12a4.2 4.2 0 1 0-4.2-4.2A4.2 4.2 0 0 0 12 12Z"
-        stroke="currentColor"
-        strokeWidth="2"
-        opacity="0.9"
-      />
-      <path
-        d="M4.5 21a7.5 7.5 0 0 1 15 0"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        opacity="0.8"
-      />
-    </svg>
-  );
-}
-
 function UsersIcon({ size = 14 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -472,6 +469,8 @@ export default function AdminBoardsPage() {
   const hasRestoredMembersPopup = useRef(false);
   const [boards, setBoards] = useState<BoardRow[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>(initialPageState.current?.viewMode || "boards");
+  const [moduleFilter, setModuleFilter] = useState<ModuleFilter>(initialPageState.current?.moduleFilter || "all");
+  const [memberSearch, setMemberSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<BoardStatusFilter>(initialPageState.current?.statusFilter || "all");
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(initialPageState.current?.search || "");
@@ -665,14 +664,16 @@ export default function AdminBoardsPage() {
   const canDeleteBoards = isAdmin || isSupervisor;
   const closeMembersModal = useCallback(() => {
     setMembersOpen(false);
+    setMemberSearch("");
     writeAdminBoardsPageState({
       search,
       viewMode,
       statusFilter,
+      moduleFilter,
       scrollY: typeof window !== "undefined" ? window.scrollY : 0,
       membersBoardID: null,
     });
-  }, [search, statusFilter, viewMode]);
+  }, [search, statusFilter, moduleFilter, viewMode]);
   useEscClose(membersOpen && !previewAvatar, closeMembersModal);
   const closeReassignModal = useCallback(() => {
     setReassignBoard(null);
@@ -742,6 +743,7 @@ export default function AdminBoardsPage() {
       search,
       viewMode,
       statusFilter,
+      moduleFilter,
       scrollY: typeof window !== "undefined" ? window.scrollY : 0,
       membersBoardID: membersOpen
         ? membersBoard?.id || null
@@ -749,7 +751,7 @@ export default function AdminBoardsPage() {
           ? null
           : initialPageState.current?.membersBoardID || null,
     });
-  }, [membersBoard, membersOpen, search, statusFilter, viewMode]);
+  }, [membersBoard, membersOpen, search, statusFilter, moduleFilter, viewMode]);
 
   useEffect(() => {
     function handleScroll() {
@@ -757,6 +759,7 @@ export default function AdminBoardsPage() {
         search,
         viewMode,
         statusFilter,
+        moduleFilter,
         scrollY: window.scrollY,
         membersBoardID: membersOpen
           ? membersBoard?.id || null
@@ -768,12 +771,13 @@ export default function AdminBoardsPage() {
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [membersBoard, membersOpen, search, statusFilter, viewMode]);
+  }, [membersBoard, membersOpen, search, statusFilter, moduleFilter, viewMode]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
 
     return boards
+      .filter(b => moduleFilter === "all" || (boardTrack(b.name)?.value || "custom") === moduleFilter)
       .filter((b) => statusFilter === "all" || boardStatus(b) === statusFilter)
       .filter((b) => {
         if (!q) return true;
@@ -795,7 +799,7 @@ export default function AdminBoardsPage() {
         if (statusDelta !== 0) return statusDelta;
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       });
-  }, [boards, membersByBoard, search, statusFilter]);
+  }, [boards, membersByBoard, search, statusFilter, moduleFilter]);
 
   useEffect(() => {
     if (loading || hasRestoredScroll.current === true) return;
@@ -841,6 +845,7 @@ export default function AdminBoardsPage() {
       search,
       viewMode,
       statusFilter,
+      moduleFilter,
       scrollY: typeof window !== "undefined" ? window.scrollY : 0,
       membersBoardID: membersOpen ? membersBoard?.id || null : null,
     });
@@ -937,6 +942,7 @@ export default function AdminBoardsPage() {
       search,
       viewMode,
       statusFilter,
+      moduleFilter,
       scrollY: typeof window !== "undefined" ? window.scrollY : 0,
       membersBoardID: board.id,
     });
@@ -964,6 +970,7 @@ export default function AdminBoardsPage() {
       search,
       viewMode,
       statusFilter,
+      moduleFilter,
       scrollY: typeof window !== "undefined" ? window.scrollY : 0,
       membersBoardID: membersBoard?.id || null,
     });
@@ -1132,8 +1139,16 @@ export default function AdminBoardsPage() {
     }
   }
 
-  const membersProject = projectForBoard(membersBoard?.name || "");
-  const membersTrack = membersProject ? TRACK_OPTIONS.find((option) => PROJECTS_BY_TRACK[option.value].includes(membersProject.slug)) : undefined;
+  const membersTrack = boardTrack(membersBoard?.name || "");
+  const memberQuery = memberSearch.trim().toLowerCase().replace(/^@/, "");
+  const matchingMembers = members.filter(m => [m.full_name, m.nickname, m.cohort].some(v=>String(v ?? "").toLowerCase().includes(memberQuery)));
+  const StatusIcon = statusFilter === "active" ? CircleCheck : statusFilter === "inactive" ? CircleMinus : CircleDot;
+  const hasFilters = !!search.trim() || statusFilter !== "all" || moduleFilter !== "all";
+  function resetFilters() {
+    setSearch("");
+    setModuleFilter("all");
+    setStatusFilter("all");
+  }
 
   return (
     <>
@@ -1267,22 +1282,26 @@ export default function AdminBoardsPage() {
               )}
             </div>
 
-            <div className="flex min-w-0 items-center justify-end gap-2 max-[520px]:flex-col max-[520px]:items-stretch">
-              <label className="boards-status inline-flex h-12 min-w-0 items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 px-3 shadow-[0_10px_24px_rgba(15,23,42,0.05)] max-[520px]:w-full">
-                <span className="text-[11px] font-black uppercase tracking-[0.08em] text-slate-400">Status</span>
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as BoardStatusFilter)}
-                  className="h-9 min-w-[96px] rounded-xl border border-slate-200 bg-slate-50 px-2 text-[13px] font-black capitalize text-slate-700 outline-none focus:border-emerald-300 max-[520px]:flex-1"
-                >
-                  <option value="all">All</option>
+            <div className="boards-selects">
+              <label>
+                {moduleFilter === "all" ? <Layers size={16}/> : moduleFilter === "custom" ? <Columns3 size={16}/> :
+                  <span className={`language-logo language-logo-${moduleFilter}`} aria-hidden="true"/>}
+                <select aria-label="Filter by module" value={moduleFilter} onChange={e=>setModuleFilter(e.target.value as ModuleFilter)}>
+                  <option value="all">All modules</option>
+                  {TRACK_OPTIONS.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}
+                  <option value="custom">Custom</option>
+                </select>
+              </label>
+              <label>
+                <StatusIcon size={16}/>
+                <select aria-label="Filter by status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value as BoardStatusFilter)}>
+                  <option value="all">All statuses</option>
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
                 </select>
               </label>
-
+              {hasFilters && <button type="button" onClick={resetFilters} title="Reset filters" aria-label="Reset filters"><RotateCcw size={16}/></button>}
             </div>
-
           </div>
         </div>
         </div>
@@ -1309,40 +1328,23 @@ export default function AdminBoardsPage() {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div
-            className="
-              grid gap-2
-              rounded-[18px] border border-dashed border-slate-900/16
-              bg-white/75 px-5 py-5
-            "
-          >
-            <div
-              className="
-                grid place-items-center
-                h-11 w-11 rounded-2xl
-                border border-slate-900/10 bg-slate-900/3 text-slate-900/70
-              "
-            >
-              <BoardIcon size={22} />
-            </div>
-            <div className="text-[16px] font-black text-slate-900/90">No boards found</div>
-            <div className="text-[13px] font-extrabold text-slate-900/58">
-              Try searching by <b>board name</b>, <b>supervisor</b>, or <b>cohort</b>.
-            </div>
+          !err && <div className="boards-empty" role="status">
+            {hasFilters ? <SearchX/> : <Columns3/>}
+            <strong>{hasFilters ? "No boards match these filters" : "No boards yet"}</strong>
+            {hasFilters && <button onClick={resetFilters}><RotateCcw size={15}/>Reset filters</button>}
           </div>
         ) : viewMode === "boards" ? (
           <div className="board-directory-grid">
             {filtered.map((b) => {
-              const desc = clampText(b.description, "No description provided.");
-              const project = projectForBoard(b.name);
-              const track = project ? TRACK_OPTIONS.find((option) => PROJECTS_BY_TRACK[option.value].includes(project.slug)) : undefined;
+              const desc = b.description?.trim();
+              const track = boardTrack(b.name);
               const sup = clampText(b.supervisor_name, "Unknown supervisor");
               const status = boardStatus(b);
 
               return (
                 <div
                   key={b.id}
-                  data-language={track?.value || "custom"}
+                  data-inactive={status === "inactive"} data-language={track?.value || "custom"}
                   role="button"
                   tabIndex={0}
                   onClick={() => openBoard(b.id)}
@@ -1374,6 +1376,7 @@ export default function AdminBoardsPage() {
                         </span>
 
                         <div className="min-w-0">
+                          <small className="board-module-caption">{track ? track.label + " module" : "Custom board"}</small>
                           <div
                             className={[
                               "language-board-name text-[16px] font-black text-slate-900/92",
@@ -1398,7 +1401,7 @@ export default function AdminBoardsPage() {
                         "
                         title="Supervisor"
                       >
-                        <UserIcon />
+                        <ShieldCheck size={15}/>
                         {sup}
                       </span>
                       <span
@@ -1410,7 +1413,7 @@ export default function AdminBoardsPage() {
                         "
                         title="Created"
                       >
-                        {formatDate(b.created_at)}
+                        <CalendarDays size={14}/>{formatDate(b.created_at)}
                       </span>
                       {status === "inactive" ? (
                         <span
@@ -1429,8 +1432,7 @@ export default function AdminBoardsPage() {
 
                   </div>
 
-                  {/* Desc */}
-                  <div
+                  {desc && <div
                     className="
                       language-board-description mt-3 text-[13px] font-extrabold text-slate-900/60 leading-[1.45]
                       overflow-hidden
@@ -1439,11 +1441,11 @@ export default function AdminBoardsPage() {
                       display: "-webkit-box",
                       WebkitLineClamp: 3 as any,
                       WebkitBoxOrient: "vertical" as any,
-                      minHeight: 56,
+
                     }}
                   >
                     {desc}
-                  </div>
+                  </div>}
 
                   <div className="board-people-actions">
                     {renderMemberPreview(b)}
@@ -1505,7 +1507,7 @@ export default function AdminBoardsPage() {
                         "
                       >
                         <LayersIcon />
-                        <b className="font-black text-slate-900/92">{b.lists_count}</b> Lists
+                        <b className="font-black text-slate-900/92">{b.lists_count}</b> {b.lists_count === 1 ? "list" : "lists"}
                       </span>
 
                       <span
@@ -1517,7 +1519,7 @@ export default function AdminBoardsPage() {
                         "
                       >
                         <CardStackIcon />
-                        <b className="font-black text-slate-900/92">{b.cards_count}</b> Cards
+                        <b className="font-black text-slate-900/92">{b.cards_count}</b> {b.cards_count === 1 ? "card" : "cards"}
                       </span>
                     </div>
 
@@ -1530,7 +1532,7 @@ export default function AdminBoardsPage() {
                         group-hover:text-[#6d5efc]
                       "
                     >
-                      Open board <ArrowIcon />
+                      Open board <ArrowUpRight size={16}/>
                     </span>
                   </div>
                 </div>
@@ -1550,15 +1552,14 @@ export default function AdminBoardsPage() {
             <div className="divide-y divide-slate-200/90">
               {filtered.map((b) => {
                 const desc = b.description?.trim();
-                const project = projectForBoard(b.name);
-                const track = project ? TRACK_OPTIONS.find((option) => PROJECTS_BY_TRACK[option.value].includes(project.slug)) : undefined;
+                const track = boardTrack(b.name);
                 const sup = clampText(b.supervisor_name, "Unknown supervisor");
                 const status = boardStatus(b);
 
                 return (
                   <div
                     key={b.id}
-                    data-language={track?.value || "custom"}
+                    data-inactive={status === "inactive"} data-language={track?.value || "custom"}
                     role="button"
                     tabIndex={0}
                     onClick={() => openBoard(b.id)}
@@ -1599,7 +1600,7 @@ export default function AdminBoardsPage() {
 
                     <div className="flex min-w-0 items-center">
                       <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#6d5efc]/20 bg-[#6d5efc]/10 px-3 py-1.5 text-[12px] font-black text-slate-800">
-                        <UserIcon />
+                        <ShieldCheck size={15}/>
                         <span className="truncate">{sup}</span>
                       </span>
                     </div>
@@ -1693,9 +1694,9 @@ export default function AdminBoardsPage() {
                 {membersTrack ? <span className={`language-logo language-logo-${membersTrack.value}`} aria-hidden="true" /> : <BoardIcon />}
               </span>
               <div className="min-w-0 flex-1">
-                <div id="board-members-title" className="text-[18px] font-black text-slate-900">Board Members</div>
+                <div id="board-members-title" className="text-[18px] font-black text-slate-900"><DialogTitle members/></div>
                 <div className="text-[12px] font-semibold text-slate-500 truncate">
-                  {membersBoard?.name || "Board"}
+                  {membersBoard?.name || "Board"}{!membersLoading && !membersErr && ` · ${members.length} ${members.length === 1 ? "member" : "members"}`}
                 </div>
               </div>
 
@@ -1724,6 +1725,10 @@ export default function AdminBoardsPage() {
               </div>
             </div>
 
+            {!membersLoading && !membersErr && members.length > 0 && <label className="board-member-search">
+              <Search size={16}/><input type="search" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)}
+                aria-label="Search board members" placeholder="Search by name, username or cohort…"/>
+            </label>}
             {membersErr ? (
               <div className="mb-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
                 {membersErr}
@@ -1736,7 +1741,8 @@ export default function AdminBoardsPage() {
               <div className="text-sm font-semibold text-slate-500">No members found.</div>
             ) : (
               <div className="max-h-[52vh] space-y-2 overflow-y-auto pr-1 [scrollbar-width:thin]">
-                {members.map((m) => {
+                {!matchingMembers.length && <p role="status">No matching members.</p>}
+                {matchingMembers.map((m) => {
                   const avatarUrl = avatarByLogin[loginOf(m)] || "";
                   return (
                   <div
@@ -1784,7 +1790,7 @@ export default function AdminBoardsPage() {
                     </div>
                     <div className="board-member-roles flex flex-none items-center gap-2">
                       <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-black text-slate-700">
-                        {roleDisplay(m.role)}
+                        {m.role === "supervisor" ? <ShieldCheck size={14}/> : m.role === "student" ? <GraduationCap size={14}/> : null} {roleDisplay(m.role)}
                       </span>
                       <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-[11px] font-black text-violet-700">
                         {m.role_in_board || "member"}
@@ -1800,9 +1806,9 @@ export default function AdminBoardsPage() {
       {duplicateBoard && <DuplicateBoardDialog boardID={duplicateBoard.id} boardName={duplicateBoard.name} onClose={() => setDuplicateBoard(null)} onDuplicated={() => { void load(); }} />}
       {previewAvatar ? <ImagePreview src={previewAvatar.src} title={previewAvatar.name} onClose={() => setPreviewAvatar(null)} /> : null}
       <Modal
-        className="board-create-dialog"
+        className={`board-create-dialog ${assignedStudents.length && selectedSupervisor ? "" : "board-create-compact"}`}
         open={createOpen}
-        title="Create board"
+        title={<DialogTitle/>}
         onClose={closeCreateModal}
         footer={
           <>
@@ -1833,7 +1839,7 @@ export default function AdminBoardsPage() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="create-board-panel rounded-[18px] border border-slate-200 bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
-              <div className="mb-3 text-[15px] font-black text-slate-900">Board details</div>
+              <div className="mb-3 text-[15px] font-black text-slate-900"><Columns3 size={17}/>Board details</div>
               <div className="grid gap-3">
                 <label className="grid gap-1.5">
                   <span className="text-[12px] font-black uppercase tracking-[0.08em] text-slate-500">Supervisor</span>
@@ -1875,7 +1881,7 @@ export default function AdminBoardsPage() {
                           className="create-module-option"
                           aria-pressed={selectedTrack === track.value}
                           disabled={!selectedSupervisor}
-                          onClick={() => setSelectedTrack(selectedTrack === track.value ? "" : track.value)}>
+                          onClick={() => { setSelectedTrack(selectedTrack === track.value ? "" : track.value); setSelectedProject(""); }}>
                           <span className="language-board-icon"><span className={`language-logo language-logo-${track.value}`} aria-hidden="true" /></span>
                           {track.label}
                         </button>
@@ -1936,26 +1942,26 @@ export default function AdminBoardsPage() {
 
             <div className="create-board-panel rounded-[18px] border border-slate-200 bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
               <div className="mb-1 flex items-center justify-between gap-3">
-                <div className="text-[15px] font-black text-slate-900">Board members</div>
+                <div className="text-[15px] font-black text-slate-900"><UsersRound size={17}/>Board members</div>
                 <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-black text-slate-600">
                   {selectedMemberIDs.size} selected
                 </span>
               </div>
               <div className="mb-3 text-[12px] font-semibold text-slate-500">
-                Pick members from the selected supervisor&apos;s assigned students.
+                {assignedStudents.length > 0 && "Choose from this supervisor’s assigned talents."}
               </div>
 
               {!selectedSupervisor ? (
                 <div className="rounded-[14px] border border-dashed border-slate-200 bg-slate-50/80 px-3 py-3 text-[13px] font-semibold text-slate-500">
-                  Select a supervisor first.
+                  Choose a supervisor to see available members.
                 </div>
               ) : assignedStudentsLoading ? (
                 <div className="rounded-[14px] border border-slate-200 bg-slate-50/80 px-3 py-3 text-[13px] font-semibold text-slate-500">
-                  Loading assigned students...
+                  Loading assigned talents…
                 </div>
               ) : assignedStudents.length === 0 ? (
                 <div className="rounded-[14px] border border-slate-200 bg-slate-50/80 px-3 py-3 text-[13px] font-semibold text-slate-500">
-                  This supervisor has no assigned students yet.
+                  No assigned talents yet. You can create the board without members.
                 </div>
               ) : (
                 <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1 [scrollbar-width:thin]">
