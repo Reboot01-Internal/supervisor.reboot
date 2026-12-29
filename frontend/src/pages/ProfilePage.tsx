@@ -1,3 +1,5 @@
+import ProfileDialog from "../components/ProfileDialog";
+import { Search, Layers2, Code2, Plus, ListChecks, UserRoundPlus, SearchX } from "lucide-react";
 import RustAchievementBadge from "../components/RustAchievementBadge";
 import { AwayAction } from "../components/AwaySchedule";
 import { setPrivateComplaintResolved } from "../lib/privateNotes";
@@ -612,7 +614,7 @@ export default function ProfilePage() {
   const ProfileRole = localProfile?.user.role === "student" ? GraduationCap : localProfile?.user.role === "supervisor" ? ShieldCheck : ShieldUser;
   const genderRaw = rebootProfile?.user?.gender || "";
   const genderNormalized = normalizeGender(genderRaw);
-  const boardRows =
+  const boardRows = useMemo(() =>
     localProfile?.user?.role === "student"
       ? (localProfile.student?.boards || []).map((b) => ({
           id: b.id,
@@ -625,7 +627,7 @@ export default function ProfilePage() {
           name: b.name,
           subtitle: `${b.students_count} ${b.students_count === 1 ? "talent" : "talents"}`,
           group: "",
-        }));
+        })), [localProfile]);
   const loadedProfileMatchesTarget = !isTargetUserView || localProfile?.user?.id === targetUserID;
   const canViewPrivateNotes =
     isTargetUserView &&
@@ -1507,351 +1509,92 @@ export default function ProfilePage() {
             )}
           </div>
 
-          {canManageAssignedTalents && talentPickerOpen ? (
-            <div
-              className="fixed inset-0 z-[90] grid place-items-center bg-slate-900/40 p-4"
-              onClick={() => setTalentPickerOpen(false)}
-            >
-              <div
-                className="w-full max-w-[620px] rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.28)]"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="mb-3 flex items-start justify-between gap-3">
-                  <div>
-                    <div className="text-[20px] font-black text-slate-900">Add talents</div>
-                    <div className="mt-1 text-[12px] font-bold text-slate-500">
-                      Only talents without a supervisor are shown.
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setTalentPickerOpen(false)}
-                    className="h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] font-extrabold text-slate-700 transition hover:bg-slate-100"
-                  >
-                    Close
-                  </button>
-                </div>
-
-                <div className="rounded-xl border border-[#6d5efc]/20 bg-[#f8f7ff] p-3">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-[12px] font-black uppercase tracking-[0.1em] text-[#6d5efc]">
-                      Available talents
-                    </div>
-                    <span className="rounded-full border border-white bg-white px-2.5 py-1 text-[11px] font-black text-slate-600">
-                      {visibleTalentResults.length} shown
-                    </span>
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px]">
-                    <input
-                      autoFocus
-                      value={talentSearch}
-                      onChange={(e) => setTalentSearch(e.target.value)}
-                      className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#6d5efc]/35 focus:ring-4 focus:ring-[#6d5efc]/10"
-                      placeholder="Search available talents..."
-                    />
-                    <select
-                      value={talentCohortFilter}
-                      onChange={(e) => setTalentCohortFilter(e.target.value)}
-                      className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-bold text-slate-800 outline-none transition focus:border-[#6d5efc]/35 focus:ring-4 focus:ring-[#6d5efc]/10"
-                    >
-                      <option value="all">All cohorts</option>
-                      {talentCohorts.map((cohort) => (
-                        <option key={cohort} value={cohort}>
-                          {cohort}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  {assignTalentErr ? (
-                    <div className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-bold text-red-700">
-                      {assignTalentErr}
-                    </div>
-                  ) : null}
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setVisibleTalentSelection(visibleTalentResults.some((student) => !selectedTalentIDs.has(student.id)))}
-                      disabled={visibleTalentResults.length === 0}
-                      className="inline-flex h-9 items-center rounded-xl border border-slate-200 bg-white px-3 text-[12px] font-black text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {visibleTalentResults.length > 0 && visibleTalentResults.every((student) => selectedTalentIDs.has(student.id))
-                        ? "Clear shown"
-                        : "Select shown"}
-                    </button>
-                    <div className="text-[12px] font-black text-slate-600">
-                      {selectedTalentIDs.size} selected
-                    </div>
-                  </div>
-                  <div className="mt-3 max-h-[360px] space-y-2 overflow-y-auto pr-1">
-                    {talentsLoading ? (
-                      <div className="rounded-xl border border-slate-200 bg-white px-3 py-4 text-[13px] font-bold text-slate-500">
-                        Loading talents...
-                      </div>
-                    ) : visibleTalentResults.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-slate-300 bg-white px-3 py-6 text-center text-[13px] font-bold text-slate-500">
-                        No available talents found.
-                      </div>
-                    ) : (
-                      visibleTalentResults.map((student) => {
-                        const studentLogin = loginKey(student.nickname || student.email.split("@")[0]);
-                        const checked = selectedTalentIDs.has(student.id);
-                        return (
-                          <button
-                            key={student.id}
-                            type="button"
-                            onClick={() => toggleSelectedTalent(student.id)}
-                            className={[
-                              "flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition",
-                              checked
-                                ? "border-[#6d5efc]/35 bg-white shadow-[0_10px_24px_rgba(109,94,252,0.10)]"
-                                : "border-slate-200 bg-white hover:border-[#6d5efc]/30",
-                            ].join(" ")}
-                          >
-                            <div className="flex min-w-0 items-center gap-3">
-                              <span
-                                className={[
-                                  "grid h-5 w-5 shrink-0 place-items-center rounded-md border text-white transition",
-                                  checked ? "border-[#6d5efc] bg-[#6d5efc]" : "border-slate-300 bg-white",
-                                ].join(" ")}
-                                aria-hidden="true"
-                              >
-                                {checked ? (
-                                  <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none">
-                                    <path d="M4.5 10.5 8 14l7.5-8" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                                  </svg>
-                                ) : null}
-                              </span>
-                              <UserAvatar
-                                src={avatarByLogin[studentLogin] || ""}
-                                alt={student.full_name}
-                                fallback={initials(student.full_name)}
-                                sizeClass="h-10 w-10"
-                                textClass="text-[12px]"
-                                className="shrink-0 border border-white bg-gradient-to-br from-[#eef2ff] to-[#f8fafc] shadow-sm"
-                                previewable
-                              />
-                              <div className="min-w-0">
-                                <div className="truncate text-[14px] font-black text-slate-900">{student.full_name}</div>
-                                <div className="truncate text-[12px] font-semibold text-slate-500">
-                                  {withAt(student.nickname)} • {normalizeCohort(student.cohort) || "No cohort"}
-                                </div>
-                              </div>
-                            </div>
-                            <span className="shrink-0 rounded-full border border-[#6d5efc]/20 bg-[#6d5efc]/10 px-3 py-1 text-[12px] font-black text-[#6d5efc]">
-                              {checked ? "Selected" : "Select"}
-                            </span>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                  <div className="mt-3 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={assignSelectedTalents}
-                      disabled={selectedTalentIDs.size === 0 || assigningTalents}
-                      className="inline-flex h-10 items-center gap-2 rounded-2xl border border-[#6d5efc]/18 bg-white px-4 text-[13px] font-black text-[#6d5efc] shadow-[0_10px_24px_rgba(15,23,42,0.05)] transition hover:-translate-y-[1px] hover:border-[#6d5efc]/28 hover:bg-[#f7f5ff] disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
-                    >
-                      {assigningTalents ? "Adding..." : `Add ${selectedTalentIDs.size || ""} talents`}
-                    </button>
-                  </div>
-                </div>
+          {canManageAssignedTalents && talentPickerOpen && (
+            <ProfileDialog supervisor={displayName} busy={assigningTalents} close={() => setTalentPickerOpen(false)}
+              submit={<button type="button" onClick={assignSelectedTalents} disabled={!selectedTalentIDs.size || assigningTalents}>
+                <UserRoundPlus size={16}/>{assigningTalents ? "Adding…" : selectedTalentIDs.size ? `Add ${selectedTalentIDs.size} ${selectedTalentIDs.size === 1 ? "talent" : "talents"}` : "Add talents"}
+              </button>}>
+              <div className="pf-search">
+                <label><Search size={17}/><input type="search" data-initial aria-label="Search available talents"
+                  placeholder="Search by name or username…" value={talentSearch} onChange={e=>setTalentSearch(e.target.value)}/></label>
+                <label>{talentCohortFilter === "all" ? <Layers size={16}/> : <Layers2 size={16}/>}
+                  <select aria-label="Filter by cohort" value={talentCohortFilter} onChange={e=>setTalentCohortFilter(e.target.value)}>
+                    <option value="all">All cohorts</option>
+                    {talentCohorts.map(c=><option key={c} value={c}>{c}</option>)}
+                  </select>
+                </label>
               </div>
-            </div>
-          ) : null}
-
-          {canCreateProfileBoard && createBoardOpen ? (
-            <div
-              className="fixed inset-0 z-[90] grid place-items-center bg-slate-900/40 p-4"
-              onClick={() => setCreateBoardOpen(false)}
-            >
-              <div
-                className="w-full max-w-[980px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_22px_60px_rgba(15,23,42,0.28)]"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
-                  <div className="text-[16px] font-black text-slate-900">Create board</div>
-                  <button
-                    type="button"
-                    onClick={() => setCreateBoardOpen(false)}
-                    className="h-10 rounded-2xl border border-slate-200 bg-white px-4 text-[13px] font-black text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
-                  >
-                    Close
-                  </button>
-                </div>
-
-                <div className="grid gap-4 p-5">
-                  {createBoardErr ? (
-                    <div className="rounded-[14px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] font-semibold text-red-700">
-                      {createBoardErr}
-                    </div>
-                  ) : null}
-                  <div className="grid gap-4 lg:grid-cols-2">
-                    <div className="rounded-[18px] border border-slate-200 bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
-                      <div className="mb-3 text-[15px] font-black text-slate-900">Board details</div>
-                      <div className="grid gap-3">
-                        <label className="grid gap-1.5">
-                          <span className="text-[12px] font-black uppercase tracking-[0.08em] text-slate-500">Supervisor</span>
-                          <div className="flex h-11 items-center rounded-[14px] border border-[#6d5efc]/18 bg-[#f7f5ff] px-3 text-[14px] font-black text-slate-900">
-                            {supervisorsLoading
-                              ? "Loading workspace..."
-                              : selectedProfileSupervisor?.nickname
-                                ? `${selectedProfileSupervisor.full_name} (@${selectedProfileSupervisor.nickname})`
-                                : selectedProfileSupervisor?.full_name || "Supervisor workspace"}
-                          </div>
-                        </label>
-
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <label className="grid gap-1.5">
-                            <span className="text-[12px] font-black uppercase tracking-[0.08em] text-slate-500">Model</span>
-                            <select
-                              value={selectedTrack}
-                              onChange={(e) => setSelectedTrack((e.target.value as ProjectTrack) || "")}
-                              disabled={!selectedProfileSupervisor}
-                              className="h-11 rounded-[14px] border border-slate-200 bg-slate-50 px-3 text-[14px] font-semibold text-slate-900 outline-none focus:border-[#6d5efc]/35 focus:bg-white focus:ring-4 focus:ring-[#6d5efc]/12 disabled:opacity-60"
-                            >
-                              <option value="">Optional model</option>
-                              {TRACK_OPTIONS.map((track) => (
-                                <option key={track.value} value={track.value}>
-                                  {track.label}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-
-                          <label className="grid gap-1.5">
-                            <span className="text-[12px] font-black uppercase tracking-[0.08em] text-slate-500">Project</span>
-                            <select
-                              value={selectedProject}
-                              onChange={(e) => setSelectedProject(e.target.value)}
-                              disabled={!selectedProfileSupervisor || !selectedTrack}
-                              className="h-11 rounded-[14px] border border-slate-200 bg-slate-50 px-3 text-[14px] font-semibold text-slate-900 outline-none focus:border-[#6d5efc]/35 focus:bg-white focus:ring-4 focus:ring-[#6d5efc]/12 disabled:opacity-60"
-                            >
-                              <option value="">Optional project</option>
-                              {availableProjects.map((project) => (
-                                <option key={project} value={project}>
-                                  {project}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        </div>
-
-                        {selectedProfileSupervisor && selectedProject ? (
-                          <div className="rounded-[14px] border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[12px] font-semibold text-emerald-800">
-                            Suggested name: <span className="font-black">{boardName || "-"}</span>
-                          </div>
-                        ) : (
-                          <div className="rounded-[14px] border border-slate-200 bg-slate-50/80 px-3 py-2 text-[12px] font-semibold text-slate-500">
-                            Project selection is optional. Leave it empty if this board is for another purpose.
-                          </div>
-                        )}
-
-                        <label className="grid gap-1.5">
-                          <span className="text-[12px] font-black uppercase tracking-[0.08em] text-slate-500">Board name</span>
-                          <input
-                            autoFocus
-                            value={boardName}
-                            onChange={(e) => setBoardName(e.target.value)}
-                            className="h-11 rounded-[14px] border border-slate-200 bg-slate-50 px-3 text-[14px] font-semibold text-slate-900 outline-none focus:border-[#6d5efc]/35 focus:bg-white focus:ring-4 focus:ring-[#6d5efc]/12"
-                            placeholder="Enter board name"
-                          />
-                        </label>
-
-                        <label className="grid gap-1.5">
-                          <span className="text-[12px] font-black uppercase tracking-[0.08em] text-slate-500">Description</span>
-                          <textarea
-                            value={boardDescription}
-                            onChange={(e) => setBoardDescription(e.target.value)}
-                            rows={4}
-                            className="rounded-[14px] border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] font-semibold text-slate-900 outline-none focus:border-[#6d5efc]/35 focus:bg-white focus:ring-4 focus:ring-[#6d5efc]/12"
-                            placeholder="Optional board description"
-                          />
-                        </label>
-                      </div>
-                    </div>
-
-                    <div className="rounded-[18px] border border-slate-200 bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
-                      <div className="mb-1 flex items-center justify-between gap-3">
-                        <div className="text-[15px] font-black text-slate-900">Board members</div>
-                        <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-black text-slate-600">
-                          {selectedBoardMemberIDs.size} selected
-                        </span>
-                      </div>
-                      <div className="mb-3 text-[12px] font-semibold text-slate-500">
-                        Pick members from the selected supervisor&apos;s assigned students.
-                      </div>
-
-                      {(localProfile.supervisor?.assigned_students || []).length === 0 ? (
-                        <div className="rounded-[14px] border border-slate-200 bg-slate-50/80 px-3 py-3 text-[13px] font-semibold text-slate-500">
-                          This supervisor has no assigned students yet.
-                        </div>
-                      ) : (
-                        <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1 [scrollbar-width:thin]">
-                          {(localProfile.supervisor?.assigned_students || []).map((student) => {
-                            const checked = selectedBoardMemberIDs.has(student.id);
-                            const studentLogin = loginKey(student.nickname || student.email.split("@")[0]);
-                            return (
-                              <label
-                                key={student.id}
-                                className={[
-                                  "flex cursor-pointer items-center gap-3 rounded-2xl border px-3 py-2.5 transition",
-                                  checked
-                                    ? "border-emerald-300/60 bg-emerald-50/50 shadow-[0_10px_22px_rgba(16,185,129,0.08)]"
-                                    : "border-slate-200/70 bg-white hover:border-slate-300/70 hover:shadow-[0_10px_18px_rgba(15,23,42,0.08)]",
-                                ].join(" ")}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => toggleSelectedBoardMember(student.id)}
-                                  className="h-4 w-4"
-                                />
-                                <UserAvatar
-                                  src={avatarByLogin[studentLogin] || ""}
-                                  alt={student.full_name}
-                                  fallback={initials(student.full_name)}
-                                  className="bg-slate-50"
-                                  previewable
-                                />
-                                <div className="min-w-0 flex-1">
-                                  <div className="truncate text-[14px] font-black text-slate-900">{student.full_name}</div>
-                                  <div className="mt-0.5 truncate text-[12px] font-extrabold text-[#6d5efc]">
-                                    {withAt(student.nickname)}
-                                  </div>
-                                  <div className="mt-1 flex flex-wrap items-center gap-2">
-                                    <span className="truncate text-[12px] font-semibold text-slate-500">{student.email}</span>
-                                  </div>
-                                </div>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-2 border-t border-slate-200 bg-white px-5 py-3">
-                  <button
-                    type="button"
-                    onClick={() => setCreateBoardOpen(false)}
-                    className="inline-flex h-10 items-center rounded-2xl border border-slate-200 bg-white px-4 text-[13px] font-black text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={createProfileBoard}
-                    disabled={!selectedProfileSupervisor || !boardName.trim() || creatingBoard}
-                    className="inline-flex h-10 items-center gap-2 rounded-2xl border border-[#6d5efc]/18 bg-white px-4 text-[13px] font-black text-[#6d5efc] shadow-[0_10px_24px_rgba(15,23,42,0.05)] transition hover:-translate-y-[1px] hover:border-[#6d5efc]/28 hover:bg-[#f7f5ff] disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
-                  >
-                    {creatingBoard ? "Creating..." : "Create board"}
-                  </button>
-                </div>
+              {assignTalentErr && <p role="alert">{assignTalentErr}</p>}
+              <div className="pf-summary">
+                <span aria-live="polite">{visibleTalentResults.length} shown · {selectedTalentIDs.size} selected</span>
+                <button type="button" disabled={!visibleTalentResults.length || talentsLoading}
+                  onClick={()=>setVisibleTalentSelection(visibleTalentResults.some(t=>!selectedTalentIDs.has(t.id)))}>
+                  <ListChecks size={16}/>{visibleTalentResults.length && visibleTalentResults.every(t=>selectedTalentIDs.has(t.id)) ? "Clear shown" : "Select shown"}
+                </button>
               </div>
-            </div>
-          ) : null}
+              {talentsLoading ? <p role="status">Loading talents…</p> : !visibleTalentResults.length ? (
+                <div className="pf-empty" role="status">
+                  {talentSearch || talentCohortFilter !== "all" ? <>
+                    <SearchX/><strong>No matching talents</strong>
+                    <button type="button" onClick={()=>{setTalentSearch("");setTalentCohortFilter("all")}}>Reset filters</button>
+                  </> : <><GraduationCap/><strong>No talents available</strong>Only talents without a supervisor appear here.</>}
+                </div>
+              ) : <>
+                <p>Only talents without a supervisor are shown.</p>
+                {visibleTalentResults.map(t=>(
+                  <label className="pf-person" key={t.id}>
+                    <input type="checkbox" checked={selectedTalentIDs.has(t.id)} onChange={()=>toggleSelectedTalent(t.id)}/>
+                    <UserAvatar src={avatarByLogin[loginKey(t.nickname || t.email.split("@")[0])]} alt={t.full_name} fallback={initials(t.full_name)} previewable/>
+                    <span><strong>{t.full_name}</strong>{withAt(t.nickname)} · {normalizeCohort(t.cohort) || "No cohort"}</span>
+                  </label>
+                ))}
+              </>}
+            </ProfileDialog>
+          )}
+
+          {canCreateProfileBoard && createBoardOpen && (
+            <ProfileDialog board wide={assignedTalents.length > 0} supervisor={displayName + " · " + withAt(localProfile.user.nickname)}
+              busy={creatingBoard} close={()=>setCreateBoardOpen(false)}
+              submit={<button type="button" onClick={createProfileBoard} disabled={!selectedProfileSupervisor || !boardName.trim() || creatingBoard}>
+                <Plus size={17}/>{creatingBoard ? "Creating…" : "Create board"}
+              </button>}>
+              {createBoardErr && <p role="alert">{createBoardErr}</p>}
+              {supervisorsLoading && <p role="status">Loading workspace…</p>}
+              <div className="pf-board">
+                <div className="pf-fields">
+                  <div className="pf-pair">
+                    <label><span><Layers size={15}/>Model</span>
+                      <select value={selectedTrack} disabled={!selectedProfileSupervisor}
+                        onChange={e=>{setSelectedTrack(e.target.value as ProjectTrack | "");setSelectedProject("")}}>
+                        <option value="">Optional model</option>
+                        {TRACK_OPTIONS.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}
+                      </select>
+                    </label>
+                    <label><span>{selectedProject ? <CircleCheck size={15}/> : <Code2 size={15}/>}Project</span>
+                      <select value={selectedProject} disabled={!selectedProfileSupervisor || !selectedTrack} onChange={e=>setSelectedProject(e.target.value)}>
+                        <option value="">Optional project</option>
+                        {availableProjects.map(project=><option key={project}>{project}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <p>{selectedProject ? "We suggested a board name. You can edit it below." : "Choose a model to link a project, or skip both."}</p>
+                  <label>Board name<input data-initial value={boardName} onChange={e=>setBoardName(e.target.value)} placeholder="Enter board name"/></label>
+                  <label>Description (optional)<textarea rows={3} value={boardDescription} onChange={e=>setBoardDescription(e.target.value)} placeholder="What will this board be used for?"/></label>
+                </div>
+                {assignedTalents.length ? <section>
+                  <div className="pf-summary"><strong><UsersRound size={16}/>Board members</strong><span aria-live="polite">{selectedBoardMemberIDs.size} selected</span></div>
+                  <p>Choose from this supervisor’s assigned talents.</p>
+                  {assignedTalents.map(t=>(
+                    <label className="pf-person" key={t.id}>
+                      <input type="checkbox" checked={selectedBoardMemberIDs.has(t.id)} onChange={()=>toggleSelectedBoardMember(t.id)}/>
+                      <UserAvatar src={avatarByLogin[loginKey(t.nickname || t.email.split("@")[0])]} alt={t.full_name} fallback={initials(t.full_name)} previewable/>
+                      <span><strong>{t.full_name}</strong>{withAt(t.nickname)} · {t.email}</span>
+                    </label>
+                  ))}
+                </section> : <div className="pf-hint"><UsersRound size={20}/>No assigned talents yet. You can create the board without members.</div>}
+              </div>
+            </ProfileDialog>
+          )}
         </div>
       ) : null}
     </AdminLayout>
