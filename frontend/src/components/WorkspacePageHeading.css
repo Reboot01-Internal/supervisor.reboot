@@ -39,7 +39,8 @@
   pointer-events: none;
 }
 .dashboard-heading p { color: #545575; font-size: 14px; line-height: 1.5; }
-.dashboard-heading > a {
+.workspace-primary {
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 18px;
@@ -50,7 +51,7 @@
   font-size: 14px;
   font-weight: 600;
 }
-.dashboard-heading > a:hover { background: #503bd0; }
+.workspace-primary:hover { background: #503bd0; }
 .admin-dark .dashboard-heading {
   background: linear-gradient(115deg,#25223e,#37315b);
   color: #faf9ff;
@@ -63,5 +64,15 @@
 @keyframes workspace-stroke { from { stroke-dashoffset: 270; } }
 @media (max-width:600px) {
   .dashboard-heading { margin-bottom: 16px; padding: 18px; gap: 12px; }
-  .dashboard-heading > a { font-size: 13px; padding: 10px 16px; }
+  .workspace-primary { font-size: 13px; padding: 10px 16px; }
+}
+
+.workspace-primary:disabled { opacity: .55; cursor: not-allowed; }
+.workspace-primary:focus-visible, .boards-page :is(button,[role=button]):focus-visible {
+  outline: 3px solid #9382ef;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .workspace-primary { transition: background-color .2s, transform .2s; }
+  .workspace-primary:hover:not(:disabled) { transform: translateY(-1px); }
 }

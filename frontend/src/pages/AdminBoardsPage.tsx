@@ -1,12 +1,13 @@
+import WorkspacePageHeading from "../components/WorkspacePageHeading";
 import "../components/ReassignDialog.css";
 import { projectForBoard } from "../lib/boardProjects";
 import ImagePreview from "../components/ImagePreview";
 import WorkspaceCalendar from "../components/WorkspaceCalendar";
-import { CalendarDays, Copy, X } from "lucide-react";
+import { CalendarDays, Copy, Plus, X } from "lucide-react";
 import "../components/WorkspaceViews.css";
 import "../components/ViewNavigation.css";
 import "./AdminBoardsPage.css";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "../components/AdminLayout";
 import DuplicateBoardDialog from "../components/DuplicateBoardDialog";
@@ -415,43 +416,6 @@ function ViewListIcon({ size = 14 }: { size?: number }) {
       <circle cx="4.5" cy="12" r="1.5" fill="currentColor" />
       <circle cx="4.5" cy="17" r="1.5" fill="currentColor" />
     </svg>
-  );
-}
-
-function StatPill({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number | string;
-}) {
-  return (
-    <span
-      className="
-        inline-flex items-center gap-3
-        rounded-2xl border border-[#6d5efc]/20
-        bg-white shadow-[0_12px_26px_rgba(15,23,42,0.06)]
-        px-3 py-2
-      "
-      title={label}
-    >
-      <span
-        className="
-          grid place-items-center
-          h-9 w-9 rounded-2xl
-          border border-[#6d5efc]/20 bg-[#6d5efc]/10 text-[#6d5efc]
-        "
-      >
-        {icon}
-      </span>
-
-      <span className="flex flex-col leading-[1.05]">
-        <span className="text-[14px] font-black text-slate-900/90">{value}</span>
-        <span className="text-[12px] font-extrabold text-slate-900/50">{label}</span>
-      </span>
-    </span>
   );
 }
 
@@ -1253,32 +1217,33 @@ export default function AdminBoardsPage() {
         </div>
       </div>
     ) : null}
-    <AdminLayout
-      active="boards"
-      title="Boards"
-      subtitle={isSupervisor ? "Your boards and members" : "All boards across supervisors"}
-      right={
-        isAdmin || isSupervisor ? (
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex h-10 items-center gap-2 rounded-2xl border border-[#6d5efc]/18 bg-white/90 px-3.5 text-[13px] font-black text-[#6d5efc] shadow-[0_10px_24px_rgba(15,23,42,0.06)] transition hover:border-[#6d5efc]/28 hover:bg-[#f7f5ff]"
-          >
-            <BoardIcon size={16} />
-            Create board
-          </button>
-        ) : null
-      }
-    >
+    <AdminLayout active="boards" title="Boards" hideHeader>
+      <WorkspacePageHeading
+        label={isAdmin ? "Admin space" : isSupervisor ? "Supervisor desk" : "Talent space"}
+        title="Project "
+        accent="boards"
+        summary={viewMode === "calendar" ? "See upcoming deadlines across your boards." :
+          loading ? "Loading boards…" : err ? "Board totals unavailable." :
+          <span className="board-counts" aria-live="polite">
+            <span><b>{totals.totalBoards}</b> {totals.totalBoards === 1 ? "board" : "boards"}</span>
+            <span><b>{totals.totalLists}</b> {totals.totalLists === 1 ? "list" : "lists"}</span>
+            <span><b>{totals.totalCards}</b> {totals.totalCards === 1 ? "card" : "cards"}</span>
+          </span>}
+      >
+        {canManageMembers && <button type="button" onClick={() => setCreateOpen(true)} className="workspace-primary">
+          Create board <Plus size={18} aria-hidden="true"/>
+        </button>}
+      </WorkspacePageHeading>
       <div className="boards-page w-full">
-        <nav className="board-view-navigation mb-4" aria-label="Boards view">
+        <div className="board-directory-controls">
+        <nav className="board-view-navigation" aria-label="Boards view">
           <button type="button" aria-pressed={viewMode === "boards"} className={viewMode === "boards" ? "is-active" : ""} onClick={() => setViewMode("boards")}><ViewBoardsIcon />Boards</button>
           <button type="button" aria-pressed={viewMode === "lists"} className={viewMode === "lists" ? "is-active" : ""} onClick={() => setViewMode("lists")}><ViewListIcon />Lists</button>
           <button type="button" aria-pressed={viewMode === "calendar"} className={viewMode === "calendar" ? "is-active" : ""} onClick={() => setViewMode("calendar")}><CalendarDays size={17} />Calendar</button>
         </nav>
         {/* Toolbar */}
-        <div className={`boards-toolbar mb-4 grid gap-3 ${viewMode === "calendar" ? "hidden" : ""}`}>
-          <div className="grid min-w-0 items-center gap-3 xl:grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div className={`boards-toolbar grid gap-3 ${viewMode === "calendar" ? "hidden" : ""}`}>
+          <div className="board-directory-filters">
             <div className="boards-search flex h-14 min-w-0 items-center gap-3 rounded-2xl border border-slate-200/90 bg-white/90 px-4 shadow-[0_10px_24px_rgba(15,23,42,0.05)] backdrop-blur focus-within:border-[#6d5efc]/24 focus-within:ring-4 focus-within:ring-[#6d5efc]/10">
               <span className="text-slate-400" aria-hidden="true">
                 <SearchIcon />
@@ -1287,7 +1252,7 @@ export default function AdminBoardsPage() {
               <input
                 className="min-w-0 flex-1 bg-transparent text-[14px] font-bold text-slate-900 outline-none placeholder:font-semibold placeholder:text-slate-400"
                 aria-label="Search boards, supervisors, cohorts, or descriptions"
-                placeholder="Search boards, people or cohorts…"
+                placeholder="Search boards…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Escape") setSearch(""); }}
@@ -1322,12 +1287,8 @@ export default function AdminBoardsPage() {
 
             </div>
 
-            <div className="boards-totals flex min-w-0 flex-nowrap justify-end gap-2.5 lg:col-span-2 xl:col-span-1 max-[760px]:flex-wrap max-[760px]:justify-start">
-              <StatPill icon={<BoardIcon />} label="Boards" value={totals.totalBoards} />
-              <StatPill icon={<LayersIcon />} label="Lists" value={totals.totalLists} />
-              <StatPill icon={<CardStackIcon />} label="Cards" value={totals.totalCards} />
-            </div>
           </div>
+        </div>
         </div>
 
         {err && (
@@ -1346,7 +1307,7 @@ export default function AdminBoardsPage() {
         {viewMode === "calendar" ? (
           <WorkspaceCalendar boards={boards} />
         ) : loading ? (
-          <div className="grid grid-cols-3 gap-3 max-[1200px]:grid-cols-2 max-[780px]:grid-cols-1">
+          <div className="board-directory-grid">
             {Array.from({ length: 8 }).map((_, i) => (
               <SkeletonCard key={i} />
             ))}
@@ -1374,7 +1335,7 @@ export default function AdminBoardsPage() {
             </div>
           </div>
         ) : viewMode === "boards" ? (
-          <div className="grid grid-cols-3 gap-3 max-[1200px]:grid-cols-2 max-[780px]:grid-cols-1">
+          <div className="board-directory-grid">
             {filtered.map((b) => {
               const desc = clampText(b.description, "No description provided.");
               const project = projectForBoard(b.name);
@@ -1409,7 +1370,7 @@ export default function AdminBoardsPage() {
                   "
                 >
                   {/* Top */}
-                  <div className="flex flex-col gap-2.5">
+                  <div className="board-title-area flex flex-col gap-2.5">
                     <div className="flex items-start justify-between gap-2.5 min-w-0">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span className="language-board-icon" title={track ? `${track.label} module` : "Custom workspace"} aria-label={track ? `${track.label} module` : "Custom workspace"}>
@@ -1429,6 +1390,67 @@ export default function AdminBoardsPage() {
                         </div>
                       </div>
 
+                    </div>
+
+                    <div className="language-board-meta flex flex-wrap gap-2">
+                      <span
+                        className="
+                          inline-flex items-center gap-2
+                          h-[30px] px-3 rounded-full
+                          border border-[#6d5efc]/20 bg-[#6d5efc]/10
+                          text-[12px] font-black text-slate-900/65
+                        "
+                        title="Supervisor"
+                      >
+                        <UserIcon />
+                        {sup}
+                      </span>
+                      <span
+                        className="
+                          inline-flex items-center
+                          h-[30px] px-3 rounded-full
+                          border border-slate-200 bg-slate-50
+                          text-[12px] font-black text-slate-900/65
+                        "
+                        title="Created"
+                      >
+                        {formatDate(b.created_at)}
+                      </span>
+                      {status === "inactive" ? (
+                        <span
+                          className="
+                            inline-flex items-center
+                            h-[30px] px-3 rounded-full
+                            border border-slate-200 bg-slate-100
+                            text-[12px] font-black text-slate-600
+                          "
+                          title="Inactive since"
+                        >
+                          Inactive since {formatDate(inactiveSinceDate(b))}
+                        </span>
+                      ) : null}
+                    </div>
+
+                  </div>
+
+                  {/* Desc */}
+                  <div
+                    className="
+                      language-board-description mt-3 text-[13px] font-extrabold text-slate-900/60 leading-[1.45]
+                      overflow-hidden
+                    "
+                    style={{
+                      display: "-webkit-box",
+                      WebkitLineClamp: 3 as any,
+                      WebkitBoxOrient: "vertical" as any,
+                      minHeight: 56,
+                    }}
+                  >
+                    {desc}
+                  </div>
+
+                  <div className="board-people-actions">
+                    {renderMemberPreview(b)}
                       <div className="language-board-actions board-actions-square">
                         {canManageMembers ? (
                           <button type="button" className="board-action-duplicate h-8 w-8 grid place-items-center rounded-full border border-violet-200 bg-violet-50 text-[#6d5efc] transition hover:bg-violet-100" title="Duplicate board" aria-label="Duplicate board" onClick={(e) => { e.stopPropagation(); setDuplicateBoard(b); }}>
@@ -1474,68 +1496,7 @@ export default function AdminBoardsPage() {
                           </button>
                         ) : null}
                       </div>
-                    </div>
-
-                    <div className="language-board-meta flex flex-wrap gap-2">
-                      <span
-                        className="
-                          inline-flex items-center gap-2
-                          h-[30px] px-3 rounded-full
-                          border border-[#6d5efc]/20 bg-[#6d5efc]/10
-                          text-[12px] font-black text-slate-900/65
-                        "
-                        title="Supervisor"
-                      >
-                        <UserIcon />
-                        {sup}
-                      </span>
-                      <span
-                        className="
-                          inline-flex items-center
-                          h-[30px] px-3 rounded-full
-                          border border-slate-200 bg-slate-50
-                          text-[12px] font-black text-slate-900/65
-                        "
-                        title="Created"
-                      >
-                        {formatDate(b.created_at)}
-                      </span>
-                      {status === "inactive" ? (
-                        <span
-                          className="
-                            inline-flex items-center
-                            h-[30px] px-3 rounded-full
-                            border border-slate-200 bg-slate-100
-                            text-[12px] font-black text-slate-600
-                          "
-                          title="Inactive since"
-                        >
-                          Inactive since {formatDate(inactiveSinceDate(b))}
-                        </span>
-                      ) : null}
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      {renderMemberPreview(b)}
-                    </div>
                   </div>
-
-                  {/* Desc */}
-                  <div
-                    className="
-                      language-board-description mt-3 text-[13px] font-extrabold text-slate-900/60 leading-[1.45]
-                      overflow-hidden
-                    "
-                    style={{
-                      display: "-webkit-box",
-                      WebkitLineClamp: 3 as any,
-                      WebkitBoxOrient: "vertical" as any,
-                      minHeight: 56,
-                    }}
-                  >
-                    {desc}
-                  </div>
-
                   {/* Bottom */}
                   <div className="language-board-footer mt-4 flex items-end justify-between gap-3">
                     <div className="flex flex-wrap gap-2">
@@ -1649,13 +1610,13 @@ export default function AdminBoardsPage() {
 
                     <div className="flex items-center">
                       <span className="inline-flex min-w-[58px] items-center justify-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] font-black text-slate-700">
-                        {b.lists_count}
+                        {b.lists_count}<span className="board-mobile-unit">Lists</span>
                       </span>
                     </div>
 
                     <div className="flex items-center">
                       <span className="inline-flex min-w-[58px] items-center justify-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] font-black text-slate-700">
-                        {b.cards_count}
+                        {b.cards_count}<span className="board-mobile-unit">Cards</span>
                       </span>
                     </div>
 
@@ -1860,7 +1821,7 @@ export default function AdminBoardsPage() {
               type="button"
               onClick={createBoard}
               disabled={!selectedSupervisor || !boardName.trim() || creatingBoard}
-              className="inline-flex h-10 items-center gap-2 rounded-2xl border border-[#6d5efc]/18 bg-white px-4 text-[13px] font-black text-[#6d5efc] shadow-[0_10px_24px_rgba(15,23,42,0.05)] transition hover:-translate-y-[1px] hover:border-[#6d5efc]/28 hover:bg-[#f7f5ff] disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
+              className="workspace-primary"
             >
               {creatingBoard ? "Creating..." : "Create board"}
             </button>
