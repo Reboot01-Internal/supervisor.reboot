@@ -1,3 +1,4 @@
+import DashboardHeading from "./DashboardHeading";
 import MyAttendance from "../components/MyAttendance";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -31,7 +32,7 @@ export default function TalentDashboard({ data, loading, error, meetings, meetin
   return <AdminLayout active="dashboard" title="Your workspace" hideHeader>
     <div className="talent-home">
       {error ? <div role="alert" className="talent-empty">We couldn’t load your workspace. {error} Refresh the page to try again.</div> : loading ? <div role="status" className="talent-loading">Loading your projects and people…</div> : <>
-        <header className="talent-intro"><div><span className="talent-eyebrow">REBOOT / TALENT SPACE</span><h1>Hey, {data?.user.full_name?.split(" ")[0] || "there"}<span>.</span></h1><p>{tasks.length ? `${tasks.length} open ${tasks.length === 1 ? "task" : "tasks"}. Here’s where to pick up.` : "Your Reboot workspace, ready when you are."}</p></div><Link className="talent-button" to="/admin/boards">Open my boards <ArrowUpRight size={18}/></Link><Code2 className="talent-intro-code" aria-hidden="true"/></header>
+        <DashboardHeading space="talent" name={data?.user.full_name} summary={tasks.length ? `${tasks.length} open ${tasks.length === 1 ? "task" : "tasks"}. Here’s where to pick up.` : "Your Reboot workspace, ready when you are."} />
         <div className="talent-dashboard-columns">
  <div className="talent-dashboard-primary"><section className="talent-work"><div className="talent-section-top"><div><span className="talent-eyebrow">TASK QUEUE</span><h3>On your desk</h3></div><span className="talent-task-total">{tasks.length} open</span></div>
             {tasks.length ? <div className="talent-task-list">{tasks.slice(0,5).map(t => { const due = dueLabel(t.due_date, now); return <Link className="talent-task" key={t.card_id} to={`/admin/boards/${t.board_id}`}><span className="talent-task-mark"><ArrowUpRight size={18}/></span><div><h4>{t.card_title}</h4><p>{t.board_name} <span>· {t.status.replace(/[_-]/g," ")}</span></p></div><span className={due.late ? "talent-due is-late" : "talent-due"}>{due.label}</span></Link>; })}{tasks.length > 5 && <Link className="talent-text-link" to="/admin/boards">Find all {tasks.length} tasks in your boards <ArrowRight size={16}/></Link>}</div> : <div className="talent-clear"><span><Check size={24}/></span><h4>No open assigned tasks.</h4><p>{boards.length ? "Your boards are the place to check for shared work and project updates." : "Once you join a board, tasks assigned to you will appear here."}</p><Link className="talent-text-link" to="/admin/boards">Explore your boards <ArrowRight size={17}/></Link></div>}

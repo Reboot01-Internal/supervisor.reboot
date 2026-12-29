@@ -1,8 +1,9 @@
+import DashboardHeading from "./DashboardHeading";
 import AdminMonthlyWinner from "../components/AdminMonthlyWinner";
 import AdminPrivateNotes from "../components/AdminPrivateNotes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
+import { ArrowUpRight, NotebookPen, Trophy, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import UserAvatar from "../components/UserAvatar";
 import { fetchRebootAvatars } from "../lib/rebootAvatars";
 import AdminLayout from "../components/AdminLayout";
@@ -66,22 +67,30 @@ export default function AdminDashboard() {
 
  const selectWeek=(next:number)=>{if(next===week)return;setActivityLoading(true);setActivityError('');setWeek(next);};
  return <AdminLayout active="dashboard" title="Admin workspace" hideHeader><div className="activity-desk">
- <header className="desk-heading"><div><span className="desk-eyebrow">REBOOT / ADMIN SPACE</span><h1>Supervisor activity<span>.</span></h1><p>A clear view of who’s active and how the team is doing.</p></div><Link to="/admin/reports">Reports <ArrowUpRight size={17}/></Link></header>
- <AdminMonthlyWinner/>
- <AdminPrivateNotes/>
- <div className="desk-layout">
- <aside className="desk-sidebar">
+ <DashboardHeading space="admin" summary="Review weekly engagement and follow up with supervisors." />
+ <nav className="desk-shortcuts" aria-label="Dashboard sections">
+   <a href="#private-notes"><NotebookPen size={16}/>Private notes</a>
+   <a href="#monthly-award"><Trophy size={16}/>Winner of the Month</a>
+ </nav>
+ <div className="activity-overview">
+ <aside className="activity-summary">
  <section className="desk-pulse"><span className="desk-code-glow" aria-hidden="true">{"{ }"}</span><div className="desk-week"><button aria-label="Previous week" onClick={()=>selectWeek(week+1)}><ChevronLeft size={18}/></button><span>{formatActivityWeekLabel(week)}</span><button aria-label="Next week" disabled={!week} onClick={()=>selectWeek(Math.max(0,week-1))}><ChevronRight size={18}/></button></div>
  <div className="desk-percentage"><strong>{activityLoading?'…':activityError?'—':pct}<span>{!activityLoading&&!activityError?'%':''}</span></strong><p>of supervisors active</p></div>
  <div className="desk-meter"><i style={{width:`${activityLoading||activityError?0:pct}%`}}/></div>
- <div className="desk-counts"><button onClick={()=>setFilter('active')}><i/>{activityLoading?'…':activityError?'—':activity?.active?.count??'—'} <span>Active</span></button><button onClick={()=>setFilter('inactive')}><i/>{activityLoading?'…':activityError?'—':activity?.inactive?.count??'—'} <span>Inactive</span></button></div>
+ <div className="desk-counts"><button aria-pressed={filter==='active'} onClick={()=>setFilter('active')}><i/>{activityLoading?'…':activityError?'—':activity?.active?.count??'—'} <span>Active</span></button><button aria-pressed={filter==='inactive'} onClick={()=>setFilter('inactive')}><i/>{activityLoading?'…':activityError?'—':activity?.inactive?.count??'—'} <span>Inactive</span></button></div>
  </section>
- <section className="desk-history"><span className="desk-eyebrow">THE LAST SIX WEEKS</span><h2>The weekly rhythm</h2><div className="desk-chart">{Array.from({length:6},(_,i)=>{const item=trend[i];return <button key={i} aria-pressed={week===5-i} aria-label={`${formatActivityWeekLabel(5-i)}: ${item?`${item.active?.percentage||0}% active`:'unavailable'}`} onClick={()=>selectWeek(5-i)}><strong>{item?`${item.active?.percentage||0}%`:'—'}</strong><span><i style={{height:`${item?.active?.percentage||0}%`}}/></span><small>{i===5?'Now':`${5-i}w`}</small></button>})}</div><p>Select a week to update the ranking.</p></section>
- <p className="desk-method">Activity = boards created, meetings booked, and card updates. Equal totals share a rank.</p>
+ <section className="desk-history"><span className="desk-eyebrow">LAST SIX WEEKS</span><h2>Weekly activity</h2><div className="desk-chart">{Array.from({length:6},(_,i)=>{const item=trend[i];return <button key={i} aria-pressed={week===5-i} aria-label={`${formatActivityWeekLabel(5-i)}: ${item?`${item.active?.percentage||0}% active`:'unavailable'}`} onClick={()=>selectWeek(5-i)}><strong>{item?`${item.active?.percentage||0}%`:'—'}</strong><span><i style={{height:`${item?.active?.percentage||0}%`}}/></span><small>{i===5?'Now':`${5-i}w`}</small></button>})}</div><p>Select a week to update the ranking.</p></section>
  </aside>
- <section className="desk-people"><header><div><span className="desk-eyebrow">{formatActivityWeekLabel(week).toUpperCase()}</span><h2>The supervisors</h2></div><span className="desk-order">Ranked by activity</span></header>
+ <section className="desk-people activity-ranking"><header><div><span className="desk-eyebrow">{formatActivityWeekLabel(week).toUpperCase()}</span><h2>Supervisors</h2></div><span className="desk-order">Ranked by activity</span></header>
  <div className="desk-tools"><div className="desk-filters" role="group" aria-label="Supervisor status">{(['all','active','inactive'] as const).map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f==='all'?'Everyone':f==='active'?'Active':'Inactive'}</button>)}</div><label className="desk-search"><Search size={17}/><input aria-label="Search supervisors" placeholder="Search people…" value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
- <div className="desk-roster">{activityLoading?<p role="status" className="desk-empty">Loading activity…</p>:activityError?<p role="alert" className="desk-empty">{activityError}</p>:!activityRows?<p className="desk-empty">Detailed activity is unavailable.</p>:shown.length?shown.map(s=><details className="desk-person" key={`${week}-${s.user_id}`}><summary><span className="desk-rank">{s.score>0?String(s.rank).padStart(2,'0'):'—'}</span><UserAvatar src={avatars[s.nickname.toLowerCase()]} alt={s.name} fallback={s.name.split(' ').map(n=>n[0]).slice(0,2).join('')} sizeClass="h-9 w-9"/><span className="desk-identity"><strong>{s.name}</strong><small className={s.active?'active':''}><i/>{s.active?'Active':'Inactive'}</small></span><span className="desk-score"><b>{s.score}</b><small>actions</small></span><Plus className="desk-expand" size={17}/></summary><div className="desk-detail"><span><b>{s.boards_created}</b> boards created</span><span><b>{s.meetings_created}</b> meetings booked</span><span><b>{s.card_updates}</b> card updates</span><Link to={`/admin/users/${s.user_id}/profile`}>Profile <ArrowUpRight size={14}/></Link></div></details>):<p className="desk-empty">{query?'No supervisors match your search.':'No supervisors in this group for the selected week.'}</p>}</div>
- <footer className="desk-foot">{week===0?'This week is still in progress.':'Activity for '+formatActivityWeekLabel(week)+'.'} Select a person to see their breakdown.</footer>
- </section></div></div></AdminLayout>;
+ <div className="desk-roster">{activityLoading?<p role="status" className="desk-empty">Loading activity…</p>:activityError?<p role="alert" className="desk-empty">{activityError}</p>:!activityRows?<p className="desk-empty">Detailed activity is unavailable.</p>:shown.length?shown.map(s=><details className="desk-person" key={`${week}-${s.user_id}`}><summary><span className="desk-rank">{s.score>0?String(s.rank).padStart(2,'0'):'—'}</span><UserAvatar src={avatars[s.nickname.toLowerCase()]} alt={s.name} fallback={s.name.split(' ').map(n=>n[0]).slice(0,2).join('')} sizeClass="h-9 w-9"/><span className="desk-identity"><strong>{s.name}</strong><small className={s.active?'active':''}><i/>{s.active?'Active':'Inactive'}</small></span><span className="activity-metrics">
+    <span><b>{s.boards_created}</b> Boards</span>
+    <span><b>{s.meetings_created}</b> Meetings</span>
+    <span><b>{s.card_updates}</b> Card updates</span>
+  </span><span className="desk-score"><b>{s.score}</b><small>actions</small></span><Plus className="desk-expand" size={17}/></summary><div className="desk-detail"><span><b>{s.boards_created}</b> boards created</span><span><b>{s.meetings_created}</b> meetings booked</span><span><b>{s.card_updates}</b> card updates</span><Link to={`/admin/users/${s.user_id}/profile`}>Profile <ArrowUpRight size={14}/></Link></div></details>):<p className="desk-empty">{query?'No supervisors match your search.':'No supervisors in this group for the selected week.'}</p>}</div>
+ <footer className="desk-foot">Rankings count boards created, meetings booked and card updates. Equal totals share a rank. <br/>{week===0?'This week is still in progress.':'Activity for '+formatActivityWeekLabel(week)+'.'} Select a person to see their breakdown.</footer>
+ </section></div>
+ <div id="private-notes"><AdminPrivateNotes/></div>
+ <div id="monthly-award"><AdminMonthlyWinner/></div>
+ </div></AdminLayout>;
 }

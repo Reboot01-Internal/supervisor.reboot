@@ -19,3 +19,13 @@
 .talent-dashboard-columns .my-attendance-card .attendance-week-note{font-size:11px;margin:8px 0;line-height:1.4}
 .talent-dashboard-columns .my-attendance-card .attendance-week-empty{min-height:64px}
 @media(max-width:850px){.talent-dashboard-columns{grid-template-columns:1fr}.talent-dashboard-primary,.talent-dashboard-secondary{gap:16px}.talent-dashboard-columns{gap:16px}}
+
+.talent-home { --th-muted: #5c6880; }
+.talent-home .talent-work, .talent-home .talent-projects, .talent-home .talent-people,
+.talent-home .my-attendance-card { border-radius: 16px; }
+.talent-home .talent-work { background-image: none; }
+.talent-home .talent-work .talent-eyebrow, .talent-home .talent-projects .talent-eyebrow { color: #6b589e; }
+.talent-home .talent-work-footer { font-size: 13px; }
+.supervisor-home .supervisor-search { font-size: 14px; background: var(--th-paper); border-radius: 10px; }
+.supervisor-home .supervisor-filters button { font-size: 13px; }
+.admin-dark .talent-home :is(.talent-work,.talent-projects) .talent-eyebrow { color: #c9bcff; }
