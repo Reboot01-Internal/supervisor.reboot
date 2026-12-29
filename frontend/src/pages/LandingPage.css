@@ -163,3 +163,71 @@
   .maker-signature { font-size: 22px; }
   .maker-signature svg { width: 34px; }
 }
+
+/* Closing invitation */
+.tf-landing .landing-finale {
+  isolation: isolate;
+  padding: clamp(84px,8vw,124px) 16px;
+  background: radial-gradient(ellipse at 50% 100%,#e1dbff,transparent 70%),#f0edfc;
+}
+.landing-finale .landing-eyebrow { color: #6550a0; }
+.tf-landing .landing-finale h2 {
+  font-size: clamp(32px,8vw,110px);
+  line-height: 1.12;
+  font-weight: 750;
+  letter-spacing: -.065em;
+  margin: 22px 0 14px;
+}
+.landing-finale h2 em { position: relative; font-weight: inherit; }
+.landing-finale h2 svg {
+  position: absolute;
+  width: 100%;
+  bottom: -.12em;
+  left: 0;
+  stroke: #a58adc;
+  stroke-width: 3;
+  stroke-linecap: round;
+  fill: none;
+}
+.finale-flight {
+  position: absolute;
+  right: 0;
+  top: 12%;
+  width: min(24%,390px);
+  fill: none;
+  stroke: #8570d4;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+  z-index: -1;
+}
+.flight-trail { stroke-dasharray: 6 10; stroke-width: 2; opacity: .65; }
+@media (prefers-reduced-motion:no-preference) {
+  .landing-finale.is-visible h2 path { stroke-dasharray: 300; animation: finale-ink .9s .35s both; }
+  .landing-finale.is-visible .flight-plane { animation: finale-glide 5s ease-in-out infinite; }
+  .landing-finale:has(button:hover,button:focus-visible) .flight-trail { animation: finale-trail 1s linear infinite; }
+}
+@keyframes finale-ink { from { stroke-dashoffset: 300; } }
+@keyframes finale-glide { 50% { translate: 8px -7px; } }
+@keyframes finale-trail { to { stroke-dashoffset: -32; } }
+.tf-landing .landing-footer {
+  position: relative;
+  align-items: center;
+  padding: 36px max(7%,90px) 36px 6%;
+  color: #595773;
+  font-size: 13px;
+  background: #f4f6fb;
+}
+.footer-credit { display: grid; gap: 6px; }
+.footer-credit .landing-brand { gap: 0; width: fit-content; color: #171b33; }
+.landing-footer nav { display: flex; gap: clamp(16px,3vw,42px); font-weight: 600; color: #302d49; }
+.landing-footer a:hover, .footer-credit span a { color: #6147cf; }
+@media (max-width:850px) {
+  .tf-landing .landing-footer { display: grid; gap: 22px; padding: 32px 6%; font-size: 12px; }
+  .landing-footer nav { flex-wrap: wrap; }
+  .tf-landing .landing-finale h2 { font-size: 10.5vw; }
+  .finale-flight { width: 125px; top: 12px; right: -18px; }
+  .landing-finale .landing-eyebrow { font-size: 9px; letter-spacing: 1.5px; }
+  .landing-finale .landing-cta { margin-top: 18px; gap: 20px; }
+}

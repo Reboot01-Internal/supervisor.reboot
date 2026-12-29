@@ -73,8 +73,32 @@ export default function LandingPage(){
    </div>
  </section>
  <SupervisorTeam/>
- <section className="landing-finale reveal-section"><span className="landing-eyebrow">YOUR NEXT GREAT THING IS WAITING</span><h2>Ready. Set. <em>Flow.</em></h2><button className="landing-cta" onClick={()=>authenticated?window.location.assign(isAdmin?"/admin":"/dashboard"):setLogin(true)}>Enter your workspace <ArrowUpRight size={20}/></button><span className="finale-code" aria-hidden="true">{'{ }'}</span></section>
- <footer className="landing-footer"><span>TaskFlow. Built by Reem, for Reboot.</span><a href="#top">Back to the top ↑</a><span>© {new Date().getFullYear()} TaskFlow</span></footer>
+ <section className="landing-finale reveal-section" aria-labelledby="finale-title">
+   <span className="landing-eyebrow">YOUR NEXT GREAT THING IS WAITING</span>
+   <h2 id="finale-title">Ready. Set. <em>Flow.
+     <svg viewBox="0 0 200 22" aria-hidden="true"><path d="M4 17 Q94 0 196 8 Q151 8 105 17"/></svg>
+   </em></h2>
+   <button className="landing-cta" onClick={()=>authenticated?window.location.assign(isAdmin?"/admin":"/dashboard"):setLogin(true)}>Enter your workspace <ArrowUpRight size={20}/></button>
+   <svg className="finale-flight" viewBox="0 0 360 240" aria-hidden="true">
+     <path className="flight-trail" d="M370 227C247 232 99 144 144 106C183 74 196 177 91 164C22 155 18 100 74 59"/>
+     <g className="flight-plane">
+       <path fill="#fff" d="M69 41L145 10L108 82L97 54Z"/>
+       <path fill="#cfc3ff" d="M97 54L145 10L88 50L85 73L100 61"/>
+     </g>
+   </svg>
+ </section>
+ <footer className="landing-footer">
+   <div className="footer-credit">
+     <a href="#top" className="landing-brand" aria-label="TaskFlow, back to top">TaskFlow<span className="brand-dot">.</span></a>
+     <span>Built by <a href="#creator">Reem</a>, for Reboot.</span>
+   </div>
+   <nav aria-label="Footer">
+     <a href="#explore">Monthly winner</a>
+     <a href="#creator">Meet the maker</a>
+     <a href="#team">Our team</a>
+   </nav>
+   <span>© {new Date().getFullYear()} TaskFlow</span>
+ </footer>
  {showTop&&!login&&<button className="landing-return-top" aria-label="Back to top" onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}><ArrowDown size={18} style={{transform:'rotate(180deg)'}}/><span>Back to top</span></button>}
  <LandingLogin open={login} onClose={()=>setLogin(false)}/>
  </main>
