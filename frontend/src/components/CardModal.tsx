@@ -1,4 +1,5 @@
-import { ImagePlus, LockKeyhole } from "lucide-react";
+import { CardState, PriorityIcon } from "./CardSignals";
+import { Type, AlignLeft, UsersRound, CalendarDays, ImagePlus, LockKeyhole } from "lucide-react";
 import "./CardModal.css";
 import ImagePreview from "./ImagePreview";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -450,8 +451,8 @@ export default function CardModal({
   );
 
   const isOverdue = useMemo(
-    () => (card?.due_date ? isDateOverdue(card.due_date) : false),
-    [card?.due_date]
+    () => !!card?.due_date && card.status !== "done" && isDateOverdue(card.due_date),
+    [card?.due_date, card?.status]
   );
 
   const progress = useMemo(() => {
@@ -1071,9 +1072,10 @@ export default function CardModal({
     }
   }
 
+  const dueToday = !!card?.due_date && card.status !== "done" && isDateToday(card.due_date);
   const cardDueKind: "overdue" | "soon" | "none" =
-    isOverdue ? "overdue" : card?.due_date ? "soon" : "none";
-  const dueBadgeText = isOverdue ? "Overdue" : card?.due_date ? "Scheduled" : "None";
+    isOverdue ? "overdue" : dueToday ? "soon" : "none";
+  const dueBadgeText = isOverdue ? "Overdue" : dueToday ? "Today" : !card?.due_date ? "None" : card.status === "done" ? "Completed" : "Scheduled";
   const canManageBoard = isAdmin || isSupervisor;
   const canManageCard = canManageBoard || (isStudent && card?.created_by_role === 'student');
   const canDeleteCard = canManageCard;
@@ -1101,7 +1103,7 @@ export default function CardModal({
     <Modal
       className="card-editor-modal"
       open={open}
-      title={<span className="card-modal-heading"><span>{card?.title?.trim() || (cardId ? `Card #${cardId}` : "Card")}</span>{!loading && card && !canManageCard && <span className="card-view-only" title="You can mark this card and its checklist done. Other changes require a supervisor or admin."><LockKeyhole size={12} aria-hidden="true" />Protected</span>}</span>}
+      title={<span className="card-modal-heading"><span>{card?.title?.trim() || (cardId ? `Card #${cardId}` : "Card")}</span>{!loading && card && <CardState status={card.status}/>}{!loading && card && !canManageCard && <span className="card-view-only" title="You can mark this card and its checklist done. Other changes require a supervisor or admin."><LockKeyhole size={12} aria-hidden="true" />Protected</span>}</span>}
       onClose={onClose}
       footer={
         <>
@@ -1148,7 +1150,7 @@ export default function CardModal({
                     <div className="card-editor-properties">
                       <div className={`${section} xl:col-span-7`}>
                         <div className={sectionHead}>
-                          <div className={sectionTitle}>Title</div>
+                          <div className={sectionTitle}><Type size={16}/>Title</div>
                         </div>
                         <input
                           className={inputBase}
@@ -1161,8 +1163,8 @@ export default function CardModal({
 
                       <div className={`${section} min-w-0 overflow-hidden xl:col-span-5`}>
                         <div className={sectionHead}>
-                          <div className="flex items-center gap-1.5 whitespace-nowrap text-[12px] font-black tracking-[0.02em] text-slate-800">
-                            <ClockIcon /> Due date
+                          <div className={sectionTitle}>
+                            <CalendarDays size={16}/>Due date
                           </div>
                           <span className={`${pillBase} shrink-0 ${duePillClass(cardDueKind)} gap-1.5`}>
                             <ClockIcon size={12} />
@@ -1178,7 +1180,7 @@ export default function CardModal({
                             }
                             type="date"
                             disabled={!canManageCard}
-                          value={card.due_date || ""}
+                          aria-label="Card due date" value={card.due_date || ""}
                             onChange={(e) => setCard({ ...card, due_date: e.target.value })}
                           />
                           <button
@@ -1194,7 +1196,7 @@ export default function CardModal({
                     <div className={section}>
                       <div className="grid gap-2">
                         <div className={sectionHead}>
-                          <div className={sectionTitle}>Priority</div>
+                          <div className={sectionTitle}><PriorityIcon priority={card.priority}/>Priority</div>
                           <span className={`${pillBase} ${pillPriorityClass(card.priority)}`}>{prettyPriority(card.priority)}</span>
                         </div>
                         <select
@@ -1202,7 +1204,7 @@ export default function CardModal({
                           disabled={!canManageCard}
                           value={card.priority}
                           onChange={(e) => setCard({ ...card, priority: e.target.value as Card["priority"] })}
-                          title="Priority"
+                          aria-label="Priority" title="Priority"
                         >
                           <option value="low">Low</option>
                           <option value="medium">Medium</option>
@@ -1215,7 +1217,7 @@ export default function CardModal({
                     </div>
                     <div className={section}>
                       <div className={sectionHead}>
-                        <div className={sectionTitle}>Description</div>
+                        <div className={sectionTitle}><AlignLeft size={16}/>Description</div>
                       </div>
                       <textarea
                         className={inputBase + " h-auto min-h-[100px] py-2.5"}
@@ -1230,7 +1232,7 @@ export default function CardModal({
                     <div className={section}>
                       <div className={sectionHead}>
                         <div>
-                          <div className={sectionTitle}>Images</div>
+                          <div className={sectionTitle}><ImagePlus size={16}/>Images</div>
                           <div className="mt-[1px] text-[11px] font-semibold text-slate-500">
                             {imageAttachments.length ? `${imageAttachments.length} uploaded` : "No images yet"}
                           </div>
@@ -1293,7 +1295,7 @@ export default function CardModal({
 
                     <div className={section}>
                       <div className={sectionHead}>
-                        <div className={sectionTitle}>Assignees</div>
+                        <div className={sectionTitle}><UsersRound size={16}/>Assignees</div>
                         <span className={`${pillBase} border-indigo-500/25 bg-indigo-500/10 text-slate-900`}>
                           {assignees.length}
                         </span>

@@ -1,11 +1,13 @@
+import { CardState, PriorityIcon } from "../components/CardSignals";
 import WorkspacePageHeading from "../components/WorkspacePageHeading";
 import "../components/ReassignDialog.css";
 import { projectForBoard } from "../lib/boardProjects";
 import { readSavedColors, saveListColor } from "../lib/savedListColors";
+import "./AdminBoardsPage.css";
 import "./BoardWorkspace.css";
 import DuplicateBoardDialog from "../components/DuplicateBoardDialog";
 import "../components/ViewNavigation.css";
-import { GripVertical, ListChecks, Columns3, CalendarDays, ArrowLeft, Plus, X, ArrowUpRight, Check, Palette, RotateCcw, Pencil, Copy } from "lucide-react";
+import { Search, ShieldCheck, GraduationCap, CalendarCheck, CalendarClock, CalendarX, GripVertical, ListChecks, Columns3, CalendarDays, ArrowLeft, Plus, X, ArrowUpRight, Check, Palette, RotateCcw, Pencil, Copy } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import AdminLayout from "../components/AdminLayout";
@@ -154,15 +156,6 @@ type CardPreview = {
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).slice(0, 2);
   return parts.map((p) => p[0]?.toUpperCase() ?? "").join("");
-}
-
-function ClockIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10Z" stroke="currentColor" strokeWidth="2" opacity="0.9" />
-      <path d="M12 6v6l4 2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
 }
 
 function PlusIcon({ size = 16 }: { size?: number }) {
@@ -360,9 +353,12 @@ function CardItem({
   const isDone = status.toLowerCase() === "done";
   const priority = preview?.priority || card.priority || "medium";
 
-  const dueClass = isDateOverdue(due)
+  const overdue = !isDone && isDateOverdue(due);
+  const today = !isDone && isDateToday(due);
+  const DateIcon = isDone ? CalendarCheck : overdue ? CalendarX : today ? CalendarClock : CalendarDays;
+  const dueClass = overdue
     ? "border-rose-200 bg-rose-50 text-rose-700"
-    : isDateToday(due)
+    : today
     ? "border-amber-200 bg-amber-50 text-amber-800"
     : "border-slate-200 bg-slate-50 text-slate-700";
 
@@ -437,7 +433,7 @@ function CardItem({
             </div>
           </div>
 
-          {/* completion + priority */}
+          {(status === "blocked" || status === "doing") && <CardState status={status}/>}
           <div className="task-card-controls mt-2 flex flex-wrap gap-2">
             <button
               type="button"
@@ -459,7 +455,7 @@ function CardItem({
               ].join(" ")}
               title="Priority"
             >
-              {prettyPriority(priority)}
+              <PriorityIcon priority={priority}/>{prettyPriority(priority)}
             </span>
           </div>
 
@@ -492,8 +488,10 @@ function CardItem({
                   ].join(" ")}
                   title={`Due ${due}`}
                 >
-                  <ClockIcon />
-                  {due}
+                  <DateIcon size={14} aria-hidden="true"/>
+                  {today ? "Today" : (overdue ? "Late · " : "") + new Date(due + "T00:00:00").toLocaleDateString("en-GB", {
+                    day:"numeric", month:"short", year:due.slice(0,4) === String(new Date().getFullYear()) ? undefined : "numeric"
+                  })}
                 </span>
               )}
             </div>
@@ -574,6 +572,7 @@ function ListColumn({
   canEditCard: (card: Card) => boolean;
   canDeleteList: boolean;
 }) {
+  const completed = cards.filter(c => (previews[c.id]?.status ?? c.status) === "done").length;
   const drop = useDroppable({
     id: `list:${list.id}`,
     data: { type: "list", listId: list.id },
@@ -759,8 +758,16 @@ function ListColumn({
         </div>
       </div>
 
+      {cards.length > 0 && <div className="lane-progress" data-complete={completed === cards.length}>
+        <div role="progressbar" aria-label={list.title + " completed cards"} aria-valuenow={completed} aria-valuemin={0} aria-valuemax={cards.length}>
+          <span style={{width: (100 * completed / cards.length) + "%"}}/>
+        </div>
+        {completed === cards.length && <Check size={14}/>}
+        {completed}/{cards.length} done
+      </div>}
+
       {paletteOpen && <div ref={paletteRef} popover="auto" style={palettePosition} className="list-appearance-popover" role="dialog" aria-label={`Appearance of ${list.title}`} onToggle={event => { if (event.newState === 'closed') setPaletteOpen(false); }}>
-        <header><span className="list-appearance-icon"><Palette size={18}/></span><div><strong>Make it yours</strong><p>{list.title}</p></div><button type="button" disabled={savingColor} onClick={() => setPaletteOpen(false)} aria-label="Close palette"><X size={16}/></button></header>
+        <header><span className="list-appearance-icon"><Palette size={18}/></span><div><strong>List <em>appearance</em></strong><p>{list.title}</p></div><button type="button" disabled={savingColor} onClick={() => setPaletteOpen(false)} aria-label="Close palette"><X size={16}/></button></header>
         <div className="list-appearance-preview" style={{background: `color-mix(in srgb, ${colorDraft} 24%, white)`}} aria-hidden="true"><span style={{background:colorDraft}}/><strong>{list.title}</strong><div><i/><i/></div></div>
         <span className="list-appearance-label">CHOOSE A COLOR</span>
         <div className="list-appearance-swatches">{[['Lavender','#b49ad3'],['Rose','#e3a2b4'],['Peach','#e8b184'],['Gold','#d8c16f'],['Mint','#8ac5ac'],['Sky','#8fbddd'],['Blue','#91a1d5'],['Slate','#a4acbc']].map(([name,color]) => <button type="button" key={color} aria-label={name} title={name} aria-pressed={colorDraft === color} style={{background:color}} disabled={savingColor} onClick={() => setColorDraft(color)}>{colorDraft === color && <Check size={18}/>}</button>)}</div>
@@ -788,7 +795,8 @@ function ListColumn({
         </SortableContext>
 
         {cards.length === 0 && (
-          <div className="board-drop-hint">Drop cards here</div>
+          canAddCard ? <button type="button" className="board-drop-hint" onClick={()=>onAddCard(list.id)}><Plus size={16}/>Add a card or drop one here</button>
+          : <div className="board-drop-hint">No cards yet</div>
         )}
       </div>
     </div>
@@ -836,7 +844,10 @@ export default function BoardPage() {
   const [supervisorsLoading, setSupervisorsLoading] = useState(false);
   const [nextSupervisorID, setNextSupervisorID] = useState(0);
   const [reassigning, setReassigning] = useState(false);
-  const closeMembersModal = useCallback(() => setMembersOpen(false), []);
+  const [memberQuery, setMemberQuery] = useState("");
+  const matchingMembers = members.filter(m => [m.full_name,m.nickname,m.role_in_board,roleDisplay(m.role)]
+    .some(value=>value?.toLowerCase().includes(memberQuery.trim().toLowerCase().replace(/^@/, ""))));
+  const closeMembersModal = useCallback(() => { setMembersOpen(false); setMemberQuery(""); }, []);
   useEscClose(membersOpen, closeMembersModal);
   const closeReassignModal = useCallback(() => {
     setReassignOpen(false);
@@ -883,8 +894,8 @@ export default function BoardPage() {
           total,
           assignees,
           labels,
-          status: full.card?.status || "todo",
-          priority: full.card?.priority || "medium",
+          status: full.card?.status || c.status || "todo",
+          priority: full.card?.priority || c.priority || "medium",
         };
       } catch {
         // ignore
@@ -948,10 +959,11 @@ export default function BoardPage() {
   const boardStats = useMemo(() => {
     const cards = data?.cards ?? [];
     const total = cards.length;
-    const done = cards.filter((c) => (c.status || "todo").toLowerCase() === "done").length;
-    const overdue = cards.filter((c) => c.due_date && isDateOverdue(c.due_date)).length;
+    const open = cards.filter(c => (previews[c.id]?.status ?? c.status) !== "done");
+    const done = total - open.length;
+    const overdue = open.filter(c => c.due_date && isDateOverdue(c.due_date)).length;
     return { total, done, overdue };
-  }, [data]);
+  }, [data, previews]);
 
   const avatarByUserID = useMemo(() => {
     const next: Record<number, string> = {};
@@ -1279,13 +1291,14 @@ export default function BoardPage() {
         : prev
     );
 
-    if (payload.done !== undefined || payload.total !== undefined || payload.status) {
+    if (payload.done !== undefined || payload.total !== undefined || payload.status || payload.priority) {
       setPreviews((prev) => ({
         ...prev,
         [payload.cardId]: prev[payload.cardId]
           ? {
               ...prev[payload.cardId]!,
               status: payload.status ?? prev[payload.cardId]!.status,
+              priority: payload.priority ?? prev[payload.cardId]!.priority,
               done: payload.done ?? prev[payload.cardId]!.done,
               total: payload.total ?? prev[payload.cardId]!.total,
             }
@@ -1619,12 +1632,12 @@ export default function BoardPage() {
           onClick={closeReassignModal}
         >
           <div
-            className="workspace-reassign-popup" role="dialog" aria-modal="true" aria-label="Reassign board ownership"
+            className="workspace-reassign-popup inside-reassign" role="dialog" aria-modal="true" aria-label="Reassign board ownership"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="text-[18px] font-black text-slate-900">Reassign Board Ownership</div>
+                <div className="text-[18px] font-black text-slate-900">Reassign <em>board</em></div>
                 <div className="mt-1 text-[13px] font-semibold text-slate-500">
                   Move <span className="font-black text-slate-900">{pageTitle}</span> to another supervisor workspace.
                 </div>
@@ -1709,7 +1722,7 @@ export default function BoardPage() {
             <div className="board-members-header mb-3 flex items-center justify-between gap-3">
               {boardLanguage !== "custom" && <span className="language-board-icon" aria-label={`${boardLanguage === "js" ? "JavaScript" : boardLanguage === "go" ? "Go" : "Rust"} module`}><span className={`language-logo language-logo-${boardLanguage}`} aria-hidden="true" /></span>}
               <div className="min-w-0 flex-1">
-                <div id="workspace-members-title" className="text-[18px] font-black text-slate-900">Board Members</div>
+                <div id="workspace-members-title" className="text-[18px] font-black text-slate-900">Board <em>members</em></div>
                 <div className="truncate text-[12px] text-slate-500" title={pageTitle}>{pageTitle}</div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -1738,6 +1751,10 @@ export default function BoardPage() {
               </div>
             </div>
 
+            {!membersLoading && members.length > 0 && <label className="board-member-search">
+              <Search size={16}/><input type="search" aria-label="Search board members" placeholder="Name, username or role…" value={memberQuery} onChange={e=>setMemberQuery(e.target.value)}/>
+              <small>{matchingMembers.length}/{members.length}</small>
+            </label>}
             {membersErr ? (
               <div className="mb-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
                 {membersErr}
@@ -1750,7 +1767,8 @@ export default function BoardPage() {
               <div className="text-sm font-semibold text-slate-500">No members found.</div>
             ) : (
               <div className="max-h-[52vh] space-y-2 overflow-y-auto pr-1 [scrollbar-width:thin]">
-                {members.map((m) => {
+                {!matchingMembers.length && <p role="status">No matching members.</p>}
+                {matchingMembers.map((m) => {
                   const memberLogin = loginKey(m.nickname || m.email.split("@")[0]);
                   return (
                     <div
@@ -1779,7 +1797,7 @@ export default function BoardPage() {
                       </div>
                       <div className="board-member-roles flex flex-none items-center gap-2">
                         <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-black text-slate-700">
-                          {roleDisplay(m.role)}
+                          {m.role === "student" ? <GraduationCap size={14}/> : <ShieldCheck size={14}/>} {roleDisplay(m.role)}
                         </span>
                         <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-[11px] font-black text-violet-700">
                           {m.role_in_board || "member"}

@@ -162,3 +162,41 @@
   .card-editor-modal .card-editor-properties { grid-template-columns: minmax(0,1fr); }
   .card-editor-modal .card-modal-heading { font-size: 17px; }
 }
+
+.task-state {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:4px 9px;
+  border-radius:99px;
+  background:#f0eff8;
+  color:#564e75;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:0;
+  white-space:nowrap;
+}
+.task-state[data-status=blocked] { background:#ffedf1; color:#b02550; }
+.task-state[data-status=doing] { background:#e9f3ff; color:#265da4; }
+.task-state[data-status=done] { background:#e1f8ed; color:#127059; }
+.card-modal-heading .task-state { box-shadow:0 0 0 2px #ffffffba; }
+.card-editor-modal .card-editor-section-title { display:flex; align-items:center; gap:7px; }
+.card-editor-section-title > svg {
+  width:25px;
+  height:25px;
+  padding:5px;
+  background:#f0edff;
+  border-radius:8px;
+  color:#604ae6;
+}
+.card-editor-section-title > svg[data-priority=urgent] { color:#bb2351; background:#ffe5ee; }
+.card-editor-section-title > svg[data-priority=high] { color:#a25509; background:#fff0d4; }
+.card-editor-section-title > svg[data-priority=low] { color:#2a719a; background:#e4f5ff; }
+.card-editor-modal .modal-close,.card-editor-modal .card-editor-primary { border-radius:999px; }
+.card-editor-modal .card-editor-conversation {
+  background:linear-gradient(#f8f7fd 32%, transparent),radial-gradient(#d4ccef75 1px, transparent 1px) 0 0/16px 16px,#f8f7fd;
+}
+.card-editor-modal .card-editor-properties .card-modal-section:nth-child(2) .rounded-full { display:inline-flex; font-size:11px; }
+.card-editor-modal .card-editor-properties .card-modal-section:nth-child(2) > .grid { grid-template-columns:minmax(0,1fr) auto; gap:6px; }
+.card-editor-modal .card-editor-properties .card-modal-section:nth-child(2) button { color:#624bc8; }
+.card-editor-modal .card-editor-properties .card-modal-section:nth-child(2) button:hover { background:#f3efff; }

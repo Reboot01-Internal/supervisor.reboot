@@ -271,3 +271,65 @@
 }
 .board-empty > svg { margin: 0 auto 14px; color: #6851e9; }
 .board-empty h2 { color: #23203e; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+
+/* List completion is independent of the checklist inside each card. */
+.board-lanes .board-list-header { border-bottom:none; }
+.lane-progress {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:0 16px 4px;
+  font-size:11px;
+  color:#514b66;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+}
+.lane-progress > div { background:#ffffffcb; height:5px; flex:1; border-radius:99px; }
+.lane-progress > div span { display:block; height:100%; border-radius:inherit; background:#7055de; }
+.lane-progress[data-complete=true] { color:#11644f; }
+.lane-progress[data-complete=true] span { background:#16866b; }
+.board-lanes button.board-drop-hint { display:flex; align-items:center; justify-content:center; gap:6px; }
+.board-lanes button.board-drop-hint:hover { background:#fff; color:#604ae6; }
+.board-lanes .board-list-panel .board-list-add-card { background:#604ae6; color:white; border:none; border-radius:50%; }
+.board-lanes .board-list-panel .board-list-add-card:hover { background:#4e39cd; }
+.board-lanes .boardCardIn { border-radius:15px; box-shadow:0 3px 9px #46387008; }
+.board-lanes .boardCardIn[data-done=true] { background:linear-gradient(115deg,#f2fff9,white); }
+.boardCardIn .task-card-footer { padding-top:9px; border-top:1px dashed #e5e0f1; }
+.boardCardIn .board-card-open svg { width:21px; height:21px; padding:3px; border-radius:50%; background:#f0edff; }
+.boardCardIn .card-priority-label { display:inline-flex; gap:4px; border:none; font-weight:650; }
+.boardCardIn .task-state { margin-top:8px; }
+.boardCardIn .task-card-meta .card-due-label { border-radius:99px; gap:5px; }
+.boardCardIn[data-done=true] .card-due-label { color:#14745e; background:#e6f7ef; }
+.boardCardIn .task-check-meter { height:4px; }
+.boardCardIn .task-check-meter > div { background:linear-gradient(90deg,#7258e3,#27b5ab); }
+.board-detail-page .board-list-composer { border-radius:22px; box-shadow:0 4px 14px #4e36a814; }
+.list-appearance-popover header,.inside-reassign > div:first-child {
+  background:linear-gradient(110deg,#efedff,transparent),radial-gradient(#bdaeed88 1px, transparent 1px) 0 0/14px 14px,#f2efff;
+  border-radius:15px;
+  padding:12px;
+  color:#211d36;
+}
+.list-appearance-popover header strong { font-size:17px; letter-spacing:-.035em; }
+.list-appearance-popover header p { color:#665c84; }
+.list-appearance-popover .list-appearance-icon { color:#604ae6; background:white; transform:rotate(-6deg); }
+:is(.list-appearance-popover header,.inside-reassign,#workspace-members-title) em {
+  color:#604ae6;
+  font-style:normal;
+  position:relative;
+}
+:is(.list-appearance-popover header,.inside-reassign,#workspace-members-title) em::after {
+  content:"";
+  position:absolute;
+  inset:auto 0 -5px;
+  height:6px;
+  border-top:2px solid #a68bea;
+  border-radius:50%;
+  transform:rotate(-3deg);
+}
+#workspace-members-title { font-size:22px; letter-spacing:-.04em; }
+.admin-dark .lane-progress { color:#ede7ff; }
+@media(prefers-reduced-motion:no-preference) {
+  .lane-progress span { transition:width .25s ease; }
+  .boardCardIn .board-card-open svg { transition:transform .18s; }
+  .boardCardIn .board-card-open:hover svg { transform:translate(2px,-2px); }
+}
