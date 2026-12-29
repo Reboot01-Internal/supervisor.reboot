@@ -1,0 +1,12 @@
+
+.admin-private-notes .complaint-queue-heading {
+  background: linear-gradient(90deg,#fffbf5,transparent 75%),
+    repeating-linear-gradient(transparent 0 23px,#a394d81a 23px 24px);
+}
+.admin-private-notes .complaint-queue-icon {
+  background: #ffedb9;
+  color: #694f30;
+  border-radius: 3px 3px 8px 3px;
+  transform: rotate(-6deg);
+  box-shadow: 1px 3px 4px #6c543714;
+}

@@ -29,3 +29,42 @@
 .supervisor-home .supervisor-search { font-size: 14px; background: var(--th-paper); border-radius: 10px; }
 .supervisor-home .supervisor-filters button { font-size: 13px; }
 .admin-dark .talent-home :is(.talent-work,.talent-projects) .talent-eyebrow { color: #c9bcff; }
+
+.talent-home .talent-work-footer { flex-wrap: wrap; }
+.talent-work-footer progress {
+  flex: 1 1 90px;
+  height: 6px;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ebe7fa;
+  accent-color: #7960e6;
+}
+.talent-work-footer progress::-webkit-progress-bar { background: #ebe7fa; }
+.talent-work-footer progress::-webkit-progress-value { background: linear-gradient(90deg,#a793f5,#6953e5); border-radius: 8px; }
+.talent-home .talent-projects .talent-section-top {
+  background: linear-gradient(90deg,transparent 24%,#a489ec0d);
+  border-radius: 8px;
+  padding-right: 8px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .talent-board > svg:first-child { transition: rotate .22s ease; }
+  .talent-board:hover > svg:first-child { rotate: -8deg; }
+}
+.talent-home .talent-people {
+  isolation: isolate;
+  background: radial-gradient(ellipse at top right,#53418c,transparent 72%),#282341;
+}
+.talent-home .talent-people::after { content: none; }
+.talent-people .desk-plane { width: min(22%,85px); top: 12px; }
+.talent-people > h3 { max-width: 78%; }
+.talent-home .talent-meeting {
+  background-image: linear-gradient(95deg,#f4f2ff 20%,transparent),radial-gradient(#baaee74a 1px,transparent 1px);
+  background-size: auto,15px 15px;
+  background-color: #efecfc;
+}
+.talent-home .talent-week .is-today {
+  background: #624bd8;
+  transform: rotate(-3deg);
+}
+.admin-dark .talent-home .talent-meeting { background: var(--th-paper); }

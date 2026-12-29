@@ -1,0 +1,40 @@
+.desk-ink {
+  display: inline-block;
+  position: relative;
+  color: #654cda;
+}
+.desk-ink svg {
+  position: absolute;
+  pointer-events: none;
+  left: 0;
+  bottom: -.15em;
+  width: 100%;
+  height: .29em;
+  fill: none;
+  stroke: #ae93e8;
+  stroke-linecap: round;
+  stroke-width: 2.4;
+}
+.admin-dark .desk-ink { color: #c7bbff; }
+.desk-plane {
+  position: absolute;
+  width: min(36%,126px);
+  top: 25%;
+  right: 4%;
+  pointer-events: none;
+  stroke: #a48bea;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+  z-index: -1;
+}
+.desk-trail { stroke-dasharray: 4 6; }
+@media (prefers-reduced-motion:no-preference) {
+  .desk-plane g { animation: desk-glide 6s ease-in-out infinite; }
+  .desk-pulse:is(:hover,:focus-within) .desk-trail { animation: desk-dash 1s infinite linear; }
+  .desk-ink path { stroke-dasharray: 185; animation: desk-draw .65s ease-out; }
+}
+@keyframes desk-glide { 50% { translate: 4px -4px; } }
+@keyframes desk-dash { to { stroke-dashoffset: -30; } }
+@keyframes desk-draw { from { stroke-dashoffset: 185; } }

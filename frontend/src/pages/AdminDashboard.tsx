@@ -1,3 +1,4 @@
+import { DeskPlane, InkWord } from "../components/DashboardInk";
 import DashboardHeading from "./DashboardHeading";
 import AdminMonthlyWinner from "../components/AdminMonthlyWinner";
 import AdminPrivateNotes from "../components/AdminPrivateNotes";
@@ -74,14 +75,14 @@ export default function AdminDashboard() {
  </nav>
  <div className="activity-overview">
  <aside className="activity-summary">
- <section className="desk-pulse"><span className="desk-code-glow" aria-hidden="true">{"{ }"}</span><div className="desk-week"><button aria-label="Previous week" onClick={()=>selectWeek(week+1)}><ChevronLeft size={18}/></button><span>{formatActivityWeekLabel(week)}</span><button aria-label="Next week" disabled={!week} onClick={()=>selectWeek(Math.max(0,week-1))}><ChevronRight size={18}/></button></div>
+ <section className="desk-pulse"><DeskPlane/><div className="desk-week"><button aria-label="Previous week" onClick={()=>selectWeek(week+1)}><ChevronLeft size={18}/></button><span>{formatActivityWeekLabel(week)}</span><button aria-label="Next week" disabled={!week} onClick={()=>selectWeek(Math.max(0,week-1))}><ChevronRight size={18}/></button></div>
  <div className="desk-percentage"><strong>{activityLoading?'…':activityError?'—':pct}<span>{!activityLoading&&!activityError?'%':''}</span></strong><p>of supervisors active</p></div>
  <div className="desk-meter"><i style={{width:`${activityLoading||activityError?0:pct}%`}}/></div>
  <div className="desk-counts"><button aria-pressed={filter==='active'} onClick={()=>setFilter('active')}><i/>{activityLoading?'…':activityError?'—':activity?.active?.count??'—'} <span>Active</span></button><button aria-pressed={filter==='inactive'} onClick={()=>setFilter('inactive')}><i/>{activityLoading?'…':activityError?'—':activity?.inactive?.count??'—'} <span>Inactive</span></button></div>
  </section>
  <section className="desk-history"><span className="desk-eyebrow">LAST SIX WEEKS</span><h2>Weekly activity</h2><div className="desk-chart">{Array.from({length:6},(_,i)=>{const item=trend[i];return <button key={i} aria-pressed={week===5-i} aria-label={`${formatActivityWeekLabel(5-i)}: ${item?`${item.active?.percentage||0}% active`:'unavailable'}`} onClick={()=>selectWeek(5-i)}><strong>{item?`${item.active?.percentage||0}%`:'—'}</strong><span><i style={{height:`${item?.active?.percentage||0}%`}}/></span><small>{i===5?'Now':`${5-i}w`}</small></button>})}</div><p>Select a week to update the ranking.</p></section>
  </aside>
- <section className="desk-people activity-ranking"><header><div><span className="desk-eyebrow">{formatActivityWeekLabel(week).toUpperCase()}</span><h2>Supervisors</h2></div><span className="desk-order">Ranked by activity</span></header>
+ <section className="desk-people activity-ranking"><header><div><span className="desk-eyebrow">{formatActivityWeekLabel(week).toUpperCase()}</span><h2><InkWord>Supervisors</InkWord></h2></div><span className="desk-order">Ranked by activity</span></header>
  <div className="desk-tools"><div className="desk-filters" role="group" aria-label="Supervisor status">{(['all','active','inactive'] as const).map(f=><button key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f==='all'?'Everyone':f==='active'?'Active':'Inactive'}</button>)}</div><label className="desk-search"><Search size={17}/><input aria-label="Search supervisors" placeholder="Search people…" value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
  <div className="desk-roster">{activityLoading?<p role="status" className="desk-empty">Loading activity…</p>:activityError?<p role="alert" className="desk-empty">{activityError}</p>:!activityRows?<p className="desk-empty">Detailed activity is unavailable.</p>:shown.length?shown.map(s=><details className="desk-person" key={`${week}-${s.user_id}`}><summary><span className="desk-rank">{s.score>0?String(s.rank).padStart(2,'0'):'—'}</span><UserAvatar src={avatars[s.nickname.toLowerCase()]} alt={s.name} fallback={s.name.split(' ').map(n=>n[0]).slice(0,2).join('')} sizeClass="h-9 w-9"/><span className="desk-identity"><strong>{s.name}</strong><small className={s.active?'active':''}><i/>{s.active?'Active':'Inactive'}</small></span><span className="activity-metrics">
     <span><b>{s.boards_created}</b> Boards</span>

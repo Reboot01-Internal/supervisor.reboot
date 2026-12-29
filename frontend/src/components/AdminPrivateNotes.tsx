@@ -1,3 +1,4 @@
+import './AdminPrivateNotes.css';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, NotebookPen } from 'lucide-react';
 import { Link } from 'react-router-dom';

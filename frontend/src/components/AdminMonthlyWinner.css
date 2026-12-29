@@ -24,3 +24,34 @@
 @media (max-width: 650px) {
   .admin-monthly-winner .monthly-winner-editor { grid-template-columns: 1fr; }
 }
+
+/* Echo the taped portrait on the public winner page. */
+.admin-monthly-winner .monthly-winner-photo-panel {
+  position: relative;
+  padding-top: 22px;
+  background: radial-gradient(#b69be34a 1px, transparent 1px) 0 0 / 15px 15px,#f2edfc;
+}
+.monthly-winner-photo-panel::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 13px;
+  width: 66px;
+  height: 17px;
+  background: repeating-linear-gradient(120deg,#ffffff40 0 4px,transparent 4px 8px),#bda8efcf;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+.admin-monthly-winner .monthly-winner-editor-preview {
+  border: 6px solid white;
+  border-bottom-width: 12px;
+  border-radius: 3px;
+  transform: rotate(3deg);
+  box-shadow: 0 6px 14px #4530781f;
+}
+.admin-monthly-winner .monthly-winner-admin-icon { background: #fff3ce; color: #996113; transform: rotate(-6deg); }
+.admin-monthly-winner .monthly-winner-editor-actions button { border-radius: 24px; padding: 10px 18px; }
+@media (prefers-reduced-motion:no-preference) {
+  .monthly-winner-editor-preview { transition: transform .28s; }
+  .monthly-winner-photo-panel:is(:hover,:focus-within) .monthly-winner-editor-preview { transform: rotate(0deg); }
+}
