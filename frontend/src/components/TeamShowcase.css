@@ -37,3 +37,56 @@
 @media(prefers-reduced-motion:reduce){.team-feature-copy,.team-feature-portrait{animation:none}.team-stage-type{transform:none}.team-feature-portrait{transform:rotate(-4deg)}.wing-left{transform:rotate(-17deg)}.wing-right{transform:rotate(15deg)}.team-showcase button,.roster-photo>img{transition:none}}
 
 .team-feature-portrait figcaption>span{min-width:0;line-height:1.35;letter-spacing:.25px;font-size:8px}.team-feature-portrait figcaption{gap:8px}.team-feature-portrait figcaption>b{flex-shrink:0}
+
+/* Carry the hero's pen stroke into the team introduction. */
+.tf-landing .team-showcase-heading h2 {
+  font-size: clamp(34px, 5vw, 67px);
+  font-weight: 750;
+  letter-spacing: -.06em;
+  line-height: 1.06;
+  margin-bottom: .25em;
+}
+.team-showcase-heading h2 em { font-weight: inherit; }
+.team-people { position: relative; white-space: nowrap; }
+.team-people svg {
+  position: absolute;
+  left: 0;
+  bottom: -.14em;
+  width: 100%;
+  fill: none;
+  stroke: #a88cde;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.team-showcase-heading > p { color: #535973; font-size: 16px; max-width: 390px; }
+.team-group-portraits figure {
+  border: 6px solid white;
+  box-shadow: 0 10px 26px #40325212;
+}
+.team-feature-copy p, .team-stage-controls > span, .team-roster small { color: #625578; }
+.team-feature-copy p { font-size: 16px; }
+.team-feature-group, .team-feature-index, .team-roster-heading { color: #69528b; font-size: 11px; }
+.team-roster strong { font-size: 13px; }
+.team-roster small, .team-stage-controls > span { font-size: 12px; }
+@media (max-width:700px) {
+  .tf-landing .team-showcase-heading h2 { font-size: min(10vw,55px); margin-top: 0; }
+  .team-roster-heading { font-size: 9px; }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .team-group-portraits figure { transition: transform .35s ease; }
+  .team-group-portraits figure:hover { transform: translateY(-4px); }
+}
+.team-showcase-heading, .team-roster {
+  position: relative;
+  isolation: isolate;
+}
+.team-showcase-heading::before, .team-roster::before {
+  content: "";
+  position: absolute;
+  inset: -12px -18px;
+  background: #f4f6fbeb;
+  filter: blur(12px);
+  z-index: -1;
+  pointer-events: none;
+}
