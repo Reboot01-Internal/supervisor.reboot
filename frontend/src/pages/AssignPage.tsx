@@ -1,3 +1,5 @@
+import WorkspacePageHeading, { WorkspaceCounts } from "../components/WorkspacePageHeading";
+import { ArrowLeft, ArrowRight, Check, Search, Layers, Layers2, Phone, ShieldCheck, GraduationCap, UsersRound, UserRoundPlus, UserRoundMinus, ListChecks } from "lucide-react";
 import "./AdminAssignPage.css";
 import { useEffect, useMemo, useState } from "react";
 import AdminLayout from "../components/AdminLayout";
@@ -17,68 +19,11 @@ type User = {
   role: string;
 };
 
-type Role = "supervisor" | "student";
-
-function RoleIcon({ role }: { role: Role }) {
-  if (role === "supervisor") {
-    return (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path
-          d="M12 2l7 4v6c0 5-3 9-7 10-4-1-7-5-7-10V6l7-4Z"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M9.5 12.5l1.8 1.8L15.8 9.8"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
-
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M12 3l10 5-10 5L2 8l10-5Z"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M6 10.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-5.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path d="M22 8v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function BinIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M3 6h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M19 6v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M10 10v6M14 10v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 function initialsOf(name: string) {
   const n = (name || "").trim();
   if (!n) return "?";
   const parts = n.split(/\s+/).slice(0, 2);
   return parts.map((p) => (p[0] || "").toUpperCase()).join("") || "?";
-}
-
-function cn(...xs: Array<string | false | null | undefined>) {
-  return xs.filter(Boolean).join(" ");
 }
 
 function safeLower(v: unknown) {
@@ -126,7 +71,7 @@ export default function AssignPage() {
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
-  // const nav = useNavigate();
+  const [loading, setLoading] = useState(true);
 const location = useLocation();
 
 const from = location.state?.from === "users" ? "users" : "supervisors";
@@ -149,6 +94,8 @@ const backTo = location.state?.backTo || "/admin/supervisors";
       setAssignedCohort("all");
     } catch (e: any) {
       setErr(e.message || "Failed to load");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -370,7 +317,7 @@ const backTo = location.state?.backTo || "/admin/supervisors";
       const refreshed = await apiFetch("/admin/assign/students");
       setStudents(refreshed || []);
       setSelectedStuIds(new Set());
-      setOk(`Assigned ${ids.length} talent(s).`);
+      setOk(`Assigned ${ids.length} talent${ids.length === 1 ? "" : "s"}.`);
     } catch (e: any) {
       setErr(e.message || "Failed to assign selected talents");
     } finally {
@@ -398,7 +345,7 @@ const backTo = location.state?.backTo || "/admin/supervisors";
       const refreshed = await apiFetch("/admin/assign/students");
       setStudents(refreshed || []);
       setSelectedAssignedIds(new Set());
-      setOk(`Removed ${ids.length} talent(s).`);
+      setOk(`Removed ${ids.length} talent${ids.length === 1 ? "" : "s"}.`);
     } catch (e: any) {
       setErr(e.message || "Failed to unassign selected talents");
     } finally {
@@ -406,419 +353,115 @@ const backTo = location.state?.backTo || "/admin/supervisors";
     }
   }
 
-  const addDisabled = !selectedSup || selectedStuIds.size === 0 || saving;
-
-  return (
-    <AdminLayout
-  active={from === "users" ? "users" : "supervisors"}
-  title="Assign Talents"
-  subtitle="Choose a supervisor, select talents, and manage their assignments."
-  right={
-    <button
-      type="button"
-      onClick={() => nav(backTo)}
-      className="inline-flex h-10 items-center rounded-2xl border border-slate-200 bg-white px-4 text-[13px] font-black text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
-    >
-      Back
-    </button>
+  function identity(person: User, supervisor = false) {
+    const login = (person.nickname || person.email.split("@")[0]).toLowerCase();
+    const phone = adminContact(phoneByLogin, person);
+    return <>
+      <span className="as-avatar">
+        <UserAvatar src={avatarByLogin[login]} alt={person.full_name} fallback={initialsOf(person.full_name)} sizeClass="w-12 h-12"/>
+        {supervisor && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l2-8m5 11 8-9m-4 15 7-2"/></svg>}
+      </span>
+      <span className="as-person">
+        <strong>{person.full_name}</strong>
+        <small>{displayNickname(person.nickname)}</small>
+        {phone !== "-" && <span><Phone size={12}/>{phone}</span>}
+      </span>
+    </>;
   }
 
-    >
-      <div className="assignment-workspace w-full max-w-full overflow-x-hidden">
-        {err && (
-          <div className="assign-message assign-message-error mb-3 rounded-[14px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-slate-800">
-            {err}
-          </div>
-        )}
-        {ok && (
-          <div className="assign-message assign-message-success mb-3 rounded-[14px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-slate-800">
-            {ok}
-          </div>
-        )}
+  function search(label: string, value: string, update: (q:string)=>void) {
+    return <label className="as-field"><Search size={16}/>
+      <input type="search" aria-label={label} placeholder={label === "Search supervisors" ? label : "Search talents"} value={value} onChange={e=>update(e.target.value)}/>
+    </label>;
+  }
 
-        <div className="assignment-columns">
-          {/* ============== Column 1: Supervisors ============== */}
-          <section className="assignment-panel min-w-0 min-h-0 flex flex-col rounded-[18px] border border-slate-200/70 bg-white/75 p-3 shadow-[0_10px_28px_rgba(15,23,42,0.06)] backdrop-blur">
-            <div className="mb-2 flex items-start justify-between gap-2">
-              <div>
-                <div className="text-[16px] font-black text-slate-900">Supervisors</div>
-                <div className="mt-1 text-[12px] font-bold text-slate-500">{supervisors.length} total</div>
-              </div>
-            </div>
-
-            <input
-              className="assign-field mb-2 w-full rounded-xl border border-slate-200 bg-white/90 px-3 py-2.5 text-[13px] font-semibold text-slate-900 outline-none focus:border-[#6d5efc]/40 focus:ring-4 focus:ring-[#6d5efc]/10"
-              placeholder="Find a supervisor…"
-              value={supQ}
-              onChange={(e) => setSupQ(e.target.value)}
-            />
-
-            {!selectedSup ? (
-              <div className="mb-2 rounded-[14px] border border-[#6d5efc]/20 bg-[#6d5efc]/10 px-3 py-2 text-[13px] font-bold text-slate-700">
-                No supervisor selected. Pick one to view assignments.
-              </div>
-            ) : (
-              <div className="mb-2 rounded-[14px] border border-[#6d5efc]/25 bg-[#6d5efc]/10 px-3 py-2 text-[13px] font-extrabold text-slate-700">
-                Selected: <b>{selectedSup.full_name}</b>
-                {selectedSup.nickname ? (
-                  <span className="ml-2 text-[#6d5efc]">{displayNickname(selectedSup.nickname)}</span>
-                ) : null}
-              </div>
-            )}
-
-            <div className="mt-2 flex-1 min-h-0 min-w-0 space-y-2 overflow-y-auto pr-1 [scrollbar-width:thin]">
-              {visibleSupervisors.map((s) => {
-                const active = selectedSup?.id === s.id;
-                const avatarUrl = avatarByLogin[String(s.nickname || s.email.split("@")[0]).toLowerCase()] || "";
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setSelectedSup(s)}
-                    className={cn(
-                      "assignment-person w-full rounded-2xl border px-3 py-2.5 text-left transition",
-                      "flex items-center gap-3 bg-white/80",
-                      "hover:border-[#6d5efc]/25 hover:shadow-[0_10px_22px_rgba(109,94,252,0.10)]",
-                      active
-                        ? "border-[#6d5efc]/40 bg-[#6d5efc]/10 shadow-[0_12px_26px_rgba(109,94,252,0.12)]"
-                        : "border-slate-200/70"
-                    )}
-                  >
-                    <UserAvatar src={avatarUrl} alt={s.full_name} fallback={initialsOf(s.full_name)} sizeClass="h-11 w-11" className="bg-slate-50" />
-
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[14px] font-black text-slate-900">{s.full_name}</div>
-
-                      {/*   nickname line */}
-                      {s.nickname ? (
-                        <div className="mt-0.5 truncate text-[12px] font-extrabold text-[#6d5efc]">
-                          {displayNickname(s.nickname)}
-                        </div>
-                      ) : null}
-
-                      <div className="mt-1 flex min-w-0 items-center gap-2">
-                        <span className="inline-flex h-7 flex-none items-center gap-2 rounded-full border border-[#6d5efc]/25 bg-[#6d5efc]/10 px-2.5 text-[12px] font-black text-slate-900">
-                          <span className="text-slate-900">
-                            <RoleIcon role="supervisor" />
-                          </span>
-                          supervisor
-                        </span>
-                        <span className="min-w-0 truncate text-[12.5px] font-bold text-slate-500">{adminContact(phoneByLogin, s)}</span>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-
-              {visibleSupervisors.length === 0 && (
-                <div className="rounded-[14px] border border-dashed border-slate-200 bg-white/70 px-3 py-2 text-[13px] font-bold text-slate-500">
-                  No supervisors found.
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* ============== Column 2: Available Talents ============== */}
-          <section className="assignment-panel min-w-0 min-h-0 flex flex-col rounded-[18px] border border-slate-200/70 bg-white/75 p-3 shadow-[0_10px_28px_rgba(15,23,42,0.06)] backdrop-blur">
-            <div className="mb-2 flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-[16px] font-black text-slate-900">Available talents</div>
-                <div className="mt-1 text-[12px] font-bold text-slate-500">Select talents, then Add Selected.</div>
-              </div>
-
-            </div>
-
-            <div className="mb-2 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_140px]">
-              <input
-                className={cn(
-                  "assign-field w-full rounded-xl border bg-white/90 px-3 py-2.5 text-[13px] font-semibold text-slate-900 outline-none",
-                  "focus:border-[#6d5efc]/40 focus:ring-4 focus:ring-[#6d5efc]/10",
-                  !selectedSup && "cursor-not-allowed opacity-60"
-                )}
-                placeholder="Find a talent…"
-                value={stuQ}
-                onChange={(e) => setStuQ(e.target.value)}
-                disabled={!selectedSup}
-              />
-
-              <select
-                className={cn(
-                  "assign-field w-full rounded-xl border border-slate-200 bg-white/90 px-3 py-2.5 text-[13px] font-semibold text-slate-900 outline-none",
-                  "focus:border-[#6d5efc]/40 focus:ring-4 focus:ring-[#6d5efc]/10",
-                  !selectedSup && "cursor-not-allowed opacity-60"
-                )}
-                value={stuCohort}
-                onChange={(e) => setStuCohort(e.target.value)}
-                disabled={!selectedSup}
-              >
-                <option value="all">All cohorts</option>
-                {availableCohortOptions.map((cohort) => (
-                  <option key={cohort} value={cohort}>
-                    {cohort}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {selectedSup ? (
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <button
-                  className={cn(
-                    "h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700",
-                    "hover:border-[#6d5efc]/25 hover:shadow-[0_10px_18px_rgba(15,23,42,0.08)]",
-                    "disabled:cursor-not-allowed disabled:opacity-60"
-                  )}
-                  type="button"
-                  onClick={selectAllVisible}
-                  disabled={visibleStudents.length === 0}
-                >
-                  Select all
-                </button>
-                <button
-                  className={cn(
-                    "h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700",
-                    "hover:border-[#6d5efc]/25 hover:shadow-[0_10px_18px_rgba(15,23,42,0.08)]",
-                    "disabled:cursor-not-allowed disabled:opacity-60"
-                  )}
-                  type="button"
-                  onClick={clearSelected}
-                  disabled={selectedStuIds.size === 0}
-                >
-                  Clear
-                </button>
-                <button
-                  type="button"
-                  className={cn(
-                    "assignment-add inline-flex h-9 items-center rounded-2xl border border-[#6d5efc]/18 bg-white/90 px-3 text-[12px] font-black text-[#6d5efc]",
-                    "shadow-[0_10px_24px_rgba(15,23,42,0.06)] transition hover:border-[#6d5efc]/28 hover:bg-[#f7f5ff]",
-                    "disabled:cursor-not-allowed disabled:opacity-70"
-                  )}
-                  disabled={addDisabled}
-                  onClick={addSelected}
-                >
-                  {saving ? "Adding..." : `Assign (${selectedStuIds.size})`}
-                </button>
-              </div>
-            ) : null}
-
-            {!selectedSup ? (
-              <div className="rounded-[14px] border border-[#6d5efc]/20 bg-[#6d5efc]/10 px-3 py-2 text-[13px] font-bold text-slate-700">
-                Select a supervisor first to enable talent selection.
-              </div>
-            ) : (
-              <div className="mt-2 flex-1 min-h-0 min-w-0 space-y-2 overflow-y-auto pr-1 [scrollbar-width:thin]">
-                {visibleStudents.map((s) => {
-                  const checked = selectedStuIds.has(s.id);
-                  const avatarUrl = avatarByLogin[String(s.nickname || s.email.split("@")[0]).toLowerCase()] || "";
-                  return (
-                    <label
-                      key={s.id}
-                      className={cn(
-                        "assignment-person flex cursor-pointer items-center gap-3 rounded-2xl border px-3 py-2.5 transition",
-                        checked && "assign-selected-add",
-                        checked
-                          ? "border-emerald-300/60 bg-emerald-50/50 shadow-[0_10px_22px_rgba(16,185,129,0.08)]"
-                          : "border-slate-200/70 bg-white/80 hover:border-slate-300/70 hover:shadow-[0_10px_18px_rgba(15,23,42,0.08)]"
-                      )}
-                    >
-                      <input type="checkbox" checked={checked} onChange={() => toggleStudent(s.id)} className="h-4 w-4" />
-
-                      <UserAvatar src={avatarUrl} alt={s.full_name} fallback={initialsOf(s.full_name)} className="bg-slate-50" />
-
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-[14px] font-black text-slate-900">{s.full_name}</div>
-
-                        {/*   nickname line */}
-                        {s.nickname ? (
-                          <div className="mt-0.5 truncate text-[12px] font-extrabold text-[#6d5efc]">
-                            {displayNickname(s.nickname)}
-                          </div>
-                        ) : null}
-
-                        <div className="mt-1 flex min-w-0 items-center gap-2">
-                          <span className="assign-role-pill inline-flex h-7 flex-none items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-50 px-2.5 text-[12px] font-black text-slate-900">
-                            <span className="text-slate-900">
-                              <RoleIcon role="student" />
-                            </span>
-                            talent
-                          </span>
-                          {normalizeCohort(s.cohort) ? (
-                            <span className="inline-flex h-7 flex-none items-center rounded-full border border-slate-200 bg-white px-2.5 text-[12px] font-black text-slate-700">
-                              {normalizeCohort(s.cohort)}
-                            </span>
-                          ) : null}
-                          <span className="min-w-0 truncate text-[12.5px] font-bold text-slate-500">{adminContact(phoneByLogin, s)}</span>
-                        </div>
-                      </div>
-                    </label>
-                  );
-                })}
-
-                {visibleStudents.length === 0 && (
-                  <div className="rounded-[14px] border border-dashed border-slate-200 bg-white/70 px-3 py-2 text-[13px] font-bold text-slate-500">
-                    No available talents.
-                  </div>
-                )}
-              </div>
-            )}
-          </section>
-
-          {/* ============== Column 3: Assigned Talents ============== */}
-          <section className="assignment-panel min-w-0 min-h-0 flex flex-col rounded-[18px] border border-slate-200/70 bg-white/75 p-3 shadow-[0_10px_28px_rgba(15,23,42,0.06)] backdrop-blur">
-            <div className="mb-2 flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-[16px] font-black text-slate-900">Assigned</div>
-                <div className="mt-1 truncate text-[12px] font-bold text-slate-500">
-                  {selectedSup ? `Assigned to ${selectedSup.full_name}` : "Select supervisor to view assigned"}
-                </div>
-              </div>
-
-              {selectedSup && (
-                <span className="inline-flex h-7 flex-none items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[12px] font-black text-slate-600">
-                  {visibleAssigned.length}
-                </span>
-              )}
-            </div>
-
-            {selectedSup ? (
-              <div className="mb-2 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_140px]">
-                <input
-                  className="assign-field w-full rounded-xl border border-slate-200 bg-white/90 px-3 py-2.5 text-[13px] font-semibold text-slate-900 outline-none focus:border-[#6d5efc]/40 focus:ring-4 focus:ring-[#6d5efc]/10"
-                  placeholder="Find assigned talents…"
-                  value={assignedQ}
-                  onChange={(e) => setAssignedQ(e.target.value)}
-                />
-                <select
-                  className="assign-field w-full rounded-xl border border-slate-200 bg-white/90 px-3 py-2.5 text-[13px] font-semibold text-slate-900 outline-none focus:border-[#6d5efc]/40 focus:ring-4 focus:ring-[#6d5efc]/10"
-                  value={assignedCohort}
-                  onChange={(e) => setAssignedCohort(e.target.value)}
-                >
-                  <option value="all">All cohorts</option>
-                  {assignedCohortOptions.map((cohort) => (
-                    <option key={cohort} value={cohort}>
-                      {cohort}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
-            {selectedSup ? (
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  className={cn(
-                    "h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700",
-                    "hover:border-[#6d5efc]/25 hover:shadow-[0_10px_18px_rgba(15,23,42,0.08)]",
-                    "disabled:cursor-not-allowed disabled:opacity-60"
-                  )}
-                  onClick={selectAllAssignedVisible}
-                  disabled={visibleAssigned.length === 0}
-                >
-                  Select all
-                </button>
-                <button
-                  type="button"
-                  className={cn(
-                    "h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black text-slate-700",
-                    "hover:border-[#6d5efc]/25 hover:shadow-[0_10px_18px_rgba(15,23,42,0.08)]",
-                    "disabled:cursor-not-allowed disabled:opacity-60"
-                  )}
-                  onClick={clearAssignedSelection}
-                  disabled={selectedAssignedIds.size === 0}
-                >
-                  Clear
-                </button>
-                <button
-                  type="button"
-                  className={cn(
-                    "inline-flex h-9 items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 text-[12px] font-black text-red-700",
-                    "shadow-[0_8px_18px_rgba(239,68,68,0.08)] transition hover:bg-red-100",
-                    "disabled:cursor-not-allowed disabled:opacity-60"
-                  )}
-                  onClick={removeSelectedAssigned}
-                  disabled={selectedAssignedIds.size === 0 || saving}
-                >
-                  <BinIcon size={14} />
-                  {saving ? "Removing..." : `Remove (${selectedAssignedIds.size})`}
-                </button>
-              </div>
-            ) : null}
-
-            {!selectedSup ? (
-              <div className="rounded-[14px] border border-[#6d5efc]/20 bg-[#6d5efc]/10 px-3 py-2 text-[13px] font-bold text-slate-700">
-                Pick a supervisor first.
-              </div>
-            ) : loadingAssigned ? (
-              <div className="rounded-[14px] border border-[#6d5efc]/20 bg-[#6d5efc]/10 px-3 py-2 text-[13px] font-bold text-slate-700">
-                Loading...
-              </div>
-            ) : (
-              <div className="mt-2 flex-1 min-h-0 min-w-0 space-y-2 overflow-y-auto pr-1 [scrollbar-width:thin]">
-                {visibleAssigned.map((s) => {
-                  const checked = selectedAssignedIds.has(s.id);
-                  const avatarUrl = avatarByLogin[String(s.nickname || s.email.split("@")[0]).toLowerCase()] || "";
-                  return (
-                  <label
-                    key={s.id}
-                    className={cn(
-                      "assignment-person flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-2xl border px-3 py-2.5 transition",
-                      checked && "assign-selected-remove",
-                      checked
-                        ? "border-red-200 bg-red-50/35 shadow-[0_10px_22px_rgba(239,68,68,0.06)]"
-                        : "border-slate-200/70 bg-white/80 hover:border-slate-300/70 hover:shadow-[0_10px_18px_rgba(15,23,42,0.08)]"
-                    )}
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleAssigned(s.id)}
-                        className="h-4 w-4 flex-none"
-                      />
-                      <UserAvatar src={avatarUrl} alt={s.full_name} fallback={initialsOf(s.full_name)} className="bg-slate-50" />
-
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-[14px] font-black text-slate-900">{s.full_name}</div>
-
-                        {/*   nickname line */}
-                        {s.nickname ? (
-                          <div className="mt-0.5 truncate text-[12px] font-extrabold text-[#6d5efc]">
-                            {displayNickname(s.nickname)}
-                          </div>
-                        ) : null}
-
-                        <div className="mt-1 flex min-w-0 items-center gap-2">
-                          <span className="assign-role-pill inline-flex h-7 flex-none items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-50 px-2.5 text-[12px] font-black text-slate-900">
-                            <span className="text-slate-900">
-                              <RoleIcon role="student" />
-                            </span>
-                            talent
-                          </span>
-                          {normalizeCohort(s.cohort) ? (
-                            <span className="inline-flex h-7 flex-none items-center rounded-full border border-slate-200 bg-white px-2.5 text-[12px] font-black text-slate-700">
-                              {normalizeCohort(s.cohort)}
-                            </span>
-                          ) : null}
-                          <span className="min-w-0 truncate text-[12.5px] font-bold text-slate-500">{adminContact(phoneByLogin, s)}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                  </label>
-                )})}
-
-                {visibleAssigned.length === 0 && (
-                  <div className="rounded-[14px] border border-dashed border-slate-200 bg-white/70 px-3 py-2 text-[13px] font-bold text-slate-500">
-                    {assignedQ.trim() ? "No assigned talents match this search." : "No talents assigned yet."}
-                  </div>
-                )}
-              </div>
-            )}
-          </section>
+  function talentPanel(current: boolean) {
+    const rows = current ? visibleAssigned : visibleStudents;
+    const selection = current ? selectedAssignedIds : selectedStuIds;
+    const cohort = current ? assignedCohort : stuCohort;
+    const cohorts = current ? assignedCohortOptions : availableCohortOptions;
+    const query = current ? assignedQ : stuQ;
+    const changeQuery = current ? setAssignedQ : setStuQ;
+    const changeCohort = current ? setAssignedCohort : setStuCohort;
+    const title = current ? "Assigned talents" : "Available talents";
+    const Icon = current ? UsersRound : GraduationCap;
+    const Action = current ? UserRoundMinus : UserRoundPlus;
+    if (!selectedSup || loadingAssigned) return (
+      <section className="as-panel" data-current={current}>
+        <h2><Icon/>{title}</h2>
+        <div className="as-empty">
+          <Icon size={30}/>
+          {loadingAssigned ? "Loading talents…" : current ? "Assigned talents will appear here." : "Choose a supervisor to start assigning talents."}
         </div>
+      </section>
+    );
+    return <section className="as-panel" data-current={current}>
+      <h2><Icon/>{title}<small>{rows.length}</small></h2>
+      <p className="as-owner">{current ? "Assigned to" : "Assign to"} <strong>{selectedSup.full_name}</strong></p>
+      <div className="as-filters">
+        {search("Search "+title.toLowerCase(), query, changeQuery)}
+        <label className="as-field">{cohort === "all" ? <Layers size={16}/> : <Layers2 size={16}/>}
+          <select aria-label={title+" cohort"} value={cohort} onChange={e=>changeCohort(e.target.value)}>
+            <option value="all">All cohorts</option>
+            {cohorts.map(c=><option key={c}>{c}</option>)}
+          </select>
+        </label>
       </div>
-    </AdminLayout>
-  );
+      <div className="as-actions">
+        <button disabled={saving || !rows.length} onClick={current ? selectAllAssignedVisible : selectAllVisible}><ListChecks size={16}/>Select shown</button>
+        <button disabled={saving || !selection.size} onClick={current ? clearAssignedSelection : clearSelected}>Clear</button>
+        <button disabled={saving || !selection.size} onClick={current ? removeSelectedAssigned : addSelected}>
+          <Action size={16}/>{current ? "Unassign" : "Assign"} ({selection.size})
+        </button>
+      </div>
+      <div className="as-list">
+        {rows.map(person=><label className="as-row" key={person.id}>
+          <input type="checkbox" disabled={saving} checked={selection.has(person.id)}
+            onChange={()=>current ? toggleAssigned(person.id) : toggleStudent(person.id)}/>
+          {identity(person)}
+          {normalizeCohort(person.cohort) && <small>{normalizeCohort(person.cohort)}</small>}
+        </label>)}
+        {!rows.length && <div className="as-empty"><Icon/>
+          {query || cohort !== "all" ? <>No matching talents
+            <button onClick={()=>{changeQuery("");changeCohort("all")}}>Reset filters</button></> :
+            current ? "No talents assigned yet." : "No available talents."}
+        </div>}
+      </div>
+    </section>;
+  }
+
+  return <AdminLayout active={from === "users" ? "users" : "supervisors"} title="Assign talents" hideHeader>
+    <WorkspacePageHeading label="Admin space" title="Assign " accent="talents"
+      summary={loading ? "Loading…" : <WorkspaceCounts items={[
+        [supervisors.length, "supervisor"], [students.length, "available talent"],
+        ...(selectedSup && !loadingAssigned ? [[assigned.length, "assigned talent"] as const] : [])
+      ]}/>}>
+      <button className="as-back" onClick={()=>nav(backTo)}><ArrowLeft size={16}/>Back</button>
+    </WorkspacePageHeading>
+    <div className="assignment-workspace">
+      {err && <p role="alert">{err}</p>}
+      {ok && <p role="status">{ok}</p>}
+      <div className="as-columns">
+        <section className="as-panel">
+          <h2><ShieldCheck/>Supervisors<small>{visibleSupervisors.length}</small></h2>
+          {search("Search supervisors",supQ,setSupQ)}
+          <div className="as-cards">
+            {visibleSupervisors.map(s=>{
+              const active = selectedSup?.id === s.id;
+              return <button key={s.id} aria-pressed={active} disabled={saving || loadingAssigned}
+                onClick={()=>{
+                  if (active) return;
+                  setStuQ(""); setStuCohort("all"); setLoadingAssigned(true); setSelectedSup(s);
+                }}>
+                {identity(s,true)}{active ? <Check size={18}/> : <ArrowRight size={18}/>}
+              </button>;
+            })}
+            {!loading && !visibleSupervisors.length && !err && <div className="as-empty">No supervisors found.</div>}
+          </div>
+        </section>
+        {talentPanel(false)}
+        {talentPanel(true)}
+      </div>
+    </div>
+  </AdminLayout>;
 }
