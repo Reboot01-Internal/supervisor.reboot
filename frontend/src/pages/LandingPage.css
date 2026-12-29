@@ -51,3 +51,40 @@
 
 /* Clip horizontal artwork without creating a scroll container for the launch scene. */
 .tf-landing{overflow:clip}
+
+/* Hand-drawn accents for the Reboot photo and headline */
+.landing-hero .hero-copy h1 {
+  font-size: clamp(42px, 5.5vw, 80px);
+  letter-spacing: -.06em;
+  line-height: 1.06;
+  margin-bottom: .53em;
+}
+.hero-copy .flow-word { position: relative; white-space: nowrap; }
+.flow-word svg, .reboot-hero-photo .photo-star {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.flow-word svg {
+  position: absolute;
+  width: 106%;
+  left: -4%;
+  bottom: -.11em;
+  color: #a691d9;
+}
+.reboot-hero-photo .photo-star { width: 64px; bottom: -26px; right: -27px; }
+@media (prefers-reduced-motion: no-preference) {
+  .flow-word path { stroke-dasharray: 270; animation: flow-underline .8s .2s ease-out backwards; }
+  .reboot-hero-photo .photo-code { animation: photo-drift 6s ease-in-out infinite; }
+  .reboot-hero-photo .photo-star { animation: photo-drift 6s -3s ease-in-out infinite; }
+}
+@keyframes flow-underline { from { stroke-dashoffset: 270; } }
+@keyframes photo-drift { 50% { translate: 0 -6px; } }
+@media (max-width: 800px) {
+  .landing-hero .hero-copy h1 { font-size: clamp(36px, 11.8vw, 62px); }
+  .reboot-hero-photo .photo-star { width: 44px; right: -20px; }
+}
+.landing-hero .hero-copy > p { text-wrap: balance; }

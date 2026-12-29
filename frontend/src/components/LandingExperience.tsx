@@ -109,7 +109,9 @@ export function ProjectExperience(){
  <span className="reboot-photo-symbol photo-code" aria-hidden="true">{'</>'}</span>
  <div className="reboot-photo-frame"><img src={rebootPhoto} alt="Reboot community members working together around a laptop" fetchPriority="high"/></div>
  <figcaption><span>REBOOT × TASKFLOW</span><strong>Learning happens together.</strong></figcaption>
- <span className="reboot-photo-symbol photo-star" aria-hidden="true">{'</>'}</span>
+ <svg className="reboot-photo-symbol photo-star" viewBox="0 0 72 72" aria-hidden="true">
+   <path d="M5 38 Q30 36 33 6 Q34 35 58 37 Q36 39 32 65 Q30 42 5 38Z M57 5 L56 22 M49 14 L65 13"/>
+ </svg>
  </figure>
 }
 export function SupervisorTeam(){

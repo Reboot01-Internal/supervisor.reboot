@@ -41,7 +41,10 @@ export default function LandingPage(){
  <LandingFlow/>
  <nav className="landing-nav" aria-label="Main navigation"><a href="#top" className="landing-brand"><img src="/reboot-logo.png" alt="Reboot"/><span>TaskFlow<span className="brand-dot">.</span></span></a><div className="landing-nav-links"><a href="#explore">Monthly winner</a><a href="#creator">Meet the maker</a><a href="#team">Our team</a></div>{authenticated?<Link className="landing-small-cta" to={isAdmin?"/admin":"/dashboard"}>Your workspace <ArrowUpRight size={15}/></Link>:<button className="landing-small-cta" onClick={()=>setLogin(true)}>Log in <ArrowUpRight size={15}/></button>}</nav>
  <section className="landing-hero" id="top">
- <div className="hero-copy"><span className="landing-eyebrow"><span/>BUILT FOR THE REBOOT COMMUNITY</span><h1>Big ideas.<br/>Bold moves.<br/><em>Find your flow.</em></h1><p>Your people. Your projects. Your next big thing.<br/>Work through Reboot projects with support at every step.</p><button className="landing-cta" onClick={()=>authenticated?window.location.assign(isAdmin?"/admin":"/dashboard"):setLogin(true)}>Let’s get building <ArrowUpRight size={20}/></button><a className="hero-scroll" href="#explore"><ArrowDown size={14}/> Take a look around</a></div>
+ <div className="hero-copy"><span className="landing-eyebrow"><span/>BUILT FOR THE REBOOT COMMUNITY</span><h1>Big ideas.<br/>Bold moves.<br/><em>Find your <span className="flow-word">flow.
+ <svg viewBox="0 0 160 20" aria-hidden="true">
+   <path d="M4 15 Q64 -1 156 6 Q99 7 61 16" />
+ </svg></span></em></h1><p>Your people. Your projects. Your next big thing.<br/>Work through Reboot projects with support at every step.</p><button className="landing-cta" onClick={()=>authenticated?window.location.assign(isAdmin?"/admin":"/dashboard"):setLogin(true)}>Let’s get building <ArrowUpRight size={20}/></button><a className="hero-scroll" href="#explore"><ArrowDown size={14}/> Take a look around</a></div>
  <ProjectExperience/></section>
  <FlowMarquee/>
  <MonthlyWinner/>
