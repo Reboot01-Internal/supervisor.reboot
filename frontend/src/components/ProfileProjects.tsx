@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Code2, Clock3, CircleCheck, CircleX, LoaderCircle, CircleHelp, Search, X, GraduationCap } from 'lucide-react';
+import { Layers, Code2, Clock3, CircleCheck, CircleX, LoaderCircle, CircleHelp, Search, X, GraduationCap } from 'lucide-react';
 import './ProfileProjects.css';
 export type ProjectMembership = {group:{isPiscine?:boolean;id:number;status:string;path:string;updatedAt:string;object:{name:string;type:string};progresses:{grade:number|null;isDone:boolean}[]}};
 function statusOf(g:ProjectMembership['group']) {
@@ -29,5 +29,17 @@ export default function ProfileProjects({projects,loading=false}:{projects?:Proj
 
  const current=unique.filter(g=>!['finished','canceled','cancelled'].includes(g.status.toLowerCase()));
  const rows=(search?unique:tab==='current'?current:unique).filter(g=>!search||normalize(g.object.name+' '+g.path).includes(search));
- return <section className="profile-projects"><header><div><span className="profile-project-eyebrow">REBOOT PROGRESS</span><h2><Code2 size={21}/> Projects & piscines</h2><p>Current work and results from Reboot.</p></div><div className="profile-project-tabs"><button aria-pressed={tab==='current'} onClick={()=>setTab('current')}>Current · {current.length}</button><button aria-pressed={tab==='all'} onClick={()=>setTab('all')}>All projects · {unique.length}</button></div></header><label className="profile-project-search"><Search size={17}/><input type="search" aria-label="Search all profile projects" placeholder="Search a project or piscine…" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button type="button" aria-label="Clear project search" onClick={()=>setQuery('')}><X size={16}/></button>}</label>{search&&projects&&<p className="profile-project-search-note" role="status">{rows.length} matching {rows.length===1?'record':'records'} across current and past projects</p>}{!projects?<p role="status">{loading ? "Loading Reboot progress…" : "Project data is currently unavailable."}</p>:!rows.length?<p>{search?'No matching project record found in Reboot for this profile.':tab==='current'?'No current projects recorded in Reboot.':'No projects recorded in Reboot.'}</p>:<div className="profile-project-list">{rows.map(g=>{const status=statusOf(g),meta=display[status]||{label:g.status,icon:CircleHelp},Icon=meta.icon;return <article key={`${g.isPiscine?"piscine":"project"}-${g.id}`}><div className="profile-project-symbol">{g.isPiscine?<GraduationCap size={20}/>:<Code2 size={20}/>}</div><div><strong>{g.object.name}</strong>{g.isPiscine&&<small>Piscine</small>}<small>{g.path.replace('/bahrain/bh-module/','')}</small></div><span className="profile-project-status" data-status={status}><Icon size={15}/>{meta.label}</span></article>;})}</div>}</section>;
+ return <section className="profile-projects">
+   <header>
+     <h2 className="profile-panel-title"><Code2 size={20}/> Projects &amp; piscines</h2>
+     <div className="profile-project-tabs" role="group" aria-label="Project view">
+       <button aria-pressed={!search && tab==='current'} onClick={()=>{setTab('current');setQuery('')}}>
+         <Clock3 size={14}/>Current · {current.length}
+       </button>
+       <button aria-pressed={!!search || tab==='all'} onClick={()=>{setTab('all');setQuery('')}}>
+         <Layers size={14}/>All projects · {unique.length}
+       </button>
+     </div>
+   </header>
+   <label className="profile-project-search"><Search size={17}/><input type="search" aria-label="Search all profile projects" placeholder="Search a project or piscine…" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button type="button" aria-label="Clear project search" onClick={()=>setQuery('')}><X size={16}/></button>}</label>{search&&projects&&<p className="profile-project-search-note" role="status">{rows.length} matching {rows.length===1?'record':'records'} across current and past projects</p>}{!projects?<p role="status">{loading ? "Loading Reboot progress…" : "Project data is currently unavailable."}</p>:!rows.length?<p>{search?'No matching project record found in Reboot for this profile.':tab==='current'?'No current projects recorded in Reboot.':'No projects recorded in Reboot.'}</p>:<div className="profile-project-list">{rows.map(g=>{const status=statusOf(g),meta=display[status]||{label:g.status,icon:CircleHelp},Icon=meta.icon;return <article key={`${g.isPiscine?"piscine":"project"}-${g.id}`}><div className="profile-project-symbol">{g.isPiscine?<GraduationCap size={20}/>:<Code2 size={20}/>}</div><div><strong>{g.object.name}</strong>{g.isPiscine&&<small>Piscine</small>}<small>{g.path.replace('/bahrain/bh-module/','')}</small></div><span className="profile-project-status" data-status={status}><Icon size={15}/>{meta.label}</span></article>;})}</div>}</section>;
 }

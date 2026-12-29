@@ -139,18 +139,34 @@ function AwayEditor({person, initial, close, defaultMonth}: {person?:Person;init
  const valid = !!draft.user_id && draft.start_date && draft.end_date && draft.end_date>=draft.start_date && (draft.reason!=='other'||!!draft.details.trim());
  const canManage=(p:Period)=>isAdmin?p.can_manage!==false:p.can_manage===true&&p.reason!=='private';
  const displayDirectory=directory.filter(p=>(p.full_name+' '+(p.nickname||'')).toLowerCase().includes(query.toLowerCase()));
- return createPortal(<dialog ref={dialog} className="away-dialog" onCancel={e=>{e.preventDefault();if(!busy)close();}} onClick={e=>{e.stopPropagation();if(e.target===dialog.current&&!busy)close();}} onKeyDown={e=>e.stopPropagation()}>
-  <div className="away-dialog-inner"><header><AwayMark kind="schedule"/><div><h2>{draft.id?'Edit away period':'Schedule time away'}</h2><p>Keep the account active and excuse approved dates.</p></div><button className="away-icon-button" type="button" onClick={close} aria-label="Close away schedule" disabled={busy}><X size={20}/></button></header>
+ return createPortal(<dialog ref={dialog} className="away-dialog" aria-label={draft.id ? "Edit time away" : "Schedule time away"} onCancel={e=>{e.preventDefault();if(!busy)close();}} onClick={e=>{e.stopPropagation();if(e.target===dialog.current&&!busy)close();}} onKeyDown={e=>e.stopPropagation()}>
+  <div className="away-dialog-inner">
+  <header className="away-editor-heading">
+    <AwayMark kind={draft.reason}/>
+    <div>
+      <h2>{draft.id ? 'Edit' : 'Schedule'} <span>time away<svg viewBox="0 0 180 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 11 Q78 0 177 5 Q126 5 97 11"/></svg></span></h2>
+      <p>Account access stays the same.</p>
+    </div>
+    <button className="away-icon-button" type="button" onClick={close} aria-label="Close away schedule" disabled={busy}><X size={18}/></button>
+  </header>
   <form onSubmit={submit}>
-   {selected ? <div className="away-selected-person"><AwayAvatar person={selected} avatars={avatars}/><div><strong>{selected.full_name}</strong><small>{roleName(selected.role)} · {selected.is_active===false?'Inactive account':'Active account'}</small></div>{!person&&<button type="button" onClick={()=>set('user_id',0)}>Change</button>}</div> :
-    <div className="away-picker"><label htmlFor="away-person-search">Choose a supervisor or supervisee</label><div className="away-search"><Search size={16}/><input id="away-person-search" value={query} placeholder="Search by name or username" onChange={e=>setQuery(e.target.value)}/></div><div className="away-picker-list">{loading?<p>Loading people…</p>:!displayDirectory.length?<p>No matching people.</p>:displayDirectory.map(p=><button key={p.id} type="button" onClick={()=>set('user_id',p.id)}><AwayAvatar person={p} avatars={avatars}/><span><strong>{p.full_name}</strong><small>{roleName(p.role)}{p.is_active===false?' · Inactive':''}</small></span><Plus size={16}/></button>)}</div></div>}
-   <div className="away-date-fields"><label>From<input type="date" required value={draft.start_date} onChange={e=>set('start_date',e.target.value)}/></label><label>Through (inclusive)<input type="date" required min={draft.start_date} value={draft.end_date} onChange={e=>set('end_date',e.target.value)}/></label></div>
-   {draft.start_date&&draft.end_date>=draft.start_date&&<div className="away-duration-preview"><CalendarDays size={15}/>{duration(draft.start_date,draft.end_date)} calendar {duration(draft.start_date,draft.end_date)===1?"day":"days"} · Bahrain time</div>}
+   {selected ? <div className="away-selected-person"><AwayAvatar person={selected} avatars={avatars}/><div><strong>{selected.full_name}</strong><small>{selected.role==='student'?'Talent':roleName(selected.role)} · {selected.is_active===false?'Inactive account':'Active account'}</small></div>{!person&&<button type="button" onClick={()=>set('user_id',0)}>Change</button>}</div> :
+    <div className="away-picker"><label htmlFor="away-person-search">Choose a supervisor or talent</label><div className="away-search"><Search size={16}/><input id="away-person-search" value={query} placeholder="Search by name or username" onChange={e=>setQuery(e.target.value)}/></div><div className="away-picker-list">{loading?<p>Loading people…</p>:!displayDirectory.length?<p>No matching people.</p>:displayDirectory.map(p=><button key={p.id} type="button" onClick={()=>set('user_id',p.id)}><AwayAvatar person={p} avatars={avatars}/><span><strong>{p.full_name}</strong><small>{roleName(p.role)}{p.is_active===false?' · Inactive':''}</small></span><Plus size={16}/></button>)}</div></div>}
+   <div className="away-date-fields"><label>From<input type="date" required value={draft.start_date} onChange={e=>set('start_date',e.target.value)}/></label><label>Last day away<input type="date" required min={draft.start_date} value={draft.end_date} onChange={e=>set('end_date',e.target.value)}/></label></div>
+   {draft.start_date&&draft.end_date>=draft.start_date&&<div className="away-duration-preview" role="status"><CalendarDays size={15}/>{duration(draft.start_date,draft.end_date)} calendar {duration(draft.start_date,draft.end_date)===1?"day":"days"} · Bahrain time</div>}
+   {draft.start_date && draft.end_date && draft.end_date < draft.start_date && <p className="away-alert" role="alert">The last day must be on or after the start date.</p>}
    <fieldset className="away-reason-options"><legend>Reason</legend><div>{(Object.entries(reasons) as [Reason,string][]).map(([key,label])=><button type="button" className="away-reason-option" key={key} aria-pressed={draft.reason===key} onClick={()=>set('reason',key)}><AwayMark kind={key} small/><span>{label}</span>{draft.reason===key&&<Check size={14} className="away-reason-check"/>}</button>)}</div></fieldset>
    <label>{draft.reason==='other'?'Describe the reason':'Additional details (optional)'}<textarea maxLength={300} required={draft.reason==='other'} rows={2} value={draft.details} onChange={e=>set('details',e.target.value)} placeholder={draft.reason==='other'?'Enter the reason':isAdmin?'Private note for administrators':'Private note for you and administrators'}/></label>
-   <p className="away-form-note">{isAdmin?"Reasons entered by administrators are private to administrators. Supervisors can manage only their own entries for assigned talents.":"You can schedule time away for your assigned talents. Your reasons and notes are visible to you and administrators. Other entries are read-only."} Meeting targets adjust by full weeks away; mandatory attendance dates are excused. Existing records stay intact.</p>
+   <div className="away-policy">
+     <p><LockKeyhole size={14}/>{isAdmin ? 'Only admins can see reasons and notes entered by admins.' : 'Only you and admins can see your reasons and notes.'}</p>
+     <details>
+       <summary>How time away affects reports</summary>
+       <p>Full weeks away adjust meeting targets. Mandatory attendance is excused on the selected dates. Existing records stay intact.</p>
+       <p>Supervisors can manage only their own entries for assigned talents.</p>
+     </details>
+   </div>
    {error&&<p className="away-alert" role="alert">{error}</p>}{saved&&<p className="away-success" role="status">Away schedule updated. Reports will use the new dates.</p>}
-   <footer>{draft.id&&!initial&&<button type="button" className="away-secondary" onClick={()=>setDraft(blank(person?.id))}>New period</button>}<button type="submit" className="away-primary" disabled={!valid||busy||loading}>{busy?'Saving…':draft.id?'Save changes':'Schedule away'}</button></footer>
+   <footer>{draft.id > 0 && !initial &&<button type="button" className="away-secondary" onClick={()=>setDraft(blank(person?.id))}>New period</button>}<button type="submit" className="away-primary" disabled={!valid||busy||loading}>{busy ? <Clock3 size={16}/> : draft.id ? <Check size={16}/> : <CalendarRange size={16}/>}{busy?'Saving…':draft.id?'Save changes':'Schedule away'}</button></footer>
   </form>
   {person&&<section className="away-person-history">
    <h3>Scheduled &amp; previous periods <span className="away-history-count">{history.length}</span></h3>
@@ -178,7 +194,7 @@ function StaffAwayAction({id,name,nickname,role,active,profile=false}:ActionProp
  const load=useCallback(async()=>{const rows=await apiFetch('/admin/away?month='+month,{headers:auth(jwt)});if(!Array.isArray(rows))throw new Error('Away schedule unavailable.');return rows as Period[];},[jwt,month]);
  const report=useReportResource('away:'+month,load);
  const away=report.value?.some(p=>p.user_id===id&&periodStatus(p)==='Away now');
- return <div className={"away-action"+(profile?" away-profile-action":"")} onClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}><button type="button" onClick={()=>setOpen(true)} aria-label={'Manage away periods for '+name} title="Manage away schedule" data-away={!!away}>{profile?<AwayMark kind="schedule" small/>:away?<CalendarOff size={14}/>:<CalendarDays size={14}/>} {away?"Away now":profile?"Away schedule":"Away"}</button>{open&&<AwayEditor person={{id,full_name:name,nickname,role,is_active:active}} close={()=>setOpen(false)}/>}</div>;
+ return <div className={"away-action"+(profile?" away-profile-action":"")} onClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}><button type="button" onClick={()=>setOpen(true)} aria-label={'Manage away periods for '+name} title="Manage away schedule" data-away={!!away}>{away ? <CalendarOff size={profile ? 16 : 14}/> : profile ? <CalendarRange size={16}/> : <CalendarDays size={14}/>} {away?"Away now":profile?"Away schedule":"Away"}{profile && <ChevronRight size={14}/>}</button>{open&&<AwayEditor person={{id,full_name:name,nickname,role,is_active:active}} close={()=>setOpen(false)}/>}</div>;
 }
 
 export default function AwayReport({revision=0}:{revision?:number}) {

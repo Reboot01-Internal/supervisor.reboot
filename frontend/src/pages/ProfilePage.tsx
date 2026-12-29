@@ -11,7 +11,7 @@ import ProgramJourney from "../components/ProgramJourney";
 import LatestProject, { useAssignedLatestProjects } from "../components/LatestProject";
 import PiscineStatusBadges, { useAssignedPiscineStatuses } from "../components/PiscineStatusBadges";
 import ProfileProjects, { type ProjectMembership } from "../components/ProfileProjects";
-import { Check, ChevronDown, RotateCcw, Mail, Phone, TrendingUp, Layers, ListTodo, UsersRound, UserRound } from "lucide-react";
+import { CircleX, CircleHelp, Gauge, GraduationCap, ShieldCheck, ShieldUser, NotebookPen, CircleCheck, CircleDashed, Clock3, Check, ChevronDown, RotateCcw, Mail, Phone, TrendingUp, Layers, ListTodo, UsersRound, UserRound } from "lucide-react";
 import "../components/ProfileOverview.css";
 import GiteaProfileLink from "../components/GiteaProfileLink";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -609,6 +609,7 @@ export default function ProfilePage() {
     return localProfile?.user?.full_name || "Profile";
   }, [localProfile?.user?.full_name, rebootProfile?.user?.firstName, rebootProfile?.user?.lastName]);
   const roleLabel = roleDisplay(localProfile?.user?.role || role);
+  const ProfileRole = localProfile?.user.role === "student" ? GraduationCap : localProfile?.user.role === "supervisor" ? ShieldCheck : ShieldUser;
   const genderRaw = rebootProfile?.user?.gender || "";
   const genderNormalized = normalizeGender(genderRaw);
   const boardRows =
@@ -622,7 +623,7 @@ export default function ProfilePage() {
       : (localProfile?.supervisor?.boards || []).map((b) => ({
           id: b.id,
           name: b.name,
-          subtitle: `${b.students_count} talents`,
+          subtitle: `${b.students_count} ${b.students_count === 1 ? "talent" : "talents"}`,
           group: "",
         }));
   const loadedProfileMatchesTarget = !isTargetUserView || localProfile?.user?.id === targetUserID;
@@ -1064,22 +1065,19 @@ export default function ProfilePage() {
     <AdminLayout
       active={activeSection}
       title={isTargetUserView ? "User Profile" : "My Profile"}
-      subtitle={
-        isTargetUserView
-          ? "User details, role information, and assignment overview."
-          : "Personal info, role details, and assignment overview."
-      }
-      right={
-        isAdminViewingUser ? (
+      hideHeader
+    >
+      <div className="profile-toolbar">
+        {isAdminViewingUser ? (
           <BackButton onClick={() => (shouldRestoreAdminUsersState || shouldRestoreAdminBoardsState ? nav(-1) : nav(adminBackTo))} />
         ) : isSupervisorViewingStudent ? (
           <BackButton onClick={() => nav(supervisorBackTo)} />
         ) : shouldRestoreOwnBoardsState ? (
           <BackButton onClick={() => nav(-1)} />
         ) : null
-      }
-    >
-      <div style={{display:"flex",justifyContent:"flex-end",marginBottom:10}}><ProfileSyncButton/></div>
+        }
+        <ProfileSyncButton/>
+      </div>
       {confirmDialog}
       {err ? (
         <div className="mb-3 rounded-[14px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-slate-800">
@@ -1095,34 +1093,31 @@ export default function ProfilePage() {
       ) : null}
 
       {!loading && localProfile ? (
-        <div className="profile-page profile-overview mx-auto grid max-w-[1280px] gap-3 [animation:pfFade_.32s_ease]">
+        <div className="profile-page profile-overview grid min-w-0 gap-3 [animation:pfFade_.32s_ease]">
           <style>{`@keyframes pfFade{from{opacity:.2;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}`}</style>
 
-          <section className="profile-hero rounded-[18px] border border-slate-200 bg-white p-4 shadow-[0_10px_28px_rgba(15,23,42,0.05)]">
-            <div className="profile-identity">
+          <section className="profile-hero border">
+            <div className="profile-identity" data-role={localProfile.user.role}>
               <AvatarPlaceholder name={displayName} gender={genderNormalized} avatarUrl={rebootProfile?.user?.avatarUrl} />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2"><div className="min-w-0 break-words text-[26px] font-black tracking-[-0.02em] text-slate-900">{displayName}</div><RustAchievementBadge key={localProfile.user.id} count={localProfile.supervisor?.rust_completion_count} supervisorId={localProfile.user.id} supervisorName={displayName} profile/></div>
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2"><div className="profile-heading">
+                    <span className="workspace-label">Reboot / {isTargetUserView ? roleLabel + " profile" : "My profile"}</span>
+                    <h1>{displayName}<svg viewBox="0 0 180 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 11 Q78 0 177 5 Q126 5 97 11"/></svg></h1>
+                  </div><RustAchievementBadge key={localProfile.user.id} count={localProfile.supervisor?.rust_completion_count} supervisorId={localProfile.user.id} supervisorName={displayName} profile/></div>
                   <GiteaProfileLink username={localProfile.user.nickname} />
                 </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] font-bold text-slate-600">
-                  <span className="rounded-full border border-[#6d5efc]/20 bg-[#6d5efc]/10 px-2.5 py-1">
-                    {withAt(localProfile.user.nickname)}
-                  </span>
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 capitalize">
-                    {roleLabel}
-                  </span>
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1">
-                    {normalizeCohort(localProfile.user.cohort) || "No cohort"}
-                  </span>
+                <div className="profile-tags">
+                  <span>{withAt(localProfile.user.nickname)}</span>
+                  <span><ProfileRole size={15}/>{roleLabel}</span>
+                  <span><Layers size={14}/>{normalizeCohort(localProfile.user.cohort) || "No cohort"}</span>
                   {isAdminViewingUser ? <div className="away-user-actions"><AccountStatusAction id={localProfile.user.id} name={localProfile.user.full_name} role={localProfile.user.role} active={localProfile.user.is_active !== false} onChange={active=>{clearProfileCache();setLocalProfile(previous=>previous?{...previous,user:{...previous.user,is_active:active}}:previous);}}/><AwayAction id={localProfile.user.id} name={localProfile.user.full_name} nickname={localProfile.user.nickname} role={localProfile.user.role} active={localProfile.user.is_active !== false} profile/></div> : (role === "admin" || role === "supervisor") && <div className="away-user-actions"><AccountStatusBadge active={localProfile.user.is_active}/>{isSupervisorViewingStudent && localProfile.user.role === "student" && <AwayAction id={localProfile.user.id} name={localProfile.user.full_name} nickname={localProfile.user.nickname} role="student" active={localProfile.user.is_active !== false} profile assignedTalent/>}</div>}
                   {canViewPiscineStatuses && localProfile.user.role === "student" && <PiscineStatusBadges login={localProfile.user.nickname} statuses={piscineStatuses}/>}
                 </div>
               </div>
             </div>
 
-            {canViewPiscineStatuses && localProfile.user.role === "student" && <LatestProject projects={localProfile.user.reboot_details?.projects ?? (rebootLoading ? undefined : null)}/>}
+            {canViewPiscineStatuses && !localProfile.student && localProfile.user.role === "student" && <LatestProject projects={localProfile.user.reboot_details?.projects ?? (rebootLoading ? undefined : null)}/>}
 
             {isTargetUserView && canViewPiscineStatuses && localProfile.user.role === "student" && <ProfilePiscineControl key={localProfile.user.id} userId={localProfile.user.id}/>}
 
@@ -1148,13 +1143,13 @@ export default function ProfilePage() {
             <section className="profile-notes rounded-[18px] border border-slate-200 bg-white p-4 shadow-[0_10px_28px_rgba(15,23,42,0.05)]">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-[18px] font-black text-slate-900">Private notes</div>
+                  <h2 className="profile-panel-title"><NotebookPen size={18}/>Private notes</h2>
                   <div className="mt-1 text-[12px] font-bold text-slate-500">
                     Visible to admins and the currently assigned supervisor.
                   </div>
                 </div>
                 <span className="inline-flex h-7 items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-black text-slate-700">
-                  {privateNotes.length} notes
+                  {privateNotes.length} {privateNotes.length === 1 ? "note" : "notes"}
                 </span>
               </div>
 
@@ -1263,7 +1258,7 @@ export default function ProfilePage() {
                     </button>
                   ) : null}
                   <span className="inline-flex h-7 items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-black text-slate-700">
-                    {boardRows.length} boards
+                    {boardRows.length} {boardRows.length === 1 ? "board" : "boards"}
                   </span>
                 </div>
               </div>
@@ -1278,7 +1273,7 @@ export default function ProfilePage() {
                       tabIndex={0}
                       onClick={() => openBoard(b.id)}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
+                        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
                           e.preventDefault();
                           openBoard(b.id);
                         }
@@ -1389,6 +1384,7 @@ export default function ProfilePage() {
                 {canViewPiscineStatuses && assignedTalents.length > 0 && <div className="assigned-piscine-filters">
                   <div className="assigned-piscine-filter-controls">
                     {(['rust', 'js'] as const).map(track => <label key={track}>
+                      <PiscineFilterIcon status={assignedPiscineFilters[track]}/>
                       <span>{track === 'rust' ? 'Rust' : 'JS'}</span>
                       <select aria-label={`Filter assigned talents by ${track === 'rust' ? 'Rust' : 'JS'} piscine status`} disabled={!piscineStatuses[track]} value={assignedPiscineFilters[track]} onChange={event => setAssignedPiscineFilters(previous => ({ ...previous, [track]: event.target.value }))}>
                         <option value="all">{piscineStatuses[track] ? 'All statuses' : 'Loading…'}</option>
@@ -1396,7 +1392,7 @@ export default function ProfilePage() {
                       </select>
                     </label>)}
                   </div>
-                  <div className="assigned-piscine-filter-summary"><span role="status">{filteredAssignedTalents.length} of {assignedTalents.length} talents</span>{hasAssignedPiscineFilter && <button type="button" onClick={() => setAssignedPiscineFilters({ rust: 'all', js: 'all' })}>Clear filters</button>}</div>
+                  <div className="assigned-piscine-filter-summary"><span role="status">{filteredAssignedTalents.length} of {assignedTalents.length} {assignedTalents.length === 1 ? "talent" : "talents"}</span>{hasAssignedPiscineFilter && <button type="button" onClick={() => setAssignedPiscineFilters({ rust: 'all', js: 'all' })}>Clear filters</button>}</div>
                 </div>}
                 <div className="mt-3 space-y-2 overflow-y-auto pr-1 lg:max-h-[300px]">
                   {assignedTalents.length === 0 ? (
@@ -1501,7 +1497,9 @@ export default function ProfilePage() {
                 </div>
                 <div className="profile-task-list">
                   {(localProfile.tasks?.assigned_cards || []).length === 0 ? <ProfileEmpty icon={<ListTodo size={22}/>} title="No assigned tasks" detail="Tasks assigned to this user will appear here."/> : localProfile.tasks.assigned_cards.map(t => <article key={t.card_id} className="profile-task-row">
-                    <span className="profile-task-symbol"><ListTodo size={16}/></span>
+                    <span className="profile-task-symbol" data-status={t.status}>
+                      {t.status === "done" ? <CircleCheck size={17}/> : t.status === "in_progress" ? <Clock3 size={17}/> : <CircleDashed size={17}/>}
+                    </span>
                     <div className="profile-task-copy"><h3>{t.card_title}</h3><p>{t.board_name}</p><div className="profile-task-meta"><span className="profile-task-status" data-status={t.status}>{(t.status || 'open').replace(/[_-]/g, ' ')}</span><span className="profile-task-priority">{t.priority || 'medium'} priority</span>{t.subtasks_all > 0 && <span title="Checklist items completed">{t.subtasks_done}/{t.subtasks_all} checklist</span>}</div></div>
                   </article>)}
                 </div>
@@ -1894,10 +1892,18 @@ function ProfileEmpty({ icon, title, detail }: {icon: ReactNode; title: string; 
   return <div className="profile-empty"><span>{icon}</span><strong>{title}</strong><p>{detail}</p></div>;
 }
 
+function PiscineFilterIcon({ status }: { status: string }) {
+  const icons: Record<string, typeof Layers> = {
+    passed: CircleCheck, failed: CircleX, working: Clock3, not_started: CircleDashed, unknown: CircleHelp,
+  };
+  const Icon = icons[status] || Layers;
+  return <Icon size={15} data-status={status} aria-hidden="true"/>;
+}
+
 function Info({ label, value, icon }: {label: string; value: string; icon?: ReactNode}) {
-  const Icon = label === "Email" ? Mail : label === "Phone" ? Phone : label === "Gender" ? UserRound : TrendingUp;
+  const Icon = label === "Email" ? Mail : label === "Phone" ? Phone : label === "Gender" ? UserRound : label === "Audit ratio" ? Gauge : TrendingUp;
   const href = value && value !== "-" ? label === "Email" ? `mailto:${value}` : label === "Phone" ? `tel:${value.replace(/[^+0-9]/g, "")}` : undefined : undefined;
-  return <div className="profile-info"><span className="profile-info-icon"><Icon size={16}/></span><div><div className="profile-info-label">{label}</div><div className="profile-info-value">{icon}{href?<a href={href}>{value}</a>:<span>{value}</span>}</div></div></div>;
+  return <div className="profile-info" data-info={label}><span className="profile-info-icon">{icon || <Icon size={17}/>}</span><div><div className="profile-info-label">{label}</div><div className="profile-info-value">{href?<a href={href}>{value}</a>:<span>{value}</span>}</div></div></div>;
 }
 
 function AvatarPlaceholder({
@@ -1915,7 +1921,7 @@ function AvatarPlaceholder({
     : "from-[#dff2ff] via-[#e8ecff] to-[#ecf3ff]";
 
   return (
-    <div className={`relative grid h-20 w-20 flex-none place-items-center rounded-full border border-slate-200 bg-gradient-to-br ${tone}`}>
+    <div className={`profile-portrait relative grid h-20 w-20 flex-none place-items-center rounded-full border border-slate-200 bg-gradient-to-br ${tone}`}>
       <UserAvatar
         src={avatarUrl}
         alt={name}
@@ -1925,9 +1931,10 @@ function AvatarPlaceholder({
         className={`border-0 bg-gradient-to-br ${tone}`}
         previewable
       />
-      <div className="absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full border border-white bg-white shadow-sm">
-        <GenderIcon gender={gender} />
-      </div>
+      <svg viewBox="0 0 110 110" aria-hidden="true">
+        <path d="M17 29C-9 70 42 126 88 89" />
+        <path d="M80 13l3-9m5 14 10-10m-5 19 12-4"/>
+      </svg>
     </div>
   );
 }

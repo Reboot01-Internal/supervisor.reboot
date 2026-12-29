@@ -245,14 +245,6 @@
 @media(max-width:450px){.away-dialog-inner{padding:16px}.away-date-fields{gap:8px}.away-reason-option{gap:6px;padding:7px}.away-reason-option .away-mark{width:30px;height:30px}.away-dialog header h2{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.away-metric,.away-primary,.away-secondary{transition:none}.away-metric:hover{transform:none}}
 
-/* Keep the profile entry point a compact button; use the same report mark
-   and date cards within the shared scheduling popup. */
-.away-profile-action>button{gap:7px;padding:4px 9px 4px 4px;border-radius:10px;font-size:11px;line-height:1.2}
-.away-profile-action>button .away-mark{width:24px;height:24px;border-radius:7px}
-.away-profile-action>button .away-mark-glyph{width:15px;height:15px}
-.away-profile-action>button .away-mark-accent{width:10px;height:10px;border-radius:4px}
-.away-profile-action>button .away-mark-accent svg{width:7px;height:7px}
-.away-profile-action>button[data-away=true] .away-mark{--mark-bg:#fff3d9;--mark-ink:#946611;--mark-line:#e9d09a;--mark-accent-ink:#946611}
 .away-dialog{--away-subtle:#faf9fc}
 .away-person-history h3{display:flex;align-items:center;gap:7px}
 .away-history-count{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:6px;font-size:10px;background:var(--away-violet-soft);color:var(--away-violet)}
@@ -269,3 +261,79 @@
 @media(max-width:390px){.away-dialog .away-history-card-header{flex-wrap:wrap}.away-dialog .away-history-card-header>div{min-width:120px}.away-dialog .away-calendar-point{flex-wrap:wrap}.away-dialog .away-card-dates{gap:5px}}
 .away-history-readonly{display:flex;align-items:center;gap:6px;white-space:normal;font-size:11px;color:var(--away-muted);font-weight:500}
 .away-history-readonly svg{flex:none}
+
+.away-profile-action > button {
+  gap:7px;
+  padding:8px 12px;
+  border-radius:999px;
+  background:var(--profile-surface,#fff);
+  color:var(--pf-accent,#604ae6);
+  font-size:12px;
+  border-color:#8975eb40;
+}
+.away-profile-action > button:hover { box-shadow:0 3px 12px #5d48d619; }
+.away-dialog {
+  --away-violet:#604ae6;
+  --away-muted:#6c647f;
+  width:590px;
+  max-width:calc(100vw - 24px);
+  max-height:calc(100dvh - 32px);
+  border-radius:22px;
+  scrollbar-width:thin;
+}
+.away-dialog-inner { padding:18px; }
+.away-dialog .away-editor-heading {
+  border-radius:16px;
+  background:linear-gradient(110deg,#efedff 25%,transparent),radial-gradient(#ae9fea70 1px,transparent 1px) 0 0/15px 15px,#f0edff;
+  padding:16px;
+  margin-bottom:12px;
+}
+.away-editor-heading h2 span { position:relative; color:var(--away-violet); white-space:nowrap; }
+.away-editor-heading h2 svg {
+  position:absolute;
+  width:100%;
+  height:.25em;
+  bottom:-.1em;
+  left:0;
+  stroke:#a087dc;
+  fill:none;
+  stroke-width:2.5;
+  stroke-linecap:round;
+}
+.away-dialog .away-editor-heading h2 { font-size:25px; line-height:1.2; letter-spacing:-.045em; }
+.away-dialog .away-editor-heading p { margin-top:7px; }
+.away-dialog .away-editor-heading .away-icon-button {
+  background:white;
+  color:var(--away-violet);
+  border-radius:50%;
+  padding:8px;
+}
+.away-dialog form { gap:12px; }
+.away-dialog .away-selected-person { background:none; border:none; padding:0 4px; }
+.away-dialog .away-selected-person strong { overflow-wrap:anywhere; }
+.away-date-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.away-dialog .away-date-fields input[type=date], .away-dialog form textarea { min-width:0; border-radius:12px; }
+.away-dialog .away-duration-preview { color:#5947be; font-size:12px; }
+.away-dialog .away-reason-option { border-radius:13px; padding:7px 10px; font-size:12px; }
+.away-dialog .away-reason-option[aria-pressed=true] { background:#f3f0ff; border-color:#8b78ed; }
+.away-reason-option .away-mark-accent, .away-reason-option .away-mark-orbit { display:none; }
+.away-reason-option .away-mark { border:none; box-shadow:none; border-radius:50%; }
+.away-reason-check { background:var(--away-violet); color:white; border-radius:50%; padding:2px; width:17px; height:17px; }
+.away-policy { color:var(--away-muted); font-size:12px; line-height:1.45; }
+.away-policy > p { display:flex; gap:7px; align-items:flex-start; }
+.away-policy svg { flex:none; margin-top:2px; }
+.away-policy summary { cursor:pointer; color:#5947be; font-weight:600; margin-top:5px; }
+.away-policy details p { margin:6px 0; }
+.away-dialog form footer button { border-radius:999px; }
+.away-dialog form footer .away-primary { background:var(--away-violet); padding:10px 18px; }
+.away-dialog form footer .away-primary:enabled:hover { background:#503bc7; }
+.away-dialog .away-person-history { margin-top:16px; }
+@media(max-width:500px) {
+  .away-dialog-inner { padding:12px; }
+  .away-dialog .away-editor-heading { gap:8px; padding:12px; }
+  .away-dialog .away-editor-heading h2 { font-size:19px; }
+  .away-editor-heading > .away-mark { width:36px; height:36px; }
+  .away-dialog .away-reason-option { padding:7px; font-size:11px; }
+  .away-dialog .away-date-fields input[type=date] { padding:8px 5px; font-size:12px; }
+}
+@media(max-width:380px) { .away-reason-options > div { grid-template-columns:1fr; } }
