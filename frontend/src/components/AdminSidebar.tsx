@@ -165,7 +165,7 @@ export default function AdminSidebar({ active, drawer = false, darkMode = false,
           </button>
 
           <div className="workspace-section-label"><span>YOUR WORKSPACE</span><span aria-hidden="true">{ "</>" }</span></div>
-          <nav className="flex flex-col gap-2">
+          <nav aria-label="Workspace" className="flex flex-col gap-2">
           {isAdmin ? (
             <>
               <SidebarItem
@@ -224,21 +224,6 @@ export default function AdminSidebar({ active, drawer = false, darkMode = false,
               <SidebarItem
                 currentActive={active}
                 onNavigate={onNavigate}
-                id="users"
-                label="Users"
-                to="/admin/users"
-                icon={
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
-                    <path d="M16 20v-1.5A3.5 3.5 0 0 0 12.5 15h-5A3.5 3.5 0 0 0 4 18.5V20" stroke="#6d5efc" strokeWidth="2" strokeLinecap="round" />
-                    <circle cx="10" cy="8" r="3.5" stroke="#6d5efc" strokeWidth="2" />
-                    <path d="M20 20v-1.5A3.5 3.5 0 0 0 17 15.1" stroke="#6d5efc" strokeWidth="2" strokeLinecap="round" />
-                    <path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6" stroke="#6d5efc" strokeWidth="2" strokeLinecap="round" />
-                  </svg>
-                }
-              />
-              <SidebarItem
-                currentActive={active}
-                onNavigate={onNavigate}
                 id="meetings"
                 label="Meetings"
                 to="/admin/meetings"
@@ -261,6 +246,22 @@ export default function AdminSidebar({ active, drawer = false, darkMode = false,
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
                     <path d="M15 17H5l1.4-1.4A2 2 0 0 0 7 14.2V10a5 5 0 1 1 10 0v4.2a2 2 0 0 0 .6 1.4L19 17h-4Z" stroke="#6d5efc" strokeWidth="2" strokeLinejoin="round" />
                     <path d="M10 20a2 2 0 0 0 4 0" stroke="#6d5efc" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                }
+              />
+              <div className="workspace-section-label">Management</div>
+              <SidebarItem
+                currentActive={active}
+                onNavigate={onNavigate}
+                id="users"
+                label="Users"
+                to="/admin/users"
+                icon={
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
+                    <path d="M16 20v-1.5A3.5 3.5 0 0 0 12.5 15h-5A3.5 3.5 0 0 0 4 18.5V20" stroke="#6d5efc" strokeWidth="2" strokeLinecap="round" />
+                    <circle cx="10" cy="8" r="3.5" stroke="#6d5efc" strokeWidth="2" />
+                    <path d="M20 20v-1.5A3.5 3.5 0 0 0 17 15.1" stroke="#6d5efc" strokeWidth="2" strokeLinecap="round" />
+                    <path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6" stroke="#6d5efc" strokeWidth="2" strokeLinecap="round" />
                   </svg>
                 }
               />

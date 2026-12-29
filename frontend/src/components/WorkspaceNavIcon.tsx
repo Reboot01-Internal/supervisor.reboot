@@ -1,12 +1,14 @@
-import { PanelsTopLeft, Columns3, Network, CalendarClock, Radio, ChartNoAxesCombined, ContactRound } from "lucide-react";
+import { PanelsTopLeft, Columns3, UsersRound, CalendarDays, Bell, ClipboardCheck, Presentation, ChartNoAxesCombined, ContactRound } from "lucide-react";
 
 const icons = {
   Dashboard: PanelsTopLeft,
   Boards: Columns3,
-  Users: Network,
+  Users: UsersRound,
   Supervisors: ContactRound,
-  Meetings: CalendarClock,
-  Notifications: Radio,
+  Meetings: CalendarDays,
+  Notifications: Bell,
+  Whiteboard: Presentation,
+  "Mandatory Attendance": ClipboardCheck,
   Reports: ChartNoAxesCombined,
 };
 

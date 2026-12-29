@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import SidebarAccount from "./SidebarAccount";
 import WorkspaceNavIcon from "./WorkspaceNavIcon";
 import React, { useEffect, useState } from "react";
@@ -87,6 +88,7 @@ export default function AdminLayout({
   const { isAdmin, isSupervisor, login, email, logout } = useAuth();
   const { hasUnread } = useNotifications();
   const [adminSidebarOpen, setAdminSidebarOpen] = useState(false);
+  const [desktopOpen, setDesktopOpen] = useState(true);
   const darkMode = false;
   const baseName = login || email || "User";
   const avatarLogin = String(login || String(email || "").split("@")[0] || "").trim();
@@ -245,14 +247,17 @@ export default function AdminLayout({
   return (
     <div className={cn(darkMode && "admin-dark", "app-frame min-h-screen bg-[#f4f6fb] text-slate-900")}>
       <WorkspaceBackground language={backgroundLanguage}/>
-      <div
-        className={cn(
-          "grid min-h-screen min-w-0",
-          isAdmin
-            ? "grid-cols-[242px_1fr] gap-5 max-[1050px]:grid-cols-1"
-            : "grid-cols-[242px_1fr] gap-5 max-[1050px]:grid-cols-1"
-        )}
-      >
+      <div className={cn("grid min-h-screen min-w-0 grid-cols-1", desktopOpen && "min-[1051px]:grid-cols-[242px_1fr] min-[1051px]:gap-5")}>
+        <button
+          type="button"
+          className="desktop-sidebar-toggle"
+          aria-expanded={desktopOpen}
+          aria-label={desktopOpen ? "Hide sidebar" : "Show sidebar"}
+          title={desktopOpen ? "Hide sidebar" : "Show sidebar"}
+          onClick={() => setDesktopOpen(open => !open)}
+        >
+          {desktopOpen ? <ChevronLeft size={18}/> : <ChevronRight size={18}/>}
+        </button>
         <>
   <button
     type="button"
@@ -266,7 +271,7 @@ export default function AdminLayout({
     </svg>
   </button>
 
-  {isAdmin ? (
+  {desktopOpen && isAdmin ? (
     <div className="max-[1050px]:hidden">
       <AdminSidebar
         active={active}
@@ -415,7 +420,7 @@ export default function AdminLayout({
     </div>
   ) : null}
 </>
-        {!isAdmin ? nonAdminNav : null}
+        {desktopOpen && !isAdmin ? nonAdminNav : null}
 
         <main className={cn("app-main min-w-0 px-[22px] pb-[22px] pt-[34px]", "pl-0 max-[1050px]:px-[22px] max-[1050px]:pt-[72px] max-[520px]:px-3")}>
           {!hideHeader && <header className="app-page-header mb-5 flex items-start justify-between gap-3 max-[1050px]:flex-col">
