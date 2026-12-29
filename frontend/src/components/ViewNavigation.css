@@ -6,3 +6,21 @@
 .admin-dark .board-view-navigation { border-color: #334155; }
 .admin-dark .board-view-navigation button { color: #a8b5c9; }
 .admin-dark .board-view-navigation button.is-active { color: #b4aaff; border-color: #b4aaff; }
+
+:is(.boards-page,.board-detail-page) .board-view-navigation {
+  border: 1px solid #e5e1f1;
+  border-radius: 14px;
+  padding: 4px;
+  gap: 3px;
+  background: #fff;
+}
+:is(.boards-page,.board-detail-page) .board-view-navigation button {
+  margin: 0;
+  padding: 10px 14px;
+  color: #5d6179;
+  border: 0;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 10px;
+}
+:is(.boards-page,.board-detail-page) .board-view-navigation button:is(:hover,.is-active) { background: #edeaff; color: #5643c6; }

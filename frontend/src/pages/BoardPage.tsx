@@ -1,10 +1,11 @@
+import WorkspacePageHeading from "../components/WorkspacePageHeading";
 import "../components/ReassignDialog.css";
 import { projectForBoard } from "../lib/boardProjects";
 import { readSavedColors, saveListColor } from "../lib/savedListColors";
 import "./BoardWorkspace.css";
 import DuplicateBoardDialog from "../components/DuplicateBoardDialog";
 import "../components/ViewNavigation.css";
-import { Columns3, CalendarDays, ArrowLeft, Plus, X, ArrowUpRight, Check, Palette, RotateCcw, Pencil, Copy } from "lucide-react";
+import { GripVertical, ListChecks, Columns3, CalendarDays, ArrowLeft, Plus, X, ArrowUpRight, Check, Palette, RotateCcw, Pencil, Copy } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import AdminLayout from "../components/AdminLayout";
@@ -370,6 +371,7 @@ function CardItem({
       ref={sortable.setNodeRef}
       style={style}
       onDoubleClick={() => onOpen(card.id)}
+      data-done={isDone}
       title="Double click to open"
       className={[
         "boardCardIn select-none rounded-xl border bg-white shadow-sm transition",
@@ -391,9 +393,9 @@ function CardItem({
             ].join(" ")}
             {...sortable.attributes}
             {...sortable.listeners}
-            title="Drag"
+            aria-label={`Move ${card.title}`} title="Drag"
           >
-            <span className="text-slate-500 text-sm leading-none">⋮⋮</span>
+            <GripVertical size={17} aria-hidden="true"/>
           </button>
         )}
 
@@ -426,7 +428,7 @@ function CardItem({
 
             <div
               className={[
-                "max-w-full overflow-hidden break-words font-extrabold leading-snug text-slate-900 transition",
+                "task-card-title max-w-full overflow-hidden break-words font-extrabold leading-snug text-slate-900 transition",
                 "[display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical]",
                 isDone ? "text-slate-500 line-through decoration-slate-300" : "",
               ].join(" ")}
@@ -436,7 +438,7 @@ function CardItem({
           </div>
 
           {/* completion + priority */}
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="task-card-controls mt-2 flex flex-wrap gap-2">
             <button
               type="button"
               disabled={isOverlay || !canMarkDone}
@@ -464,7 +466,7 @@ function CardItem({
           {/* progress */}
           {preview && preview.total > 0 && (
             <div className="mt-2">
-              <div className="h-2 rounded-full bg-slate-200/70 overflow-hidden">
+              <div className="task-check-meter" role="progressbar" aria-label="Checklist progress" aria-valuenow={progressPct}>
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-blue-600/90 to-blue-400/70 transition-[width] duration-200"
                   style={{ width: `${progressPct}%` }}
@@ -474,11 +476,11 @@ function CardItem({
           )}
 
           {/* meta */}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          {(due || (preview && preview.total > 0)) && <div className="task-card-meta mt-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               {preview && preview.total > 0 && (
                 <span className="card-progress-label h-7 px-2.5 inline-flex items-center rounded-full border border-slate-200 bg-slate-50 text-xs font-extrabold text-slate-700">
-                  {preview.done}/{preview.total}
+                  <ListChecks size={14} aria-hidden="true"/>{preview.done}/{preview.total}
                 </span>
               )}
 
@@ -496,6 +498,12 @@ function CardItem({
               )}
             </div>
 
+          </div>}
+
+          <div className="task-card-footer">
+            {!isOverlay && (
+              <button type="button" className="board-card-open" onClick={()=>onOpen(card.id)} onDoubleClick={e=>e.stopPropagation()}>Open card <ArrowUpRight size={13}/></button>
+            )}
             <div className="ml-auto flex shrink-0 items-center">
               {(preview?.assignees ?? []).slice(0, 3).map((a, idx) => (
                 <div
@@ -510,7 +518,7 @@ function CardItem({
                     src={avatarByUserID[a.user_id] || ""}
                     alt={a.full_name}
                     fallback={initials(a.full_name)}
-                    sizeClass="h-10 w-10"
+                    sizeClass="h-8 w-8"
                     textClass="text-[12px]"
                     className="border-2 border-white bg-slate-100 shadow-[0_4px_10px_rgba(15,23,42,0.12)]"
                   />
@@ -521,16 +529,12 @@ function CardItem({
                 </div>
               ))}
               {(preview?.assignees?.length ?? 0) > 3 && (
-                <div className="-ml-3 h-10 w-10 rounded-full border-2 border-white bg-slate-100 grid place-items-center text-[12px] font-extrabold text-slate-700 shadow-[0_4px_10px_rgba(15,23,42,0.12)]">
+                <div className="-ml-3 h-8 w-8 rounded-full border-2 border-white bg-slate-100 grid place-items-center text-[12px] font-extrabold text-slate-700 shadow-[0_4px_10px_rgba(15,23,42,0.12)]">
                   +{preview!.assignees.length - 3}
                 </div>
               )}
             </div>
           </div>
-
-          {!isOverlay && (
-            <button type="button" className="board-card-open" onClick={()=>onOpen(card.id)} onDoubleClick={e=>e.stopPropagation()}>Open card <ArrowUpRight size={13}/></button>
-          )}
         </div>
       </div>
     </div>
@@ -713,7 +717,10 @@ function ListColumn({
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="list-tools flex items-center gap-1.5">
+          {canManage && <button type="button" className="list-palette-trigger" aria-label={`Edit ${list.title} appearance`}
+            title="List appearance" aria-expanded={paletteOpen} onClick={openPalette}
+            onDoubleClick={event=>event.stopPropagation()}><Palette size={15}/></button>}
           {canAddCard && (
             <>
               <button
@@ -781,7 +788,7 @@ function ListColumn({
         </SortableContext>
 
         {cards.length === 0 && (
-          <div className="text-slate-500 text-sm px-1 py-2">Drop cards here</div>
+          <div className="board-drop-hint">Drop cards here</div>
         )}
       </div>
     </div>
@@ -1478,7 +1485,12 @@ export default function BoardPage() {
     <AdminLayout
       backgroundLanguage={boardLanguage}
       active={layoutActive}
-      title={
+      hideHeader
+      title={pageTitle}
+    >
+      <WorkspacePageHeading
+        label="Project board"
+        title={
         isEditingBoardTitle ? (
           <input
             autoFocus
@@ -1503,18 +1515,26 @@ export default function BoardPage() {
           <button
             type="button"
             onDoubleClick={startBoardRename}
-            className="max-w-full truncate text-left text-[28px] font-black tracking-[-0.6px] text-slate-900"
+            className="board-title-trigger max-w-full text-left text-[28px] font-black tracking-[-0.6px] text-slate-900"
             title={canManage ? "Double click to edit board name" : pageTitle}
           >
             <span className="workspace-heading" data-language={boardLanguage}>
               {boardLanguage !== "custom" && <span className="workspace-language-icon" aria-label={`${boardLanguage === "js" ? "JavaScript" : boardLanguage === "go" ? "Go" : "Rust"} module`}><span /></span>}
               <span className="workspace-heading-name">{pageTitle}</span>
+              <svg className="heading-stroke" viewBox="0 0 180 14" aria-hidden="true">
+                <path d="M3 11 Q78 0 177 5 Q126 5 97 11" />
+              </svg>
             </span>
           </button>
         )
       }
-      subtitle="Drag cards across lists. Double click a card to open."
-      right={
+      summary={data ? <span className="board-overview">
+        <span>{listsSorted.length} {listsSorted.length === 1 ? "list" : "lists"}</span>
+        <span>{boardStats.total} {boardStats.total === 1 ? "card" : "cards"}</span>
+        <span className="board-overview-done"><CircleCheckIcon size={14}/>{boardStats.done} done</span>
+        <span className={boardStats.overdue ? "board-overview-late" : ""}>{boardStats.overdue} overdue</span>
+      </span> : null}
+      >
         <div className="workspace-header-actions flex flex-wrap items-center justify-end gap-2">
           {canManage ? (
             <button type="button" className="board-detail-icon-button h-10 w-10 grid place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100" title="Duplicate board" aria-label="Duplicate board" onClick={() => setDuplicateOpen(true)}>
@@ -1577,8 +1597,7 @@ export default function BoardPage() {
             <ArrowLeft size={15} aria-hidden="true" /> Boards
           </button>
         </div>
-      }
-    >
+      </WorkspacePageHeading>
       <CardModal
         open={isCardModalOpen}
         cardId={openCardId}
@@ -1785,6 +1804,7 @@ export default function BoardPage() {
 
       {!loading && data && (
         <div className="board-detail-page grid gap-4" data-language={boardLanguage}>
+          <div className="board-workspace-tools">
           <nav className="board-view-navigation" aria-label="Board view">
             {(["board", "calendar"] as const).map(option => {
               const Icon = option === "board" ? Columns3 : CalendarDays;
@@ -1793,28 +1813,12 @@ export default function BoardPage() {
               </button>;
             })}
           </nav>
-          <div className="board-detail-toolbar rounded-[18px] border border-slate-200 bg-white p-3 shadow-[0_10px_25px_rgba(15,23,42,0.06)]">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="h-8 px-3 inline-flex items-center rounded-full border border-[#6d5efc]/20 bg-[#6d5efc]/10 text-[12px] font-extrabold text-slate-700">
-                {listsSorted.length} Lists
-              </span>
-              <span className="h-8 px-3 inline-flex items-center rounded-full border border-slate-200 bg-slate-50 text-[12px] font-extrabold text-slate-700">
-                {boardStats.total} Cards
-              </span>
-              <span className="board-detail-status-done h-8 px-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-[12px] font-extrabold text-emerald-700">
-                <CircleCheckIcon size={12} />
-                {boardStats.done} Done
-              </span>
-              <span className="board-detail-status-overdue h-8 px-3 inline-flex items-center rounded-full border border-rose-200 bg-rose-50 text-[12px] font-extrabold text-rose-700">
-                {boardStats.overdue} Overdue
-              </span>
-            </div>
-
+            {view === "board" && <span className="board-usage">{canContribute ? "Drag cards between lists or double-click to open." : "Double-click a card to open it."}</span>}
             {canContribute && (listComposerOpen ? <form onSubmit={createList} className="board-list-composer">
               <input autoFocus aria-label="New list name" placeholder="List name…" value={newListTitle} onChange={e=>setNewListTitle(e.target.value)} onKeyDown={e=>{if(e.key==='Escape'&&!creatingList)setListComposerOpen(false);}} disabled={creatingList}/>
               <button type="submit" disabled={creatingList||!newListTitle.trim()}>{creatingList?'Adding…':'Add list'}</button>
               <button type="button" className="composer-dismiss" aria-label="Cancel new list" disabled={creatingList} onClick={()=>setListComposerOpen(false)}><X size={16}/></button>
-            </form> : <button type="button" className="board-new-list" onClick={()=>setListComposerOpen(true)}><Plus size={16}/>New list</button>)}
+            </form> : <button type="button" className="board-new-list workspace-primary" onClick={()=>setListComposerOpen(true)}><Plus size={16}/>New list</button>)}
           </div>
 
           {view === "calendar" ? <BoardCalendar key={boardID} cards={data.cards} lists={listsSorted} previews={previews} avatarByUserID={avatarByUserID} onOpenCard={onOpenCard} /> : (
@@ -1825,7 +1829,7 @@ export default function BoardPage() {
             onDragEnd={canContribute ? onDragEnd : undefined}
           >
             <div className="board-canvas overflow-x-auto pb-2 rounded-[18px] border border-slate-200 bg-[linear-gradient(180deg,#f7f8ff_0%,#eef1f8_100%)] p-3">
-              <div className="flex gap-4 items-start min-h-[380px]">
+              <div className="board-lanes flex gap-4 items-start min-h-[380px]">
                 {listsSorted.map((l, colIdx) => (
                   <ListColumn
                     key={l.id}
@@ -1848,16 +1852,10 @@ export default function BoardPage() {
                 ))}
 
                 {listsSorted.length === 0 && (
-                  <div className="w-[332px] shrink-0 rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                    <div className="px-3 py-3 border-b border-slate-200">
-                      <div className="flex items-center gap-2">
-                        <div className="font-extrabold text-slate-900">No lists yet</div>
-                        <span className="h-6 px-2 rounded-full border border-slate-200 bg-slate-50 text-xs font-extrabold text-slate-600">
-                          0
-                        </span>
-                      </div>
-                    </div>
-                    <div className="p-3 text-slate-500 text-sm">Add your first list above.</div>
+                  <div className="board-empty">
+                    <Columns3 size={32} aria-hidden="true"/>
+                    <h2>No lists yet</h2>
+                    {canContribute && <p>Choose New list to start organizing your cards.</p>}
                   </div>
                 )}
               </div>

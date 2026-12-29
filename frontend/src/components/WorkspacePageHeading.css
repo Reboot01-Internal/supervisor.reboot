@@ -25,8 +25,8 @@
   margin: 5px 0 13px;
   overflow-wrap: anywhere;
 }
-.dashboard-heading h1 span { position: relative; color: #604add; }
-.dashboard-heading svg:not(.lucide) {
+.dashboard-heading h1 > span { position: relative; color: #604add; }
+.dashboard-heading .heading-stroke {
   position: absolute;
   width: 100%;
   height: .25em;
@@ -56,10 +56,10 @@
   background: linear-gradient(115deg,#25223e,#37315b);
   color: #faf9ff;
 }
-.admin-dark .dashboard-heading :is(.workspace-label,h1 span) { color: #c3baff; }
+.admin-dark .dashboard-heading :is(.workspace-label,h1 > span) { color: #c3baff; }
 .admin-dark .dashboard-heading p { color: #dedbf0; }
 @media (prefers-reduced-motion:no-preference) {
-  .dashboard-heading path:not(.lucide *) { stroke-dasharray: 270; animation: workspace-stroke .65s ease-out; }
+  .dashboard-heading .heading-stroke path { stroke-dasharray: 270; animation: workspace-stroke .65s ease-out; }
 }
 @keyframes workspace-stroke { from { stroke-dashoffset: 270; } }
 @media (max-width:600px) {

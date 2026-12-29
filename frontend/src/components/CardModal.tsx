@@ -1411,7 +1411,7 @@ export default function CardModal({
                         <div className="mt-1.5">
                           <div className="h-1.5 overflow-hidden rounded-full bg-slate-900/10">
                             <div
-                              className="h-full rounded-full bg-gradient-to-r from-blue-600/90 to-sky-500/60 transition-[width] duration-200"
+                              className="h-full rounded-full bg-gradient-to-r from-[#b7a4fc] to-[#7055de] transition-[width] duration-200"
                               style={{ width: `${progress.pct}%` }}
                             />
                           </div>

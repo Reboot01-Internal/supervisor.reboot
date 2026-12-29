@@ -138,3 +138,27 @@
   color: #756b87;
 }
 .card-view-close:hover { background: #f3f1f6; }
+
+.card-editor-modal > div > div > div:first-child {
+  background: linear-gradient(100deg,#f2efff 20%,transparent),
+    radial-gradient(#c2b4eb66 1px,transparent 1px) 0 0 / 15px 15px,#f5f3ff;
+  padding: 18px 22px;
+}
+.card-editor-modal .card-modal-heading { font-size: 20px; letter-spacing: -.04em; color: #24213d; }
+.card-editor-modal .card-editor-scroll { max-height: 70dvh; }
+.card-editor-modal .card-editor-properties { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 0 12px; }
+.card-editor-properties > .card-modal-section:first-child { grid-column: 1 / -1; }
+.card-editor-modal .card-editor-properties :is(input,select) { height: 40px; font-size: 14px; padding-inline: 10px; }
+.card-editor-modal .card-editor-section-title { color: #484266; font-weight: 650; font-size: 14px; }
+.card-editor-modal .card-editor-conversation { background: #f8f7fd; }
+.card-editor-modal > div > div > div:last-child > button:last-child:not(.card-view-close) {
+  border-radius: 26px;
+  padding-inline: 20px;
+  background: #604ae3;
+  color: #fff;
+}
+.card-editor-modal :is(button,input,textarea,select):focus-visible { outline: 2px solid #8873ed; outline-offset: 2px; }
+@media(max-width:420px) {
+  .card-editor-modal .card-editor-properties { grid-template-columns: minmax(0,1fr); }
+  .card-editor-modal .card-modal-heading { font-size: 17px; }
+}
