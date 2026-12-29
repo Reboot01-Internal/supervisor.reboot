@@ -178,7 +178,7 @@ function StaffAwayAction({id,name,nickname,role,active,profile=false}:ActionProp
  const load=useCallback(async()=>{const rows=await apiFetch('/admin/away?month='+month,{headers:auth(jwt)});if(!Array.isArray(rows))throw new Error('Away schedule unavailable.');return rows as Period[];},[jwt,month]);
  const report=useReportResource('away:'+month,load);
  const away=report.value?.some(p=>p.user_id===id&&periodStatus(p)==='Away now');
- return <div className={"away-action"+(profile?" away-profile-action":"")} onClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}><button type="button" onClick={()=>setOpen(true)} aria-label={'Manage away periods for '+name} title="Manage away schedule" data-away={!!away}>{profile?<AwayMark kind="schedule" small/>:<CalendarOff size={14}/>} {away?"Away now":profile?"Away schedule":"Away"}</button>{open&&<AwayEditor person={{id,full_name:name,nickname,role,is_active:active}} close={()=>setOpen(false)}/>}</div>;
+ return <div className={"away-action"+(profile?" away-profile-action":"")} onClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}><button type="button" onClick={()=>setOpen(true)} aria-label={'Manage away periods for '+name} title="Manage away schedule" data-away={!!away}>{profile?<AwayMark kind="schedule" small/>:away?<CalendarOff size={14}/>:<CalendarDays size={14}/>} {away?"Away now":profile?"Away schedule":"Away"}</button>{open&&<AwayEditor person={{id,full_name:name,nickname,role,is_active:active}} close={()=>setOpen(false)}/>}</div>;
 }
 
 export default function AwayReport({revision=0}:{revision?:number}) {

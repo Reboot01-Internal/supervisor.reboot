@@ -1,7 +1,9 @@
+import { GraduationCap, ShieldCheck, Layers, Layers2, ListChecks, UserRoundSearch, UsersRound, ArrowUpRight, X } from "lucide-react";
+import WorkspacePageHeading, { WorkspaceCounts } from "../components/WorkspacePageHeading";
 import RustAchievementBadge from "../components/RustAchievementBadge";
 import { AwayAction } from "../components/AwaySchedule";
 import AccountStatusAction from "../components/AccountStatusAction";
-import { DirectoryCard, DirectoryCounter as Counter, DirectorySearch } from "../components/UserDirectory";
+import { DirectoryCard, DirectoryState, StatusFilterIcon, DirectorySearch } from "../components/UserDirectory";
 import "../components/UserDirectory.css";
 import { searchRebootUsers } from "../lib/rebootUserImport";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -450,6 +452,9 @@ export default function AdminUsersPage() {
     };
   }, [lookup, createRole, createOpen]);
 
+  const RoleFilterIcon = role === "student" ? GraduationCap : role === "supervisor" ? ShieldCheck : UsersRound;
+  const CohortFilterIcon = cohort === "all" ? Layers : Layers2;
+
   const counters = useMemo(() => {
     const sup = visibleRows.filter((r) => r.role === "supervisor").length;
     const stu = visibleRows.filter((r) => r.role === "student").length;
@@ -618,43 +623,23 @@ export default function AdminUsersPage() {
   return (
     <>
       {confirmDialog}
-      <AdminLayout
-        active="users"
-        title="Users"
-        subtitle="Browse users and build a clean create queue from Reboot."
-        right={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setCreateOpen((prev) => {
-                  const next = !prev;
-                  if (!next) resetCreateFlow();
-                  return next;
-                });
-              }}
-              className="inline-flex h-10 items-center gap-2 rounded-2xl border border-[#6d5efc]/18 bg-white/90 px-3.5 text-[13px] font-black text-[#6d5efc] shadow-[0_10px_24px_rgba(15,23,42,0.06)] transition hover:-translate-y-[1px] hover:border-[#6d5efc]/28 hover:bg-[#f7f5ff]"
-            >
-              <UserPlusIcon size={15} />
-              {createOpen ? "Close create users" : "Create users"}
-            </button>
-                 <div className="flex items-center gap-2">
-<button
-  className="inline-flex h-10 items-center gap-2 rounded-2xl border border-[#6d5efc]/18 bg-white/90 px-3.5 text-[13px] font-black text-[#6d5efc] shadow-[0_10px_24px_rgba(15,23,42,0.06)] transition hover:-translate-y-[1px] hover:border-[#6d5efc]/28 hover:bg-[#f7f5ff]"
-  onClick={() =>
-    nav("/admin/assign", {
-      state: { from: "users", backTo: "/admin/users" },
-    })
-  }
->
-  <UserPlusIcon size={15} />
-  Assign Talents
-</button>
-          {/* <BackButton onClick={() => nav("/admin")} /> */}
+      <AdminLayout active="users" title="Users" hideHeader>
+      <WorkspacePageHeading label="Admin space" title="User " accent="directory"
+        summary={loading ? "Loading users…" : err ? "User totals unavailable." :
+          <WorkspaceCounts items={[[counters.all, "result"], [counters.sup, "supervisor"], [counters.stu, "talent"]]} />}>
+        <div className="directory-actions">
+          <button type="button" onClick={() => nav("/admin/assign", { state: { from: "users", backTo: "/admin/users" } })}>
+            Assign talents <ArrowUpRight size={16}/>
+          </button>
+          <button type="button" aria-expanded={createOpen} onClick={() => {
+            if (createOpen) resetCreateFlow();
+            setCreateOpen(!createOpen);
+          }}>
+            {createOpen ? <X size={16}/> : <UserPlusIcon size={16}/>}
+            {createOpen ? "Close setup" : "Create users"}
+          </button>
         </div>
-          </div>
-        }
-      >
+      </WorkspacePageHeading>
       <div className="users-page">
       {err ? (
         <div className="mb-3 rounded-[14px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] font-semibold text-red-700">
@@ -663,7 +648,7 @@ export default function AdminUsersPage() {
       ) : null}
 
       {createOpen ? (
-        <section className="users-create-panel mb-4 rounded-[20px] border border-slate-200/80 bg-white/82 p-3 shadow-[0_10px_28px_rgba(15,23,42,0.06)] backdrop-blur sm:p-4">
+        <section className="users-create-panel" aria-label="Create users">
           {createErr ? (
             <div className="mb-3 rounded-[14px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] font-semibold text-red-700">
               {createErr}
@@ -676,27 +661,17 @@ export default function AdminUsersPage() {
           ) : null}
 
           <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <section className="users-create-card min-w-0 rounded-[18px] border border-slate-200/80 bg-white/88 p-3 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
-              <div className="mb-3 flex items-start justify-between gap-3">
+            <section className="users-create-card">
+              <div className="setup-heading">
                 <div>
-                  <div className="text-[16px] font-black text-slate-900">Find users</div>
+                  <h2><UserRoundSearch size={18}/>Find people</h2>
                   <div className="mt-1 text-[12px] font-bold text-slate-500">
-                    Type a nickname or email and add the closest matches to your queue.
+                    Choose a role, then search Reboot.
                   </div>
                 </div>
-                <div className="inline-flex items-center gap-1 rounded-2xl border border-slate-200 bg-white/90 p-1 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+                <div className="setup-roles" role="group" aria-label="New account role">
                   {(["supervisor", "student"] as const).map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => setCreateRole(r)}
-                      className={[
-                        "inline-flex h-10 items-center gap-2 rounded-[14px] border border-transparent px-3.5 text-[13px] font-black outline-none transition duration-200 focus-visible:border-[#6d5efc]/18 focus-visible:ring-4 focus-visible:ring-[#6d5efc]/10",
-                        createRole === r
-                          ? "border-[#6d5efc]/18 bg-white text-[#6d5efc] shadow-[0_8px_18px_rgba(15,23,42,0.05)]"
-                          : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
-                      ].join(" ")}
-                    >
+                    <button key={r} type="button" aria-pressed={createRole === r} onClick={() => setCreateRole(r)}>
                       <span className="users-role-switch-icon grid h-6 w-6 place-items-center rounded-full">
                         <RoleIcon role={r} />
                       </span>
@@ -712,7 +687,7 @@ export default function AdminUsersPage() {
                 </span>
                 <input
                   className="h-12 w-full rounded-2xl border border-slate-200 bg-white/95 pl-11 pr-4 text-[14px] font-semibold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#6d5efc]/35 focus:ring-4 focus:ring-[#6d5efc]/10"
-                  placeholder="Search nickname or email..."
+                  aria-label="Search Reboot by nickname or email" placeholder="Nickname or email…"
                   value={lookup}
                   onChange={(e) => setLookup(e.target.value)}
                   autoComplete="off"
@@ -720,8 +695,8 @@ export default function AdminUsersPage() {
               </div>
 
               {lookup.trim().length < 2 ? (
-                <div className="rounded-[14px] border border-dashed border-slate-200 bg-slate-50/80 px-3 py-3 text-[13px] font-semibold text-slate-500">
-                  Start with at least 2 characters and we’ll show the closest Reboot matches here.
+                <div className="setup-hint">
+                  Enter at least 2 characters to find matches.
                 </div>
               ) : searching ? (
                 <div className="rounded-[14px] border border-slate-200 bg-slate-50/80 px-3 py-3 text-[13px] font-semibold text-slate-500">
@@ -789,12 +764,12 @@ export default function AdminUsersPage() {
               )}
             </section>
 
-            <section className="users-create-card min-w-0 rounded-[18px] border border-slate-200/80 bg-white/88 p-3 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
-              <div className="mb-3 flex items-start justify-between gap-3">
+            <section className="users-create-card">
+              <div className="setup-heading">
                 <div>
-                  <div className="text-[16px] font-black text-slate-900">Ready to add</div>
+                  <h2><UsersRound size={18}/>Review selection</h2>
                   <div className="mt-1 text-[12px] font-bold text-slate-500">
-                    Build your list here, remove anyone you want, then add them together.
+                    Check each person’s role before adding them.
                   </div>
                 </div>
                 <div className="users-count-pill grid h-9 min-w-9 place-items-center rounded-full border border-[#6d5efc]/18 bg-[#f7f5ff] px-2 text-[12px] font-black text-[#6d5efc]">
@@ -802,28 +777,9 @@ export default function AdminUsersPage() {
                 </div>
               </div>
 
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={createQueuedUsers}
-                  disabled={creatableQueue.length === 0 || creating}
-                  className="inline-flex h-10 items-center rounded-full border border-[#6d5efc]/18 bg-white px-4 text-[13px] font-black text-[#6d5efc] shadow-[0_10px_24px_rgba(15,23,42,0.05)] transition hover:-translate-y-[1px] hover:border-[#6d5efc]/28 hover:bg-[#f7f5ff] disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
-                >
-                  {creating ? "Adding..." : `Add selected ${creatableQueue.length}`}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQueue([])}
-                  disabled={queue.length === 0 || creating}
-                  className="inline-flex h-10 items-center rounded-full border border-slate-200 bg-white px-4 text-[13px] font-black text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Clear
-                </button>
-              </div>
-
               {queue.length === 0 ? (
-                <div className="rounded-[14px] border border-dashed border-slate-200 bg-slate-50/80 px-3 py-3 text-[13px] font-semibold text-slate-500">
-                  Your queued users will appear here as soon as you press the `+` button.
+                <div className="setup-hint">
+                  <UsersRound size={20}/> Use the + beside a match to add them here.
                 </div>
               ) : (
                 <div className="grid gap-2">
@@ -889,6 +845,13 @@ export default function AdminUsersPage() {
                   })}
                 </div>
               )}
+              <div className="setup-submit">
+                <button type="button" onClick={createQueuedUsers} disabled={!creatableQueue.length || creating}>
+                  <UserPlusIcon size={16}/>
+                  {creating ? "Adding…" : creatableQueue.length ? `Add ${creatableQueue.length} ${creatableQueue.length === 1 ? "user" : "users"}` : "Add users"}
+                </button>
+                <button type="button" onClick={() => setQueue([])} disabled={!queue.length || creating}>Clear</button>
+              </div>
             </section>
           </div>
         </section>
@@ -898,7 +861,7 @@ export default function AdminUsersPage() {
         <div className="directory-overview-row">
         <div className="directory-toolbar">
         <DirectorySearch value={q} onChange={setQ} />
-          <label className="directory-filter"><span>Role</span><select aria-label="Filter by role"
+          <label className="directory-filter"><RoleFilterIcon size={15} aria-hidden="true"/><span>Role</span><select aria-label="Filter by role"
             className="h-11 rounded-[14px] border border-slate-200 bg-slate-50 px-3 text-[13px] font-black text-slate-900 outline-none focus:border-[#6d5efc]/35 focus:bg-white focus:ring-4 focus:ring-[#6d5efc]/12"
             value={role}
             onChange={(e) => setRole(e.target.value as "all" | "supervisor" | "student")}
@@ -907,7 +870,7 @@ export default function AdminUsersPage() {
             <option value="supervisor">Supervisors</option>
             <option value="student">Talents</option>
           </select></label>
-          <label className="directory-filter"><span>Cohort</span><select
+          <label className="directory-filter"><CohortFilterIcon size={15} aria-hidden="true"/><span>Cohort</span><select
             className="h-11 rounded-[14px] border border-slate-200 bg-slate-50 px-3 text-[13px] font-black text-slate-900 outline-none focus:border-[#6d5efc]/35 focus:bg-white focus:ring-4 focus:ring-[#6d5efc]/12"
             aria-label="Filter by cohort"
             value={cohort}
@@ -921,11 +884,11 @@ export default function AdminUsersPage() {
             ))}
           </select></label>
 
-          <label className="directory-filter"><span>Account status</span><select
+          <label className="directory-filter"><StatusFilterIcon status={statusFilter}/><span>Status</span><select
             className="h-11 rounded-[14px] border border-slate-200 bg-slate-50 px-3 text-[13px] font-black text-slate-900 outline-none focus:border-[#6d5efc]/35 focus:bg-white focus:ring-4 focus:ring-[#6d5efc]/12"
             aria-label="Filter by account status"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as "all" | "inactive")}
+            onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
           >
             <option value="all">All statuses</option>
             <option value="inactive">Inactive</option>
@@ -933,43 +896,33 @@ export default function AdminUsersPage() {
           </select></label>
         </div>
 
-        <div className="directory-counters">
-          <Counter label="All users" value={counters.all} />
-          <Counter label="Supervisors" value={counters.sup} />
-          <Counter label="Talents" value={counters.stu} />
-        </div>
-        </div>
         <div className={`directory-selection-bar ${deleteMode ? "is-selecting" : ""}`}>
           {deleteMode ? <>
-            <div className="directory-selection-count" aria-live="polite"><strong>{selectedUserIds.size} selected</strong><span>Choose users to remove</span></div>
+            <div className="directory-selection-count" aria-live="polite"><strong>{selectedUserIds.size} selected</strong><span>Select accounts for deletion</span></div>
             <div className="directory-selection-actions">
-              <button type="button" disabled={deletingUsers || visibleRows.length === 0} onClick={selectAllVisibleUsers}>Select all</button>
+              <button type="button" disabled={deletingUsers || visibleRows.length === 0} onClick={selectAllVisibleUsers}>Select all results</button>
               <button type="button" disabled={deletingUsers || selectedUserIds.size === 0} onClick={clearSelectedUsers}>Clear</button>
               <button type="button" disabled={deletingUsers} onClick={()=>{setDeleteMode(false);clearSelectedUsers()}}>Cancel</button>
               <button className="directory-remove-action" type="button" onClick={deleteSelectedUsers} disabled={selectedUserIds.size === 0 || deletingUsers}><BinIcon size={15}/>{deletingUsers ? "Deleting…" : `Delete ${selectedUserIds.size || "selected"}`}</button>
             </div>
-          </> : <button className="directory-delete-entry" title="Select users to delete" aria-label="Select users to delete" type="button" onClick={()=>{clearSelectedUsers();setDeleteMode(true)}}><BinIcon size={18}/></button>}
+          </> : <button className="directory-delete-entry" title="Select users to delete" type="button" onClick={()=>{clearSelectedUsers();setDeleteMode(true)}}><ListChecks size={17}/>Select users</button>}
         </div>
-
-        {loading ? (
-          <div className="rounded-[14px] border border-slate-200 bg-slate-50 px-3 py-3 text-[13px] font-semibold text-slate-600">
-            Loading users...
-          </div>
-        ) : visibleRows.length === 0 ? (
-          <div className="rounded-[14px] border border-slate-200 bg-slate-50 px-3 py-3 text-[13px] font-semibold text-slate-600">
-            No users found.
-          </div>
+        </div>
+        {loading || visibleRows.length === 0 ? (
+          !err && <DirectoryState loading={loading} reset={q || statusFilter !== "all" || role !== "all" || cohort !== "all"
+            ? () => { setQ(""); setStatusFilter("all"); setRole("all"); setCohort("all"); }
+            : undefined} />
         ) : (
           <div className="directory-grid">
             {visibleRows.map((u) => {
               const userLogin = loginOfUser(u);
               const avatarUrl = avatarByLogin[userLogin] || "";
               return (
-                <DirectoryCard key={u.id} name={u.full_name} username={u.nickname} avatar={avatarUrl} contact={phoneByLogin[userLogin] || "No phone available"} contactType="phone"
+                <DirectoryCard supervisor={u.role==="supervisor"} key={u.id} name={u.full_name} username={u.nickname} avatar={avatarUrl} contact={phoneByLogin[userLogin] || "No phone available"} contactType="phone"
                   onOpen={()=>nav(`/admin/users/${u.id}/profile`, {state:{backTo:"/admin/users",preserveListState:true}})}
                   actions={!deleteMode && <div className="away-user-actions"><AccountStatusAction id={u.id} name={u.full_name} role={u.role} active={u.is_active} onChange={active=>{setRows(previous=>previous.map(row=>row.id===u.id?{...row,is_active:active}:row));if(u.role==="student"&&!active)void loadUsers(q,role,true);}}/><AwayAction id={u.id} name={u.full_name} nickname={userLogin} role={u.role} active={u.is_active}/></div>}
                   selection={deleteMode?{selected:selectedUserIds.has(u.id),disabled:deletingUsers,onToggle:()=>toggleUserSelection(u.id)}:undefined}
-                  badges={<><span className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-extrabold ${roleTone(u.role)}`}>{roleDisplay(u.role)}</span><span className="inline-flex h-7 items-center rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-extrabold text-slate-700">{normalizeCohort(u.cohort)||"No cohort"}</span>{u.role==="supervisor"&&<RustAchievementBadge count={u.rust_completion_count} supervisorId={u.id} supervisorName={u.full_name}/>}</>}
+                  badges={<><span className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] font-extrabold ${roleTone(u.role)}`}>{u.role==="supervisor" ? <ShieldCheck size={14}/> : <GraduationCap size={15}/>}{roleDisplay(u.role)}</span><span className="inline-flex h-7 items-center rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-extrabold text-slate-700"><Layers size={13}/>{normalizeCohort(u.cohort)||"No cohort"}</span>{u.role==="supervisor"&&<RustAchievementBadge count={u.rust_completion_count} supervisorId={u.id} supervisorName={u.full_name}/>}</>}
                 />
               );
             })}

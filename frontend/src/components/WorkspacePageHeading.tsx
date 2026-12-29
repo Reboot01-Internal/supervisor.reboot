@@ -27,3 +27,13 @@ export default function WorkspacePageHeading({ label, title, accent, summary, ch
     </header>
   );
 }
+
+export function WorkspaceCounts({ items }: { items: ReadonlyArray<readonly [number, string, string?]> }) {
+  return (
+    <span className="workspace-counts" aria-live="polite">
+      {items.map(([value, label, plural = label + "s"]) => (
+        <span key={label}><b>{value}</b> {value === 1 ? label : plural}</span>
+      ))}
+    </span>
+  );
+}

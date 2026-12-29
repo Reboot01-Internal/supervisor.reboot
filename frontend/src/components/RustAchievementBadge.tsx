@@ -1,7 +1,8 @@
+import { WorkspaceCounts } from "./WorkspacePageHeading";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, BadgeCheck, CalendarDays, ChevronDown, CircleCheck, Crown, Search, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, CalendarDays, ChevronRight, CircleCheck, Crown, Search, Sparkles, X } from "lucide-react";
 import { apiFetch } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { fetchRebootAvatars, getCachedRebootAvatar } from "../lib/rebootAvatars";
@@ -72,7 +73,7 @@ function AchievementDialog({ supervisorId, supervisorName, count, dark, close }:
   }, [jwt, supervisorId, attempt]);
   const total = awards?.length ?? count;
   const verified = awards?.filter(a => a.source === "verified").length ?? 0;
-  const shown = awards?.filter(a => `${a.full_name} ${a.nickname}`.toLowerCase().includes(query.trim().toLowerCase())) ?? [];
+  const shown = awards?.filter(a => `${a.full_name} ${a.nickname}`.toLowerCase().includes(query.trim().replace(/^@/, "").toLowerCase())) ?? [];
   return createPortal(
     <dialog ref={dialogRef} className={`rust-award-dialog${dark ? " rust-award-dialog-dark" : ""}`}
       aria-labelledby={titleId} aria-describedby={subtitleId}
@@ -82,17 +83,20 @@ function AchievementDialog({ supervisorId, supervisorName, count, dark, close }:
       <div className="rust-award-dialog-inner">
         <header className="rust-award-dialog-header">
           <CrownMedallion large/>
-          <div className="rust-award-dialog-title"><h2 id={titleId}>Rust completions</h2><p id={subtitleId}>{supervisorName} · All time</p></div>
-          <button type="button" className="rust-award-close" onClick={close} aria-label="Close Rust completions"><X size={20}/></button>
+          <div className="rust-award-dialog-title">
+            <p id={subtitleId}>{supervisorName} · All time</p>
+            <h2 id={titleId}>Rust <span>completions<svg aria-hidden="true" viewBox="0 0 180 14" preserveAspectRatio="none">
+              <path d="M3 11 Q78 0 177 5 Q126 5 97 11"/>
+            </svg></span></h2>
+          </div>
+          <button type="button" className="rust-award-close" onClick={close} aria-label="Close Rust completions"><X size={19}/></button>
+          <WorkspaceCounts items={[
+            [total, "talent"],
+            ...(awards ? [[verified, "verified", "verified"] as const] : []),
+            ...(awards && total > verified ? [[total - verified, "recorded by admin", "recorded by admin"] as const] : []),
+          ]}/>
         </header>
-        <div className="rust-award-summary">
-          <div><strong>{total}</strong><span>{total === 1 ? "Talent completed" : "Talents completed"}</span></div>
-          {awards && <div className="rust-award-breakdown">
-            <span><BadgeCheck size={15}/> {verified} verified</span>
-            {total - verified > 0 && <span><CircleCheck size={15}/> {total - verified} recorded by admin</span>}
-          </div>}
-        </div>
-        {awards && awards.length > 0 && <label className="rust-award-search"><Search size={16}/><input aria-label="Search completed talents" placeholder="Search by name or username…" value={query} onChange={e=>setQuery(e.target.value)}/></label>}
+        {awards && awards.length > 0 && <label className="rust-award-search"><Search size={16}/><input type="search" aria-label="Search completed talents" placeholder="Search by name or username…" value={query} onChange={e=>setQuery(e.target.value)}/></label>}
         <div className="rust-award-list">
           {error ? <div className="rust-award-message" role="alert"><p>{error}</p><button type="button" onClick={()=>setAttempt(n=>n+1)}>Retry</button></div>
             : awards === null ? <p className="rust-award-message" role="status">Loading completed talents…</p>
@@ -121,7 +125,7 @@ export default function RustAchievementBadge({ count, supervisorId, supervisorNa
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   if (typeof count !== "number" || !Number.isSafeInteger(count) || count <= 0) return null;
-  const label = `View ${count} completed Rust talent${count === 1 ? "" : "s"} for ${supervisorName}`;
+  const label = `View ${count} Rust completion${count === 1 ? "" : "s"} for ${supervisorName}`;
   return <>
     <button
       ref={trigger}
@@ -140,7 +144,7 @@ export default function RustAchievementBadge({ count, supervisorId, supervisorNa
         <span className="rust-award-label">{profile ? (count === 1 ? "Rust completion" : "Rust completions") : "Rust"}</span>
       </span>
       {profile && <span className="rust-award-lifetime" aria-hidden="true">All time</span>}
-      <ChevronDown className="rust-award-chevron" size={profile ? 15 : 12} aria-hidden="true"/>
+      <ChevronRight className="rust-award-chevron" size={profile ? 15 : 12} aria-hidden="true"/>
     </button>
     {open && <AchievementDialog key={supervisorId} supervisorId={supervisorId} supervisorName={supervisorName} count={count} dark={!!trigger.current?.closest(".admin-dark")} close={()=>setOpen(false)}/>}
   </>;

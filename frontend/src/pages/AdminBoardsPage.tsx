@@ -1,4 +1,4 @@
-import WorkspacePageHeading from "../components/WorkspacePageHeading";
+import WorkspacePageHeading, { WorkspaceCounts } from "../components/WorkspacePageHeading";
 import "../components/ReassignDialog.css";
 import { projectForBoard } from "../lib/boardProjects";
 import ImagePreview from "../components/ImagePreview";
@@ -1224,11 +1224,7 @@ export default function AdminBoardsPage() {
         accent="boards"
         summary={viewMode === "calendar" ? "See upcoming deadlines across your boards." :
           loading ? "Loading boards…" : err ? "Board totals unavailable." :
-          <span className="board-counts" aria-live="polite">
-            <span><b>{totals.totalBoards}</b> {totals.totalBoards === 1 ? "board" : "boards"}</span>
-            <span><b>{totals.totalLists}</b> {totals.totalLists === 1 ? "list" : "lists"}</span>
-            <span><b>{totals.totalCards}</b> {totals.totalCards === 1 ? "card" : "cards"}</span>
-          </span>}
+          <WorkspaceCounts items={[[totals.totalBoards, "board"], [totals.totalLists, "list"], [totals.totalCards, "card"]]} />}
       >
         {canManageMembers && <button type="button" onClick={() => setCreateOpen(true)} className="workspace-primary">
           Create board <Plus size={18} aria-hidden="true"/>

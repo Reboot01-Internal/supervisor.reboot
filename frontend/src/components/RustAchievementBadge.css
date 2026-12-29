@@ -1,13 +1,13 @@
 /* Achievement gold stands apart from purple workspace actions and status pills. */
 .rust-award {
   --award-ink: #87520b;
-  --award-border: #e9ce85;
-  --award-surface: linear-gradient(115deg, #fff9e9, #fffcf5 70%);
+  --award-border: #f1d891;
+  --award-surface: linear-gradient(110deg,#ffe69b,#fff6da 80%);
   --award-medal: linear-gradient(145deg, #fff5ce, #f4d273);
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-height: 28px;
   padding: 2px 8px 2px 3px;
   border: 1px solid var(--award-border);
@@ -36,7 +36,7 @@
 .rust-award-spark { position: absolute; top: -3px; right: -3px; color: #bc851c; fill: #fff9d4; }
 .rust-award-copy { display: inline-flex; align-items: baseline; gap: 4px; }
 .rust-award-count { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.rust-award-label { font-size: 10px; font-weight: 650; letter-spacing: .01em; }
+.rust-award-label { font-size: 11px; font-weight: 650; letter-spacing: .01em; }
 .rust-award-profile {
   min-height: 45px;
   gap: 10px;
@@ -69,6 +69,8 @@ button.rust-award:focus-visible { outline:2px solid #b88420; outline-offset:3px;
 .rust-award-chevron { flex:none; opacity:.7; }
 
 .rust-award-dialog {
+  --rd-accent:#5e47d9;
+  --rd-tint:#f0edff;
   --rd-surface:#fff;
   --rd-ink:#252033;
   --rd-muted:#787183;
@@ -88,29 +90,39 @@ button.rust-award:focus-visible { outline:2px solid #b88420; outline-offset:3px;
   overflow:hidden;
 }
 .rust-award-dialog::backdrop { background:#211b325e; backdrop-filter:blur(4px); }
-.rust-award-dialog-inner { display:flex; flex-direction:column; max-height:min(718px, calc(100dvh - 42px)); padding:24px; gap:16px; }
-.rust-award-dialog-header { display:flex; align-items:center; gap:12px; flex:none; }
+.rust-award-dialog-inner { display:flex; flex-direction:column; max-height:min(718px, calc(100dvh - 42px)); padding:20px; gap:14px; overflow-y:auto; }
+.rust-award-dialog-header {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px;
+  padding:18px;
+  border-radius:17px;
+  background:linear-gradient(105deg,var(--rd-tint) 24%,transparent),
+    radial-gradient(#9989d74a 1px,transparent 1px) 0 0 / 14px 14px,var(--rd-tint);
+}
+.rust-award-dialog-header .workspace-counts { grid-column:2/-1; font-size:13px; color:var(--rd-ink); }
+.rust-award-dialog-header .workspace-counts b { color:var(--rd-accent); }
+.rust-award-dialog-title h2 span { position:relative; color:var(--rd-accent); }
+.rust-award-dialog-title svg {
+  position:absolute; bottom:-.14em; left:0; width:100%; height:.28em;
+  stroke:#a087dc; stroke-width:2.5; stroke-linecap:round; fill:none; pointer-events:none;
+}
 .rust-award-dialog-header .rust-award-medallion {
   --award-medal:linear-gradient(145deg,#fff5d0,#f4d273);
-  width:48px; height:48px; border-radius:14px;
+  width:48px; height:48px; border-radius:50%; transform:rotate(-9deg); box-shadow:0 0 0 4px #fff7;
 }
 .rust-award-dialog-header .rust-award-spark { top:-2px; right:-3px; }
 .rust-award-dialog-title { min-width:0; flex:1; }
-.rust-award-dialog-title h2 { font-size:23px; margin:0; font-weight:750; letter-spacing:-.035em; line-height:1.2; }
-.rust-award-dialog-title p { font-size:12px; margin:5px 0 0; color:var(--rd-muted); line-height:1.45; overflow-wrap:anywhere; }
+.rust-award-dialog-title h2 { font-size:27px; margin:0; font-weight:750; letter-spacing:-.035em; line-height:1.2; }
+.rust-award-dialog-title p { font-size:12px; margin:0 0 4px; font-weight:550; color:var(--rd-ink); line-height:1.45; overflow-wrap:anywhere; }
 .rust-award-close { display:grid; place-items:center; flex:none; width:35px; height:35px; color:var(--rd-muted); border:1px solid var(--rd-line); background:var(--rd-surface); border-radius:10px; cursor:pointer; }
 .rust-award-close:hover { background:#8b5cf60a; color:var(--rd-ink); }
-.rust-award-summary { display:flex; align-items:center; flex-wrap:wrap; gap:12px 18px; justify-content:space-between; padding:14px 16px; border:1px solid var(--rd-gold-line); border-radius:13px; background:var(--rd-gold-surface); color:var(--rd-gold); flex:none; }
-.rust-award-summary > div:first-child { display:flex; align-items:baseline; gap:8px; }
-.rust-award-summary strong { font-size:29px; line-height:1; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.045em; }
-.rust-award-summary > div:first-child span { font-size:12px; font-weight:650; }
-.rust-award-breakdown { display:flex; flex-wrap:wrap; gap:8px 13px; font-size:11px; font-weight:600; }
-.rust-award-breakdown > span { display:inline-flex; align-items:center; gap:4px; }
 .rust-award-search { flex:none; height:42px; display:flex; align-items:center; gap:9px; border:1px solid var(--rd-line); border-radius:10px; padding:0 12px; color:var(--rd-muted); }
 .rust-award-search:focus-within { border-color:#c1addc; box-shadow:0 0 0 3px #8b5cf610; }
 .rust-award-search > input { width:100%; min-width:0; padding:0; color:var(--rd-ink); border:0; outline:none; background:transparent; font-size:13px; }
 .rust-award-search > input::placeholder { color:var(--rd-muted); opacity:.8; }
-.rust-award-list { min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.rust-award-list { min-height:74px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
 .rust-award-list ul { margin:0; padding:0; list-style:none; }
 .rust-award-person { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:10px; border-bottom:1px solid var(--rd-line); padding:13px 2px; }
 .rust-award-person:first-child { padding-top:5px; }
@@ -120,21 +132,34 @@ button.rust-award:focus-visible { outline:2px solid #b88420; outline-offset:3px;
 .rust-award-person-name strong { color:var(--rd-ink); font-size:13px; font-weight:700; line-height:1.35; overflow-wrap:anywhere; }
 .rust-award-person-name small { color:var(--rd-muted); font-size:11px; overflow-wrap:anywhere; }
 .rust-award-person-evidence { display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
-.rust-award-evidence-tag { display:inline-flex; align-items:center; gap:4px; padding:4px 7px; border-radius:6px; border:1px solid var(--rd-gold-line); background:var(--rd-gold-surface); color:var(--rd-gold); font-size:10px; font-weight:650; white-space:nowrap; line-height:1.15; }
+.rust-award-evidence-tag { display:inline-flex; align-items:center; gap:4px; padding:4px 7px; border-radius:999px; border:1px solid var(--rd-gold-line); background:var(--rd-gold-surface); color:var(--rd-gold); font-size:10px; font-weight:650; white-space:nowrap; line-height:1.15; }
 .rust-award-evidence-tag[data-source="manual"] { background:#f5f2f9; border-color:#e9e1f1; color:#77658d; }
 .rust-award-person-evidence > small { display:inline-flex; align-items:center; gap:4px; color:var(--rd-muted); font-size:11px; white-space:nowrap; }
-.rust-award-person-link { display:grid; flex:none; width:30px; height:30px; place-items:center; color:#8b78b6; border:1px solid var(--rd-line); border-radius:8px; transition:background .15s,color .15s; }
-.rust-award-person-link:hover { color:#7256a6; background:#8b5cf60c; }
+.rust-award-person-link { display:grid; flex:none; width:30px; height:30px; place-items:center; color:var(--rd-accent); background:var(--rd-tint); border-radius:50%; transition:background .15s,color .15s; }
+.rust-award-person-link:hover { color:white; background:#604ae6; }
 .rust-award-message { text-align:center; color:var(--rd-muted); font-size:13px; padding:24px 5px; }
 .rust-award-message button { display:inline-flex; margin-top:10px; border:1px solid var(--rd-line); border-radius:8px; padding:6px 12px; color:var(--rd-ink); font-size:12px; font-weight:650; cursor:pointer; }
 .rust-award-close:focus-visible,.rust-award-person-link:focus-visible,.rust-award-message button:focus-visible { outline:2px solid #b39bce; outline-offset:2px; }
-.rust-award-dialog-dark { --rd-surface:#282232; --rd-ink:#f4edf9; --rd-muted:#beb2ca; --rd-line:#4a4055; --rd-gold:#ffdf9c; --rd-gold-surface:#3b3021; --rd-gold-line:#806736; border-color:#534560; }
+.rust-award-dialog-dark { --rd-accent:#c7baff; --rd-tint:#3c3252; --rd-surface:#282232; --rd-ink:#f4edf9; --rd-muted:#beb2ca; --rd-line:#4a4055; --rd-gold:#ffdf9c; --rd-gold-surface:#3b3021; --rd-gold-line:#806736; border-color:#534560; }
 .rust-award-dialog-dark .rust-award-evidence-tag[data-source="manual"] { background:#3b304a; border-color:#5c496b; color:#d8c5ee; }
 @media(max-width:480px) {
-  .rust-award-dialog-inner { padding:17px; gap:13px; }
-  .rust-award-dialog-title h2 { font-size:20px; }
+  .rust-award-dialog-inner { padding:12px; gap:12px; }
+  .rust-award-dialog-header { padding:13px; gap:10px; }
+  .rust-award-dialog-header .rust-award-medallion { width:34px; height:34px; }
+  .rust-award-dialog-title h2 { font-size:clamp(16px,5vw,20px); }
+  .rust-award-dialog-header .workspace-counts { grid-column:1/-1; font-size:12px; }
   .rust-award-person { grid-template-columns:auto minmax(0,1fr) auto; gap:5px 9px; }
   .rust-award-person-avatar { grid-row:1/3; }
   .rust-award-person-evidence { grid-column:2; grid-row:2; flex-direction:row; flex-wrap:wrap; align-items:center; gap:5px; }
   .rust-award-person-link { grid-column:3; grid-row:1/3; }
 }
+
+.rust-award:not(.rust-award-profile) .rust-award-medallion { background:none; border:none; box-shadow:none; }
+.rust-award-dialog-header .rust-award-close { background:var(--rd-surface); border-radius:50%; color:var(--rd-accent); }
+.rust-award-search > svg { color:var(--rd-accent); }
+@media(prefers-reduced-motion:no-preference) {
+  .rust-award-medallion { transition:transform .2s; }
+  .rust-award:is(:hover,:focus-visible) .rust-award-medallion { transform:rotate(-12deg) translateY(-1px); }
+  .rust-award-dialog[open] { animation:rust-reveal .2s ease-out; }
+}
+@keyframes rust-reveal { from { opacity:0; transform:translateY(6px); } }

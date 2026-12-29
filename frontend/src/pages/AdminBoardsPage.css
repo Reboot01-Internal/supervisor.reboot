@@ -235,14 +235,11 @@
 .boards-page .board-actions-square { display:grid; grid-template-columns:repeat(2,32px); gap:4px; flex:none; align-items:center; justify-items:center; }
 
 /* Project directory */
-.board-counts, .board-directory-controls, .board-directory-filters, .board-people-actions {
+.board-directory-controls, .board-directory-filters, .board-people-actions {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.board-counts { flex-wrap: wrap; font-size: 14px; }
-.board-counts b { color: #41377b; font-weight: 700; }
-.board-counts span + span { border-left: 1px solid #cfc8eb; padding-left: 12px; }
 .board-directory-controls {
   justify-content: space-between;
   flex-wrap: wrap;

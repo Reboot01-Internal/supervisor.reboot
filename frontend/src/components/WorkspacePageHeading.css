@@ -76,3 +76,18 @@
   .workspace-primary { transition: background-color .2s, transform .2s; }
   .workspace-primary:hover:not(:disabled) { transform: translateY(-1px); }
 }
+
+.workspace-counts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+.workspace-counts b { color: #41377b; font-weight: 700; }
+.workspace-counts span + span { border-left: 1px solid #cfc8eb; padding-left: 12px; }
+.admin-dark .workspace-counts b { color: #faf9ff; }
+@media (max-width: 480px) {
+  .workspace-counts { column-gap: 7px; font-size: 12px; }
+  .workspace-counts span + span { padding-left: 7px; }
+}
