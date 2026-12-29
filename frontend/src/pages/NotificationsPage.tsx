@@ -1,3 +1,4 @@
+import WorkspacePageHeading from "../components/WorkspacePageHeading";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "../components/AdminLayout";
@@ -103,12 +104,12 @@ function kindLabel(kind: string) {
 
 export default function NotificationsPage() {
   const nav = useNavigate();
-  const { isSupervisor } = useAuth();
+  const { isSupervisor, isAdmin } = useAuth();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const { items, loading, error, isRecent } = useNotifications();
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
-  const [customDate, setCustomDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [customDate, setCustomDate] = useState(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10));
   const [supervisorFilter, setSupervisorFilter] = useState("all");
   const [boards, setBoards] = useState<Array<{name:string;supervisor_user_id:number}>>([]);
   useEffect(() => { let alive=true; apiFetch("/admin/all-boards").then(rows=>{if(alive)setBoards(Array.isArray(rows)?rows:[]);}).catch(()=>{}); return ()=>{alive=false;}; }, []);
@@ -169,7 +170,7 @@ export default function NotificationsPage() {
   const resolveSupervisorName = (item: NotificationItem) => {
     const actorLabel = extractActorLabel(item);
     const normalizedActor = normalizeFilterValue(actorLabel);
-    return supervisorDirectory.get(normalizedActor) || "";
+    return relatedSupervisor(item)?.full_name || supervisorDirectory.get(normalizedActor) || "";
   };
 
   const supervisorOptions = useMemo(() => {
@@ -185,7 +186,7 @@ export default function NotificationsPage() {
     return Array.from(seen.entries())
       .map(([value, label]) => ({ value, label }))
       .sort((a, b) => a.label.localeCompare(b.label));
-  }, [items, supervisorDirectory]);
+  }, [items, supervisorDirectory, boards]);
   const filteredItems = useMemo(
     () =>
       items.filter((item) => {
@@ -199,7 +200,7 @@ export default function NotificationsPage() {
         const candidate = normalizeFilterValue(resolvedSupervisor);
         return candidate === supervisorFilter;
       }),
-    [items, dateFilter, customDate, supervisorFilter, supervisorDirectory, query, category, isSupervisor],
+    [items, dateFilter, customDate, supervisorFilter, supervisorDirectory, boards, query, category, isSupervisor],
   );
   const groupedItems = useMemo(() => {
     const groups: Array<{ label: string; items: NotificationItem[] }> = [];
@@ -221,7 +222,13 @@ export default function NotificationsPage() {
   const hasFilters = Boolean(query || category !== "all" || dateFilter !== "all" || (!isSupervisor && supervisorFilter !== "all"));
   const resetFilters = () => { setQuery(""); setCategory("all"); setDateFilter("all"); setSupervisorFilter("all"); };
   const kinds = [...new Set(items.map(item => item.kind))];
-  return <AdminLayout active="notifications" title="Notifications" subtitle="Stay close to what’s happening across your workspace.">
+  return <AdminLayout active="notifications" title="Notifications" hideHeader>
+    <WorkspacePageHeading
+      label={isAdmin ? "Admin space" : isSupervisor ? "Supervisor desk" : "Talent space"}
+      title="Your "
+      accent="notifications"
+      summary="Stay close to what’s happening across your workspace."
+    />
     <section className="activity-inbox">
       <div className="inbox-toolbar">
         <label className="inbox-search"><Search size={18}/><input aria-label="Search notifications" placeholder="Find an update, meeting, or project…" value={query} onChange={e=>setQuery(e.target.value)}/>{query && <button type="button" aria-label="Clear search" onClick={()=>setQuery("")}><X size={16}/></button>}</label>
@@ -233,7 +240,7 @@ export default function NotificationsPage() {
         <div className="inbox-navigation"><div className="inbox-tabs" aria-label="Notification type"><button type="button" aria-pressed={category === "all"} onClick={()=>setCategory("all")}>All updates <span>{items.length}</span></button>{kinds.map(kind=><button type="button" key={kind} aria-pressed={category === kind} onClick={()=>setCategory(kind)}>{kindLabel(kind)}</button>)}</div>{hasFilters && <button className="inbox-reset" type="button" onClick={resetFilters}>Reset filters <X size={13}/></button>}</div>
         {error && <p className="inbox-error" role="alert">{error}</p>}
         {loading ? <div className="inbox-empty" role="status">Loading your updates…</div> : !filteredItems.length ? <div className="inbox-empty"><Inbox size={32}/><h2>{hasFilters ? "No matching updates" : "You’re all caught up"}</h2><p>{hasFilters ? "Try a different search or clear the filters." : "Meeting reminders and workspace changes will appear here."}</p>{hasFilters && <button type="button" onClick={resetFilters}>Clear filters</button>}</div> : <div className="inbox-feed">
-          <div className="inbox-result-count" aria-live="polite">{filteredItems.length} updates · newest first</div>
+          <div className="inbox-result-count" aria-live="polite">{filteredItems.length} {filteredItems.length === 1 ? "update" : "updates"} · newest first</div>
           {groupedItems.map(group=><section className="inbox-day" key={group.label}><h2>{group.label}<span>{group.items.length}</span></h2><div>{group.items.map(item=><NotificationCard key={item.id} item={item} supervisor={relatedSupervisor(item)} avatars={avatars} isNew={isRecent(item.id)} onOpen={()=>nav(item.link || "/notifications")}/>)}</div></section>)}
         </div>}
       </div>

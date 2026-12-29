@@ -28,8 +28,8 @@ export default function NotificationToast({ item }: { item: NotificationItem }) 
     return () => { alive = false; };
   }, [item.body]);
   const tone = getNotificationTone(item);
-  const status = item.kind === 'attendance' ? 'attendance' : tone.label === 'Canceled' ? 'canceled' : tone.label === 'Booked' || tone.label === 'Completed' ? 'completed' : tone.label === 'Rescheduled' ? 'rescheduled' : item.title.toLowerCase().includes('starting now') ? 'starting' : 'reminder';
-  const Icon = status === 'attendance' ? Siren : status === 'canceled' ? Ban : status === 'completed' ? Check : status === 'rescheduled' ? RefreshCw : status === 'starting' ? Zap : item.kind.includes('participant') ? Users : Clock3;
+  const status = item.kind === 'attendance' ? 'attendance' : tone.label === 'Canceled' ? 'canceled' : tone.label === 'Booked' ? 'booked' : tone.label === 'Completed' ? 'completed' : tone.label === 'Rescheduled' ? 'rescheduled' : item.title.toLowerCase().includes('starting now') ? 'starting' : 'reminder';
+  const Icon = status === 'attendance' ? Siren : status === 'canceled' ? Ban : status === 'booked' || status === 'completed' ? Check : status === 'rescheduled' ? RefreshCw : status === 'starting' ? Zap : item.kind.includes('participant') ? Users : Clock3;
   return <div className="notification-popup" data-status={status}>
     {actor ? <UserAvatar src={photo} alt={actor.full_name} fallback={actor.full_name.slice(0, 2)} sizeClass="h-10 w-10"/> : <span className="notification-popup-symbol"><Icon size={19}/></span>}
     <div className="notification-popup-content">
