@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
+import WorkspacePageHeading from '../components/WorkspacePageHeading';
+import { InkWord } from '../components/DashboardInk';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
 import { MousePointer2, Hand, StickyNote, Type, Square, Circle, Pencil, ImagePlus, Undo2, Redo2, Minus, Plus, Maximize2, Download, Copy, Trash2, Check, CloudOff, LayoutTemplate, X, RotateCcw, Users, BringToFront, SendToBack, AlignLeft, AlignCenter, AlignRight, Bold, Italic, Sticker } from 'lucide-react';
 import AdminLayout from '../components/AdminLayout';
 import Modal from '../components/Modal';
@@ -62,15 +64,17 @@ export default function AdminWhiteboardPage() {
     catch(e){setCreateError(e instanceof Error?e.message:'Could not create whiteboard');}finally{setCreating(false);}
   }
   const navigation=<>
+    <WorkspacePageHeading label="Admin space" title="Team " accent="whiteboard" summary={null}>
     <div className="wb-board-navigation">
-      <label><StickyNote size={17}/><span>Whiteboards</span><select aria-label="Switch whiteboard" value={boardID} onChange={event=>setParams(current=>{const updated=new URLSearchParams(current);updated.set('board',event.target.value);return updated;})}>
+      <label><LayoutTemplate size={17}/><select aria-label="Switch whiteboard" value={boardID} onChange={event=>setParams(current=>{const updated=new URLSearchParams(current);updated.set('board',event.target.value);return updated;})}>
         {!boards.some(b=>b.id===boardID)&&<option value={boardID}>{boardID==='default'?'Current whiteboard':'Opening whiteboard…'}</option>}
         {boards.map(b=><option key={b.id} value={b.id}>{b.title || 'Untitled whiteboard'}</option>)}
       </select></label>
-      <button type="button" onClick={()=>{setCreateError('');setName('');setCreateOpen(true);}}><Plus size={17}/>New whiteboard</button>
+      <button className="workspace-primary" type="button" onClick={()=>{setCreateError('');setName('');setCreateOpen(true);}}><Plus size={17}/>New whiteboard</button>
     </div>
+    </WorkspacePageHeading>
     {listError&&<div className="wb-error" role="alert">{listError}</div>}
-    <Modal open={createOpen} title="New whiteboard" onClose={()=>{if(!creating)setCreateOpen(false);}} footer={<><button className="wb-create-cancel" disabled={creating} onClick={()=>setCreateOpen(false)}>Cancel</button><button className="wb-create-submit" type="submit" form="wb-create-form" disabled={creating || !name.trim()}>{creating?'Creating…':'Create whiteboard'}</button></>}>
+    <Modal className="wb-create-dialog" open={createOpen} title="New whiteboard" onClose={()=>{if(!creating)setCreateOpen(false);}} footer={<><button className="wb-create-cancel" disabled={creating} onClick={()=>setCreateOpen(false)}>Cancel</button><button className="wb-create-submit workspace-primary" type="submit" form="wb-create-form" disabled={creating || !name.trim()}>{creating?'Creating…':'Create whiteboard'}</button></>}>
       <form id="wb-create-form" className="wb-create-form" onSubmit={create}>
         <p>Start a fresh canvas for your next idea. All admins can join and work together live.</p>
         <label>Whiteboard name<input autoFocus required maxLength={160} disabled={creating} value={name} placeholder="e.g. October planning" onChange={event=>setName(event.target.value)}/></label>
@@ -111,6 +115,9 @@ function WhiteboardEditor({boardID,navigation}:{boardID:string;navigation:ReactN
   const [contextSize,setContextSize]=useState({width:535,height:100});
   const item = board.items.find(i => i.id === selected);
 
+  const mobileControls = item && (item.y + item.h / 2) * view.scale + view.y < canvasSize.height / 2
+    ? 'bottom' : 'top';
+  const gridStep = 24 * view.scale * (view.scale < .5 ? 3 : view.scale < .8 ? 2 : 1);
   const showContext=!contextDismissed && !!(item || ['note','text','rectangle','circle','pen'].includes(tool));
   useEffect(()=>{const el=canvas.current;if(!el)return;const observer=new ResizeObserver(entries=>{const r=entries[0].contentRect;setCanvasSize({width:r.width,height:r.height});});observer.observe(el);return()=>observer.disconnect();},[]);
   useEffect(()=>{const el=contextRef.current;if(!el)return;const observer=new ResizeObserver(()=>{const r=el.getBoundingClientRect();setContextSize({width:r.width,height:r.height});});observer.observe(el);return()=>observer.disconnect();},[showContext]);
@@ -234,13 +241,32 @@ function WhiteboardEditor({boardID,navigation}:{boardID:string;navigation:ReactN
     const next = Math.max(.25, Math.min(2, scale));
     setView(v => ({ x: r.width / 2 - (r.width / 2 - v.x) * next / v.scale, y: r.height / 2 - (r.height / 2 - v.y) * next / v.scale, scale: next }));
   }
-  function fit() {
+  // Frame existing content once. Remote edits must never move a collaborator's viewport.
+  const framed = useRef(false);
+  useLayoutEffect(() => {
+    if (!loaded || framed.current || !canvas.current) return;
+    framed.current = true;
+    fit(1);
+  }, [loaded]);
+
+  function fit(maxScale = 1.4) {
     if (!canvas.current || !board.items.length) { setView({ x: 0, y: 0, scale: 1 }); return; }
     const bounds = board.items.map(itemBounds);
     const left = Math.min(...bounds.map(i => i.x)), top = Math.min(...bounds.map(i => i.y));
     const width = Math.max(...bounds.map(i => i.x+i.w)) - left, height = Math.max(...bounds.map(i => i.y+i.h)) - top;
-    const r = canvas.current.getBoundingClientRect(), scale = Math.min(1.4, Math.max(.25, Math.min((r.width-120)/Math.max(width,1),(r.height-120)/Math.max(height,1))));
-    setView({ x:(r.width-width*scale)/2-left*scale, y:(r.height-height*scale)/2-top*scale, scale });
+    const r = canvas.current.getBoundingClientRect();
+    const mobile = window.matchMedia('(max-width: 650px)').matches;
+    const padX = mobile ? 14 : 90;
+    const padY = mobile ? 76 : 62;
+    const scale = Math.min(maxScale, Math.max(.25, Math.min(
+      (r.width - padX - 18) / Math.max(width, 1),
+      (r.height - padY - 66) / Math.max(height, 1)
+    )));
+    setView({
+      x: (r.width + padX - 18 - width * scale) / 2 - left * scale,
+      y: (r.height + padY - 66 - height * scale) / 2 - top * scale,
+      scale,
+    });
   }
   async function upload(selectedFile?: File) {
     if (!selectedFile) return;
@@ -280,7 +306,7 @@ function WhiteboardEditor({boardID,navigation}:{boardID:string;navigation:ReactN
     const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href=url; link.download=`${board.title.replace(/[^a-z0-9_-]/gi,'_') || 'whiteboard'}.svg`; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
     } catch(e){setError(e instanceof Error?e.message:'Could not export this board');}
   }
-  return <AdminLayout active="whiteboard" title="Whiteboard" subtitle="One shared space for your admin team’s next big idea.">
+  return <AdminLayout active="whiteboard" title="Whiteboard" hideHeader>
     {navigation}
     <section className={`wb-shell ${full ? 'wb-full' : ''}`} aria-label="Admin whiteboard" onCopy={e=>{
       if(!loaded || isTextInput(e.target) || !selectedItems.length)return;
@@ -318,12 +344,12 @@ function WhiteboardEditor({boardID,navigation}:{boardID:string;navigation:ReactN
       else if (e.key === 'Escape') { endEdit(); setSelected(null); setTool('select'); setFull(false); }
     }}>
       <header className="wb-header">
-        <div className="wb-board-icon"><StickyNote size={21}/></div>
+        <div className="wb-board-icon" aria-hidden="true"><StickyNote size={21}/></div>
         <div className="wb-title-group"><input aria-label="Whiteboard title" maxLength={160} value={board.title} disabled={!loaded} onChange={e=>commit({...board,title:e.target.value})}/><span className="wb-save">{status === 'All changes saved' ? <Check size={12}/> : status.includes('Not') ? <CloudOff size={12}/> : <span className="wb-status-dot"/>}{status}</span></div>
-        <div className="wb-header-actions"><details className="wb-presence"><summary aria-label="Admins currently on this board"><span className={`wb-live-dot ${connected?'is-live':''}`}/><span className="wb-avatar-stack">{people.slice(0,4).map(p=><span key={p.id} style={{background:p.color}} title={p.name}><WhiteboardAvatar login={p.login} name={p.name}/></span>)}</span><Users size={15}/><span>{connected?`${people.length} online`:'Reconnecting'}</span></summary><div className="wb-people-list"><strong>On this board</strong>{people.map(p=><div key={p.id}><span style={{background:p.color}}><WhiteboardAvatar login={p.login} name={p.name}/></span><p>{p.name}<small>{p.login===login?'You':`@${p.login}`}</small></p><i/></div>)}{!people.length&&<p>Connecting to your team…</p>}</div></details><button title="Templates" onClick={()=>setTemplates(!templates)} disabled={!loaded}><LayoutTemplate size={17}/><span>Templates</span></button><button title="Export whiteboard as SVG" onClick={exportBoard} disabled={!loaded}><Download size={17}/><span>Export</span></button><button aria-label={full?'Exit expanded view':'Expand whiteboard'} onClick={()=>setFull(!full)}>{full?<X size={18}/>:<Maximize2 size={18}/>}</button></div>
+        <div className="wb-header-actions"><details className="wb-presence"><summary aria-label="Admins currently on this board"><span className={`wb-live-dot ${connected?'is-live':''}`}/><span className="wb-avatar-stack">{people.slice(0,4).map(p=><span key={p.id} style={{background:p.color}} title={p.name}><WhiteboardAvatar login={p.login} name={p.name}/></span>)}</span><Users size={15}/><span>{connected?`${people.length} online`:'Reconnecting'}</span></summary><div className="wb-people-list"><strong>On this board</strong>{people.map(p=><div key={p.id}><span style={{background:p.color}}><WhiteboardAvatar login={p.login} name={p.name}/></span><p>{p.name}<small>{p.login===login?'You':`@${p.login}`}</small></p><i/></div>)}{!people.length&&<p>Connecting to your team…</p>}</div></details><button title="Templates" aria-label="Templates" aria-expanded={templates} onClick={()=>{setStickersOpen(false);setTemplates(!templates);}} disabled={!loaded}><LayoutTemplate size={17}/><span>Templates</span></button><button title="Export whiteboard as SVG" aria-label="Export whiteboard as SVG" onClick={exportBoard} disabled={!loaded}><Download size={17}/><span>Export</span></button><button aria-label={full?'Exit expanded view':'Expand whiteboard'} onClick={()=>setFull(!full)}>{full?<X size={18}/>:<Maximize2 size={18}/>}</button></div>
       </header>
       {error && <div className="wb-error" role="alert">{error} {!loaded ? <button onClick={retry}>Retry loading</button> : <span>Your team shares this board. Pending changes are retained locally.</span>}</div>}
-      <div className={`wb-canvas wb-tool-${tool}`} ref={canvas} tabIndex={0} onPointerDown={e=>{e.currentTarget.focus();startCanvas(e);}} onClick={e=>{if (loaded && (e.target === e.currentTarget || (e.target instanceof HTMLElement && e.target.closest('.wb-item'))) && !['select','hand','pen','image'].includes(tool)) { const p=point(e); add(tool as Kind,p.x,p.y); }}} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} style={{backgroundSize:`${24*view.scale}px ${24*view.scale}px`,backgroundPosition:`${view.x}px ${view.y}px`}} onWheel={e=>{ if (editing) return; if(e.ctrlKey || e.metaKey) zoom(view.scale*(e.deltaY>0?.9:1.1)); else setView(v=>({...v,x:v.x-e.deltaX,y:v.y-e.deltaY})); }}>
+      <div className={`wb-canvas wb-tool-${tool}`} ref={canvas} data-controls={showContext && item ? mobileControls : undefined} tabIndex={0} onPointerDown={e=>{e.currentTarget.focus();startCanvas(e);}} onClick={e=>{if (loaded && (e.target === e.currentTarget || (e.target instanceof HTMLElement && e.target.closest('.wb-item'))) && !['select','hand','pen','image'].includes(tool)) { const p=point(e); add(tool as Kind,p.x,p.y); }}} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} style={{backgroundSize:`${gridStep}px ${gridStep}px`,backgroundPosition:`${view.x}px ${view.y}px`}} onWheel={e=>{ if (editing) return; if(e.ctrlKey || e.metaKey) zoom(view.scale*(e.deltaY>0?.9:1.1)); else setView(v=>({...v,x:v.x-e.deltaX,y:v.y-e.deltaY})); }}>
         <div className="wb-world" style={{transform:`translate(${view.x}px,${view.y}px) scale(${view.scale})`}}>
           {loaded && board.items.map(i=><div key={i.id} className={`wb-item wb-${i.kind} ${selectedIds.includes(i.id)?'wb-selected':''}`} style={{left:i.x,top:i.y,width:i.w,height:i.h,transform:`rotate(${i.rotation||0}deg)`,transformOrigin:'center',background:i.kind==='text'||i.kind==='image'||i.kind==='pen'||i.kind==='sticker'?'transparent':i.color,fontSize:i.font,textAlign:i.align ?? 'center',color:i.textColor,fontWeight:i.bold?700:400,fontStyle:i.italic?'italic':'normal',zIndex:i.z ?? board.items.findIndex(object=>object.id===i.id)+1}} onPointerDown={e=>startItem(e,i)} onDoubleClick={e=>{e.stopPropagation();if(!['image','pen','sticker'].includes(i.kind)){setSelected(i.id);beginEdit(i.id);}}}>
             {i.kind==='sticker'?<WhiteboardSticker id={i.stickerId}/>:i.kind==='image'? <img draggable={false} src={/^data:image\/(png|jpeg|webp);base64,/.test(i.text)?i.text:undefined} alt="Whiteboard image"/> : i.kind==='pen'?<svg className="wb-stroke"><polyline points={i.points?.map(p=>p.join(',')).join(' ')} fill="none" stroke={i.color} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/></svg> : editing===i.id?<WhiteboardTextEditor text={i.text} runs={i.runs||[]} align={i.align||'center'} placeholder={i.kind==='text'?'Add your text…':'Write an idea…'} onChange={text=>patch(i.id,{text,runs:adjustTextRuns(i.text,text,i.runs||[])},false)} onSelection={(start,end)=>setTextSelection(previous=>previous?.id===i.id&&previous.start===start&&previous.end===end?previous:{id:i.id,start,end})} onBlur={target=>{if(!formattingFocus.current && !(target instanceof HTMLElement&&target.closest('.wb-context')))endEdit();}} onEscape={endEdit}/>:<span className={!i.text?'wb-placeholder':''}>{i.text?textLines(i.text,i.runs,i.align||'center').map((line,n)=><span className="wb-text-line" key={n} style={{textAlign:line.align}}>{line.pieces.length?line.pieces.map((s,k)=><span key={k} style={{color:s.textColor,fontSize:s.font,fontWeight:s.bold===undefined?undefined:s.bold?700:400,fontStyle:s.italic===undefined?undefined:s.italic?'italic':'normal'}}>{s.text}</span>):'\u200b'}</span>):(i.kind==='note'?'Double-click to write':'Double-click to add text')}</span>}
@@ -335,9 +361,9 @@ function WhiteboardEditor({boardID,navigation}:{boardID:string;navigation:ReactN
           {marquee&&<div style={{position:'absolute',left:marquee.x,top:marquee.y,width:marquee.w,height:marquee.h,border:'1px solid #6d5efc',background:'rgba(109,94,252,.1)',pointerEvents:'none',zIndex:2147483647}}/>}
         </div>
         {selectedItems.length>1&&<div className="wb-context" style={{left:90,top:18}} onPointerDown={e=>e.stopPropagation()}><span>{selectedItems.length} selected</span><button aria-label="Duplicate selected items" onClick={duplicate}><Copy size={17}/></button><button aria-label="Delete selected items" onClick={remove}><Trash2 size={17}/></button></div>}
-        <div className="wb-tools" onPointerDown={e=>e.stopPropagation()} role="toolbar" aria-label="Whiteboard tools">
+        <div className="wb-tools" onWheel={e=>e.stopPropagation()} onPointerDown={e=>e.stopPropagation()} role="toolbar" aria-label="Whiteboard tools">
           {([{id:'select',icon:MousePointer2,label:'Select & move'},{id:'hand',icon:Hand,label:'Pan canvas'},{id:'note',icon:StickyNote,label:'Sticky note'},{id:'text',icon:Type,label:'Text'},{id:'rectangle',icon:Square,label:'Rectangle'},{id:'circle',icon:Circle,label:'Circle'},{id:'pen',icon:Pencil,label:'Draw'}] as const).map(t=><button key={t.id} disabled={!loaded} title={t.label} aria-label={t.label} aria-pressed={tool===t.id} onClick={()=>{setTool(t.id);endEdit();setSelected(null);setContextDismissed(false);}}><t.icon size={21} strokeWidth={1.8}/></button>)}
-          <button title="Stickers" aria-label="Stickers" aria-pressed={stickersOpen} disabled={!loaded} onClick={()=>{endEdit();setSelected(null);setTool('select');setStickersOpen(value=>!value);}}><Sticker size={21}/></button><button title="Add image" aria-label="Add image" disabled={!loaded} onClick={()=>file.current?.click()}><ImagePlus size={21}/></button><div className="wb-divider"/><button title="Undo" aria-label="Undo" disabled={!history.past.length} onClick={undo}><Undo2 size={19}/></button><button title="Redo" aria-label="Redo" disabled={!history.future.length} onClick={redo}><Redo2 size={19}/></button>
+          <button title="Stickers" aria-label="Stickers" aria-pressed={stickersOpen} disabled={!loaded} onClick={()=>{endEdit();setSelected(null);setTool('select');setTemplates(false);setStickersOpen(value=>!value);}}><Sticker size={21}/></button><button title="Add image" aria-label="Add image" disabled={!loaded} onClick={()=>file.current?.click()}><ImagePlus size={21}/></button><div className="wb-divider"/><button title="Undo" aria-label="Undo" disabled={!history.past.length} onClick={undo}><Undo2 size={19}/></button><button title="Redo" aria-label="Redo" disabled={!history.future.length} onClick={redo}><Redo2 size={19}/></button>
         </div>
         {stickersOpen && <section className="wb-sticker-picker" onWheel={e=>e.stopPropagation()} onPointerDown={e=>e.stopPropagation()} aria-label="Sticker library">
           <header><div><strong>Stickers for your board</strong><p>Ideas, activities, and useful board helpers.</p></div><button aria-label="Close stickers" onClick={()=>setStickersOpen(false)}><X size={16}/></button></header>
@@ -345,7 +371,7 @@ function WhiteboardEditor({boardID,navigation}:{boardID:string;navigation:ReactN
           <div className="wb-sticker-grid" role="tabpanel" aria-label={stickerGroup}>{whiteboardStickers.filter(s=>s.group===stickerGroup).map(sticker=><button key={sticker.id} title={sticker.name} aria-label={`Add ${sticker.name} sticker`} onClick={()=>addSticker(sticker.id)}><WhiteboardSticker id={sticker.id}/><span>{sticker.name}</span></button>)}</div>
           <footer>Drag to move · Resize from the corner</footer>
         </section>}
-        {showContext && <div ref={contextRef} className="wb-context" role="toolbar" aria-label="Selected item controls" onPointerDown={e=>{e.stopPropagation();formattingFocus.current=true;}} style={contextPosition}>
+        {showContext && <div ref={contextRef} className="wb-context" onWheel={e=>e.stopPropagation()} role="toolbar" aria-label="Selected item controls" onPointerDown={e=>{e.stopPropagation();formattingFocus.current=true;}} style={contextPosition}>
           <button className="wb-context-dismiss" title="Hide formatting controls" aria-label="Hide formatting controls" onClick={()=>setContextDismissed(true)}><X size={13}/></button>
           {((item && ['note','rectangle','circle','pen'].includes(item.kind)) || (!item && tool!=='text')) && <div className="wb-palette"><span>{item?.kind==='pen'||tool==='pen'?'Stroke color':'Note color'}</span>{colors.map((c,n)=><button key={c} aria-label={['Yellow','Lavender','Blue','Orange','Pink','Green'][n]} aria-pressed={(item?.color||color)===c} style={{background:c}} onClick={()=>{setColor(c);if(item)patch(item.id,{color:c});}}/>)}</div>}
           {((item && !['image','pen','sticker'].includes(item.kind)) || (!item && ['note','text','rectangle','circle'].includes(tool))) && <div className="wb-formatting">
@@ -360,12 +386,15 @@ function WhiteboardEditor({boardID,navigation}:{boardID:string;navigation:ReactN
           </div>}
           {item && <div className="wb-context-actions"><label className="wb-angle" title="Rotation in degrees"><RotateCcw size={15}/><input type="number" aria-label="Rotation angle" min="-360" max="360" value={item.rotation||0} onChange={e=>{const angle=Number(e.target.value);if(Number.isFinite(angle))patch(item.id,{rotation:Math.max(-360,Math.min(360,angle))});}}/><span>°</span></label><button title="Bring to front" aria-label="Bring selected item to front" onClick={()=>changeLayer(true)}><BringToFront size={17}/></button><button title="Send to back" aria-label="Send selected item to back" onClick={()=>changeLayer(false)}><SendToBack size={17}/></button><button title="Duplicate" aria-label="Duplicate selected item" onClick={duplicate}><Copy size={17}/></button><button title="Delete" aria-label="Delete selected item" onClick={remove}><Trash2 size={17}/></button></div>}
         </div>}
-        {templates && <div className="wb-templates" onPointerDown={e=>e.stopPropagation()}><strong>Start with a little structure</strong><p>Add a prompt and make room for ideas.</p>{['Brainstorm: What could we do better?','Retrospective: What went well?','Planning: What’s our next big goal?'].map(prompt=><button key={prompt} onClick={()=>{add('text',undefined,undefined,prompt);setTemplates(false);}}><LayoutTemplate size={16}/>{prompt}</button>)}</div>}
-        {!board.items.length && loaded && <div className="wb-empty"><StickyNote size={40}/><h2>Make room for your ideas</h2><p>Choose a sticky note, then click anywhere to begin.</p><button onPointerDown={e=>e.stopPropagation()} onClick={()=>add('note')}>Add your first note <Plus size={16}/></button></div>}
+        {templates && <div className="wb-templates" onWheel={e=>e.stopPropagation()} onPointerDown={e=>e.stopPropagation()}><strong>Start with a little structure</strong><p>Add a prompt and make room for ideas.</p>{['Brainstorm: What could we do better?','Retrospective: What went well?','Planning: What’s our next big goal?'].map(prompt=><button key={prompt} onClick={()=>{add('text',undefined,undefined,prompt);setTemplates(false);}}><LayoutTemplate size={16}/>{prompt}</button>)}</div>}
+        {!board.items.length && loaded && tool==='select' && !templates && !stickersOpen && <div className="wb-empty"><div className="wb-paper-sketch" aria-hidden="true">
+          <span/><span/><span><Pencil size={24}/></span>
+          <svg viewBox="0 0 45 42"><path d="M5 23 14 3 M14 31 35 12 M19 39 42 35"/></svg>
+        </div><h2>Make room for <InkWord>ideas.</InkWord></h2><p>Start with a sticky note or choose a template.</p><button className="workspace-primary" onPointerDown={e=>e.stopPropagation()} onClick={()=>add('note')}>Add your first note <Plus size={16}/></button></div>}
         <div className="wb-hint" onPointerDown={e=>e.stopPropagation()}>{tool==='select'?'Drag to select · Shift-click to select more · Double-click to edit':tool==='hand'?'Drag anywhere to explore':tool==='pen'?'Drag to draw on the canvas':`Click anywhere to add ${tool==='note'?'a sticky note':tool==='text'?'text':`a ${tool}`}`}</div>
-        <div className="wb-zoom" onPointerDown={e=>e.stopPropagation()}><button aria-label="Zoom out" onClick={()=>zoom(view.scale-.1)}><Minus size={17}/></button><button title="Reset zoom" onClick={()=>zoom(1)}>{Math.round(view.scale*100)}%</button><button aria-label="Zoom in" onClick={()=>zoom(view.scale+.1)}><Plus size={17}/></button><i/><button aria-label="Fit board to view" title="Fit to view" onClick={fit}><Maximize2 size={17}/></button><button aria-label="Reset canvas position" title="Reset view" onClick={()=>setView({x:0,y:0,scale:1})}><RotateCcw size={17}/></button></div>
+        <div className="wb-zoom" onPointerDown={e=>e.stopPropagation()}><button aria-label="Zoom out" onClick={()=>zoom(view.scale-.1)}><Minus size={17}/></button><button title="Reset zoom" onClick={()=>zoom(1)}>{Math.round(view.scale*100)}%</button><button aria-label="Zoom in" onClick={()=>zoom(view.scale+.1)}><Plus size={17}/></button><i/><button aria-label="Fit board to view" title="Fit to view" onClick={()=>fit()}><Maximize2 size={17}/></button><button aria-label="Reset canvas position" title="Reset view" onClick={()=>setView({x:0,y:0,scale:1})}><RotateCcw size={17}/></button></div>
       </div>
-      <footer className="wb-footer"><span><span className="wb-status-dot"/> Shared admin whiteboard</span><span>{board.items.length} objects · {connected?'Live collaboration':'Reconnecting'}</span></footer>
+      <footer className="wb-footer"><span><span className="wb-status-dot"/> Shared admin whiteboard</span><span>{board.items.length} {board.items.length===1?"object":"objects"} · {connected?'Live collaboration':'Reconnecting'}</span></footer>
       <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e=>{void upload(e.target.files?.[0]);e.target.value='';}}/>
     </section>
   </AdminLayout>;
