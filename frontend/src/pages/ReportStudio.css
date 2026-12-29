@@ -1,0 +1,146 @@
+.report-banner,.reports-hub {container-type:inline-size}
+.report-banner .dashboard-heading {position:relative;overflow:hidden;background-color:#e7e6ff}
+.report-art {position:relative;width:130px;height:90px;margin-left:auto;margin-right:4%}
+.report-art span {position:absolute;display:grid;place-items:center;box-shadow:0 8px 18px #6454bf24;border:2px solid white;inset:9px auto auto 8px;width:61px;height:72px;border-radius:14px;transform:rotate(-14deg);color:#138d83;background:#ddfaf3}
+.report-art span+span {left:48px;top:7px;transform:rotate(11deg);color:white;background:linear-gradient(145deg,#978bff,#5940da)}
+.report-art>svg {position:absolute;right:1px;top:0;color:#d58a10;fill:#ffdc88}
+.reports-hub {--rp-muted:#6a6682;--rp-ink:#1b1d38;--rp-soft:#f7f6ff;--rp-accent:#5944da}
+.admin-dark .reports-hub {--rp-soft:#343048;--rp-accent:#bcb0ff}
+.reports-hub [hidden] {display:none}
+.report-switch,.report-switch button,.report-shortcuts button,.report-method summary,.report-plot header,.report-plot b,.report-legend,.report-plot footer,.report-plot footer button,.report-score,.reports-hub .mm-stats span,.mar-eyebrow,.reports-aging h2 {
+ display:flex;align-items:center;gap:8px
+}
+.report-switch {flex-wrap:wrap;margin-bottom:18px;gap:7px}
+.report-switch button {font-size:13px;font-weight:600;border-radius:30px;padding:11px 16px;color:var(--rp-muted);background:var(--rp-paper);border:1px solid var(--rp-line)}
+.report-switch svg {color:var(--rp-accent)}
+.report-switch button:hover {border-color:#ab9bf3}
+.report-switch button[aria-pressed=true] {color:white;background:#6049e7;border-color:#6049e7;box-shadow:0 5px 14px #624ce31e}
+.report-switch button[aria-pressed=true] svg {color:white}
+.reports-hub :is(.monthly-attendance-report,.monthly-matrix,.away-report,.reports-aging,.reports-attention,.reports-directory,.talent-map,.insight-week,.reports-overview,.insight-distribution) {
+ border:1px solid var(--rp-line);border-radius:22px;box-shadow:0 6px 25px #37256205;background:var(--rp-paper);color:var(--rp-ink)
+}
+.reports-hub :is(.monthly-attendance-report,.mm-header,.away-report-heading,.reports-aging,.reports-attention,.reports-directory,.talent-map,.insight-week) h2 {
+ font-size:clamp(21px,2.1vw,27px);font-weight:700;letter-spacing:-.045em;line-height:1.2
+}
+.reports-hub .report-sync-button,.reports-hub .mm-export-toolbar button,.reports-hub .reports-filters button {border-radius:30px}
+.reports-hub .report-sync-button {color:var(--rp-accent);background:var(--rp-soft)}
+.reports-hub .mar-month,.reports-hub .mm-month {display:flex;align-items:center;border:1px solid var(--rp-line);padding:3px;gap:3px;border-radius:24px;color:var(--rp-ink);background:var(--rp-paper)}
+.reports-hub .mar-month :is(input,button),.reports-hub .mm-month button {border:0;background:transparent;font-size:13px;font-weight:600;padding:7px;border-radius:22px}
+.reports-hub .mar-month button:hover,.reports-hub .mm-month button:hover {background:var(--rp-soft);color:var(--rp-accent)}
+.report-trend {display:grid;grid-template-columns:24% minmax(0,1fr);gap:12px;margin:20px 0 12px}
+.report-score {position:relative;justify-content:center;flex-direction:column;gap:10px;padding:18px;border-radius:18px;color:white;text-align:center;background:radial-gradient(#ffffff20 1px,transparent 1px) 0 0/14px 14px,linear-gradient(135deg,#302657,#493692 75%,#6c52da)}
+.report-dial {width:108px;aspect-ratio:1;display:grid;place-items:center;position:relative}
+.report-dial svg {position:absolute;width:100%;height:100%;transform:rotate(-90deg);stroke:#ffffff29;stroke-width:8;fill:none}
+.report-dial circle+circle {stroke:#68e5cd;stroke-linecap:round}
+.report-dial strong {font-size:27px;letter-spacing:-.05em}
+.report-score b {font-size:14px}
+.report-score span {display:block;font-size:12px;color:#ddd8ff}
+.report-plot {background:var(--rp-soft);border-radius:18px;padding:16px 20px;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.report-plot header,.report-plot footer {justify-content:space-between;flex-wrap:wrap}
+.report-plot b {font-size:14px;letter-spacing:-.02em}
+.report-plot b svg,.report-plot footer button {color:var(--rp-accent)}
+.report-legend,.report-plot footer {font-size:11px;color:var(--rp-muted)}
+.report-legend i,.report-bars i {background:#159b89}
+.report-legend i:nth-child(2),.report-bars i:nth-child(2) {background:#f38b68}
+.report-legend i:nth-child(3),.report-bars i:nth-child(3) {background:#a895f6}
+.report-legend i {width:8px;height:8px;border-radius:50%}
+.report-bars {display:flex;gap:3px}
+.report-bars button {display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;min-width:0}
+.report-bars button>span {display:flex;flex-direction:column-reverse;width:80%;height:86px;max-width:23px;border-radius:5px;background:#998bc318;overflow:hidden}
+.report-bars small {font-size:10px;color:var(--rp-muted)}
+.report-bars button:is(:enabled:hover,[aria-pressed=true]) span {outline:2px solid var(--rp-accent);outline-offset:2px}
+.report-bars button[aria-pressed=true] small {font-weight:800;color:var(--rp-accent)}
+.report-shortcuts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.report-shortcuts button {justify-content:start;border:1px solid var(--rp-line);border-radius:15px;font-size:12px;padding:12px 16px;color:var(--rp-muted);text-align:left}
+.report-shortcuts strong {font-size:21px;color:var(--rp-ink);letter-spacing:-.04em}
+.report-shortcuts svg {box-sizing:content-box;padding:8px;border-radius:11px;color:#3261ca;background:color-mix(in srgb,currentColor 9%,transparent)}
+.report-shortcuts button:nth-child(2) svg {color:#bf5a14}
+.report-shortcuts button:nth-child(3) svg {color:#c73464}
+.report-shortcuts button:is(:hover,[aria-pressed=true]) {border-color:#ad9df8;background:var(--rp-soft)}
+.report-method {margin-top:14px}
+.report-method summary {font-size:12px;color:var(--rp-muted);cursor:pointer;width:fit-content}
+.report-method p {padding:10px 0}
+.reports-hub .mar-filters :is(select,label) {background:var(--rp-paper);border:1px solid var(--rp-line);border-radius:14px;color:var(--rp-ink);font-size:13px;min-width:0;padding:12px}
+.mar-filters svg {color:var(--rp-accent)}
+.reports-hub .mar-members summary {grid-template-columns:1.5fr 1fr 1fr minmax(116px,auto) 18px;gap:16px;padding:16px 10px}
+.mar-person>span {float:left;display:grid;place-items:center;width:38px;height:38px;margin-right:10px;background:#e9eeff;border-radius:50%;color:#3855ab;font-size:13px;font-weight:700}
+.mar-person {overflow-wrap:anywhere}
+.mar-members details[open] .report-expand {transform:rotate(180deg)}
+.mar-members details[open] summary,.mar-members summary:hover,.mar-days-table tr.report-highlight {background:var(--rp-soft)}
+.reports-hub .mar-status {border-radius:22px;text-align:center}
+.mar-members .report-expand,.report-no-match button {color:var(--rp-accent)}
+.report-no-match {text-align:center;color:var(--rp-muted);font-size:13px;padding:28px}
+.reports-hub .mm-stats>div {padding:18px 15px;background:linear-gradient(180deg,var(--rp-soft),transparent)}
+.reports-hub .mm-stats span {font-weight:600}
+.mm-stats span svg {flex:none;color:var(--rp-accent)}
+.mm-stats>div:nth-child(2) svg {color:#10866c}
+.mm-stats>div:nth-child(3) svg {color:#276fe3}
+.mm-stats>div:nth-child(4) svg {color:#c5800b}
+.reports-hub .reports-activity {background:linear-gradient(130deg,#302657,#5741b0)}
+.reports-hub .reports-activity-head>span {color:#e8dfff}
+.reports-hub .reports-risk-grid>div {border-radius:16px}
+.reports-hub .support-export-dialog {border-radius:22px}
+@media(prefers-reduced-motion:no-preference){
+ .report-switch button,.report-shortcuts button,.report-expand {transition:background .16s,transform .16s}
+ .report-banner:hover .report-art span+span {transform:rotate(5deg) translateY(-3px)}
+ .report-art span {transition:transform .24s}
+}
+@container(max-width:960px){
+ .report-art {display:none}
+ .reports-hub .mm-header {flex-wrap:wrap}
+ .reports-hub .mm-stats {grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+ .report-shortcuts button {flex-wrap:wrap;padding:10px}
+}
+@container(max-width:760px){
+ .reports-hub .monthly-attendance-report {padding:16px}
+ .report-trend {grid-template-columns:1fr}
+ .report-score {flex-direction:row;gap:20px;text-align:left;padding:12px}
+ .report-dial {width:84px}
+ .report-dial strong {font-size:21px}
+ .reports-hub .mar-members summary {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;position:relative}
+ .mar-person {grid-column:1/-1}
+ .report-expand {position:absolute;right:6px;top:22px}
+ .report-header-controls {justify-content:start}
+ .report-bars small {font-size:9px}
+ .report-bars button:nth-child(even) small {visibility:hidden}
+ .report-plot {padding:14px}
+ .report-switch button {font-size:12px;padding:10px}
+}
+@container(max-width:520px){
+ .report-switch {display:grid;grid-template-columns:1fr 1fr}
+ .report-shortcuts {gap:6px}
+ .report-shortcuts button {padding:8px;font-size:11px;gap:5px;align-content:start}
+ .report-shortcuts svg {width:15px;height:15px;padding:4px}
+ .report-bars {overflow:auto;gap:0;padding:4px}
+ .report-bars button {min-width:16px}
+ .report-bars button>span {width:60%}
+ .reports-hub .mar-filters {flex-direction:column}
+ .reports-hub .mar-members .mar-status {grid-column:1/-1;justify-self:start}
+ .report-banner h1>span {display:inline-block}
+}
+.report-day-filter {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;color:var(--rp-accent);font-size:13px;font-weight:600}
+.report-day-filter button {margin-left:auto;text-decoration:underline;text-underline-offset:3px}
+.mar-members .mar-progress progress {appearance:none;background:var(--rp-line);border-radius:6px;border:none;overflow:hidden}
+.mar-progress progress::-webkit-progress-bar {background:var(--rp-line)}
+.mar-progress progress::-webkit-progress-value {background:linear-gradient(90deg,#6553e9,#31b2ac);border-radius:6px}
+.mar-progress progress::-moz-progress-bar {background:#6553e9}
+.reports-hub .mm-tabs {flex-wrap:wrap}
+.reports-hub .mm-tabs button {border-radius:22px}
+.reports-hub .mm-tabs button span {font-size:11px;margin-left:5px;font-weight:700}
+.reports-hub .mm-tabs button[aria-pressed=true],.reports-hub .mm-export-toolbar>div>button:first-child {background:#6049e7;color:white;border-color:#6049e7}
+.reports-hub .mm-export-toolbar>div {flex-wrap:wrap}
+.reports-hub .support-export-dialog::backdrop {backdrop-filter:blur(5px)}
+.reports-hub .support-export-dialog form>header {padding:18px;border-radius:16px;background:radial-gradient(#9378ed22 1px,transparent 1px) 0 0/15px 15px,linear-gradient(110deg,var(--rp-soft),#9274ff1c)}
+.reports-hub .support-export-dialog h2 {font-size:22px;font-weight:700;letter-spacing:-.04em}
+.reports-hub .support-export-dialog .support-export-import input::file-selector-button {border-radius:24px;background:var(--rp-soft);color:var(--rp-accent);padding:7px 12px;margin:6px 8px 4px 0}
+.reports-hub .away-report-tools button.away-primary,.reports-hub .away-month {border-radius:26px}
+.reports-hub .reports-activity p {color:#e3dbff}
+.reports-hub .talent-map {margin-bottom:20px}
+.admin-dark .reports-hub .monthly-attendance-report :is(p,small) {color:var(--rp-muted)}
+@container(max-width:520px) {
+ .reports-hub .mm-tabs {display:grid;grid-template-columns:1fr 1fr}
+ .reports-hub .mm-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .reports-hub .mm-stats>div:last-child {grid-column:1/-1}
+ .reports-hub .mm-stats span {flex-wrap:wrap}
+ .report-day-filter button {margin-left:0}
+}
