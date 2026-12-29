@@ -1,6 +1,7 @@
+import WorkspacePageHeading, { WorkspaceCounts } from "../components/WorkspacePageHeading";
 import "./BoardMembersPage.css";
-import { Phone, UserPlus, UsersRound, ShieldCheck, Plus } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Phone, UserPlus, UsersRound, ShieldCheck, Plus, GraduationCap, Columns3, ListChecks, Crown, LockKeyhole } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import AdminLayout from "../components/AdminLayout";
 import BackButton from "../components/BackButton";
@@ -75,49 +76,6 @@ function MailIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-function UsersIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" strokeWidth="2" />
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function CrownIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M3 7l5 6 4-8 4 8 5-6v12H3V7Z"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function LockIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="5" y="11" width="14" height="10" rx="3" stroke="currentColor" strokeWidth="2" />
-      <path
-        d="M8 11V8a4 4 0 1 1 8 0v3"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 function BinIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -130,54 +88,9 @@ function BinIcon({ size = 16 }: { size?: number }) {
 }
 
 function RolePill({ role }: { role: string }) {
-  const r = (role || "").toLowerCase();
-
-  if (r === "admin") {
-    return (
-      <span className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-extrabold text-violet-700">
-        <span className="grid place-items-center">
-          <CrownIcon />
-        </span>
-        admin
-      </span>
-    );
-  }
-
-  if (r === "supervisor") {
-    return (
-      <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-extrabold text-blue-700">
-        <span className="grid place-items-center">
-          <UsersIcon />
-        </span>
-        supervisor
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-700">
-      <span className="grid place-items-center">
-        <UsersIcon />
-      </span>
-      talent
-    </span>
-  );
-}
-
-function BoardRolePill({ roleInBoard }: { roleInBoard: string }) {
-  const r = (roleInBoard || "").toLowerCase();
-  if (r === "owner") {
-    return (
-      <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-extrabold text-amber-800">
-        owner
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-700">
-      {r || "member"}
-    </span>
-  );
+  const key = (role || "student").toLowerCase();
+  const Icon = key === "admin" ? Crown : key === "supervisor" ? ShieldCheck : GraduationCap;
+  return <span className="member-role" data-role={key}><Icon size={14}/>{key === "student" ? "Talent" : key}</span>;
 }
 
 function Pill({ children }: { children: React.ReactNode }) {
@@ -244,10 +157,13 @@ export default function BoardMembersPage() {
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState(false);
 
-  const removableMembers = useMemo(
-    () => members.filter((m) => (m.role_in_board || "").toLowerCase() !== "owner"),
-    [members]
+  const [memberQuery, setMemberQuery] = useState("");
+  const needle = memberQuery.trim().replace(/^@/, "").toLowerCase();
+  const shownMembers = members.filter(m =>
+    [m.full_name, m.nickname, m.email].some(value => value?.toLowerCase().includes(needle))
   );
+  const RoleIcon = roleFilter === "student" ? GraduationCap : roleFilter === "supervisor" ? ShieldCheck : UsersRound;
+  const removableMembers = shownMembers.filter(m => m.role_in_board?.toLowerCase() !== "owner");
 
   if (!canManage) {
     return <Navigate to={Number.isFinite(boardID) ? `/admin/boards/${boardID}` : "/admin/boards"} replace />;
@@ -362,7 +278,7 @@ export default function BoardMembersPage() {
 
   useEffect(() => {
     if (!boardID || Number.isNaN(boardID)) return;
-    fetchUsers("", roleFilter);
+    fetchUsers(q.trim(), roleFilter);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boardID, roleFilter, isSupervisor]);
 
@@ -477,10 +393,6 @@ export default function BoardMembersPage() {
     }
   }
 
-  const subtitle = useMemo(() => {
-    if (loading) return "Loading…";
-    return `${boardName || `Board #${boardID}`} · ${members.length} ${members.length === 1 ? "member" : "members"}`;
-  }, [loading, boardID, boardName, members.length]);
   const backTo =
     typeof location.state === "object" && location.state && "backTo" in location.state
       ? String((location.state as { backTo?: string }).backTo || "/admin/boards")
@@ -493,24 +405,25 @@ export default function BoardMembersPage() {
     "inline-flex h-9 items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 text-[12px] font-black text-red-700 shadow-[0_8px_18px_rgba(239,68,68,0.08)] transition hover:-translate-y-[1px] hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60";
 
   return (
-    <AdminLayout
-      active="boards"
-      title="Board Members"
-      subtitle={subtitle}
-      right={
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="inline-flex h-10 items-center rounded-2xl border border-[#6d5efc]/18 bg-white/90 px-3.5 text-[13px] font-black text-[#6d5efc] shadow-[0_10px_24px_rgba(15,23,42,0.06)] transition hover:-translate-y-[1px] hover:border-[#6d5efc]/28 hover:bg-[#f7f5ff]"
-            onClick={() => nav(`/admin/boards/${boardID}`)}
-          >
-            Board
+    <AdminLayout active="boards" title="Board Members" hideHeader>
+      <WorkspacePageHeading
+        label={isAdmin ? "Admin space" : "Supervisor desk"}
+        title="Board "
+        accent="members"
+        summary={loading ? "Loading members…" : (
+          <span className="members-summary">
+            <span><Columns3 size={15} aria-hidden />{boardName || `Board #${boardID}`}</span>
+            <span><UsersRound size={15} aria-hidden /><WorkspaceCounts items={[[members.length, "member"]]} /></span>
+          </span>
+        )}
+      >
+        <div className="members-nav">
+          <button type="button" className="workspace-primary" onClick={() => nav(`/admin/boards/${boardID}`)}>
+            Open board <Columns3 size={17} aria-hidden />
           </button>
           <BackButton onClick={() => nav(backTo)} />
-       
         </div>
-      }
-    >
+      </WorkspacePageHeading>
       <div className="board-members-page w-full max-w-full overflow-x-hidden">
         <section className="members-workspace">
           <div className="grid min-h-0 gap-4">
@@ -519,7 +432,7 @@ export default function BoardMembersPage() {
               <div>
                 <span className="members-eyebrow">GROW YOUR TEAM</span><div className="members-panel-title"><UserPlus size={19}/> Add members</div>
                 <div className="mt-1 text-sm font-semibold text-slate-500">
-                  Choose people to bring into this board.
+                  Find people by name or username.
                 </div>
               </div>
               <Pill>{results.length}</Pill>
@@ -543,23 +456,24 @@ export default function BoardMembersPage() {
                 <input
                   className="w-full bg-transparent text-[14px] font-bold text-slate-900 outline-none placeholder:font-semibold placeholder:text-slate-400"
                   aria-label="Search available members"
-                  placeholder="Search by name or username…"
+                  placeholder="Search available people…"
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                 />
               </div>
 
+              <label className="member-role-filter"><RoleIcon size={16} aria-hidden/>
               <select
                 className="h-11 w-full rounded-2xl border border-slate-200 bg-white/90 px-3 text-[14px] font-bold text-slate-900 outline-none shadow-[0_8px_18px_rgba(15,23,42,0.04)] transition focus:border-[#6d5efc]/24 focus:ring-4 focus:ring-[#6d5efc]/10 sm:w-[170px]"
                 aria-label="Filter available members by role"
                 value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value as any)}
+                onChange={(e) => setRoleFilter(e.target.value as typeof roleFilter)}
                 disabled={isSupervisor}
               >
                 <option value="all">{isSupervisor ? "Talents only" : "All roles"}</option>
                 <option value="student">Talents</option>
                 {!isSupervisor ? <option value="supervisor">Supervisors</option> : null}
-              </select>
+              </select></label>
 
               <button
                 type="submit"
@@ -577,7 +491,7 @@ export default function BoardMembersPage() {
                 onClick={selectAllResults}
                 disabled={results.length === 0}
               >
-                Select all
+                <ListChecks size={15}/>Select all
               </button>
               <button
                 type="button"
@@ -667,11 +581,24 @@ export default function BoardMembersPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="members-eyebrow">ON THIS BOARD</span><div className="members-panel-title"><UsersRound size={19}/> Current members</div>
-                <div className="mt-1 text-sm font-semibold text-slate-500">Your team, all in one place.</div>
+                <div className="mt-1 text-sm font-semibold text-slate-500">Select members to remove from this board.</div>
               </div>
               <Pill>{loading ? "..." : members.length}</Pill>
             </div>
 
+            <div className="h-3" />
+            <div className="members-search-form">
+              <label className="board-members-search flex flex-1 items-center gap-2 border px-3.5">
+                <SearchIcon />
+                <input type="search" className="w-full min-w-0 bg-transparent outline-none"
+                  aria-label="Search current members" placeholder="Search current members…"
+                  value={memberQuery} onChange={e => {
+                    setMemberQuery(e.target.value);
+                    setSelectedMemberIds(new Set());
+                  }} />
+                {needle && <small>{shownMembers.length}/{members.length}</small>}
+              </label>
+            </div>
             <div className="members-selection-bar">
               <button
                 type="button"
@@ -679,7 +606,7 @@ export default function BoardMembersPage() {
                 onClick={selectAllMembers}
                 disabled={removableMembers.length === 0}
               >
-                Select members
+                <ListChecks size={15}/>{needle ? "Select shown" : "Select all"}
               </button>
               <button
                 type="button"
@@ -711,9 +638,11 @@ export default function BoardMembersPage() {
                 </div>
               ) : members.length === 0 ? (
                 <div className="text-sm font-semibold text-slate-500">No members yet.</div>
+              ) : !shownMembers.length ? (
+                <div className="members-empty"><SearchIcon/><strong>No matching members</strong><span>Try another name or username.</span></div>
               ) : (
                 <div className="grid gap-2.5">
-                  {members.map((m) => {
+                  {shownMembers.map((m) => {
                     const isOwner = (m.role_in_board || "").toLowerCase() === "owner";
                     const checked = selectedMemberIds.has(m.user_id);
                     const avatarUrl = avatarByLogin[String(m.nickname || m.email.split("@")[0]).toLowerCase()] || "";
@@ -728,18 +657,17 @@ export default function BoardMembersPage() {
                             : "border-slate-200/70 bg-white/80 hover:border-slate-300/70 hover:shadow-[0_10px_18px_rgba(15,23,42,0.08)]"
                         }`}
                       >
-                        <input
+                        {isOwner ? <LockKeyhole size={16} className="owner-lock" aria-label="Protected owner"/> : <input
                           type="checkbox"
-                          aria-label={isOwner ? `${m.full_name}, protected board owner` : `Select ${m.full_name} to remove`}
+                          aria-label={`Select ${m.full_name} to remove`}
                           checked={checked}
-                          disabled={isOwner}
                           onClick={(e) => e.stopPropagation()}
                           onChange={(e) => {
                             e.stopPropagation();
                             toggleMember(m.user_id);
                           }}
                           className="h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-400 disabled:opacity-40"
-                        />
+                        />}
                         <UserAvatar src={avatarUrl} alt={m.full_name} fallback={initials(m.full_name)} className="bg-slate-50" />
 
                         <div className="min-w-0 flex-1">
@@ -752,16 +680,7 @@ export default function BoardMembersPage() {
                               {isAdmin ? <Phone size={13}/> : <MailIcon size={13}/>} <span className="truncate">{contactValue(isAdmin, phoneByLogin, m)}</span>
                             </span>
                             <RolePill role={m.role} />
-                            {isOwner && <BoardRolePill roleInBoard={m.role_in_board} />}
-                            {isOwner ? (
-                              <span
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-500"
-                                title="Protected owner"
-                                aria-label="Protected owner"
-                              >
-                                <LockIcon size={13} />
-                              </span>
-                            ) : null}
+                            {isOwner && <span className="member-role" data-role="owner"><Crown size={13}/>Owner</span>}
                           </div>
                         </div>
                       </label>

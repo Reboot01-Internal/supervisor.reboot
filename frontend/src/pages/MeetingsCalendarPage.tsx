@@ -1,6 +1,7 @@
-import { X, CalendarPlus } from "lucide-react";
+import { MeetingsHeading, MiniStat, StatusPill, SelectField, MeetingLabel, Duration, BookingTitle } from "./MeetingFields";
+import { X, CalendarPlus, CalendarDays, CalendarCheck2, CalendarClock, ChevronLeft, ChevronRight, ShieldCheck, Columns3, Link2, Plus, MapPin, Video, Clock3, CalendarRange, ArrowUpRight } from "lucide-react";
 import "./MeetingComposer.css";
-import "./MeetingsToolbar.css";
+
 import "./MeetingsTheme.css";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -198,14 +199,6 @@ function SlashCircleIcon({ size = 16 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
       <path d="M8.5 15.5 15.5 8.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function ChevronDownIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -606,6 +599,7 @@ export default function MeetingsCalendarPage() {
       start_time: "10:00",
       end_time: "11:00",
     });
+    setError("");
     setShowComposer(true);
   }
 
@@ -624,6 +618,7 @@ export default function MeetingsCalendarPage() {
       start_time: `${pad(start.getHours())}:${pad(start.getMinutes())}`,
       end_time: `${pad(end.getHours())}:${pad(end.getMinutes())}`,
     });
+    setError("");
     setShowComposer(true);
   }
 
@@ -753,26 +748,50 @@ export default function MeetingsCalendarPage() {
     }
   }
 
+  const dialogOpen = !!(showComposer || selectedMeeting || showCalendarLinker);
+  useEffect(() => {
+    if (!dialogOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || confirmDialog || saving) return;
+      if (showComposer) {
+        setShowComposer(false);
+        setEditingMeetingID(null);
+      } else if (showCalendarLinker) setShowCalendarLinker(false);
+      else setSelectedMeetingID(null);
+    }
+    window.addEventListener("keydown", escape);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", escape);
+    };
+  }, [dialogOpen, showComposer, showCalendarLinker, confirmDialog, saving]);
+
+  const dialogError = error && <p role="alert" className="meeting-error">{error}</p>;
+
   return (
     <>
       {confirmDialog}
-      <AdminLayout
-        active="meetings"
-        title={titleForRole(effectiveRole)}
-        subtitle={subtitleForRole(effectiveRole)}
-        right={
-          canCreate ? (
-            <button
-              type="button"
-              onClick={startCreateMeeting}
-              className="h-10 rounded-[14px] border border-amber-300 bg-gradient-to-br from-amber-400 to-orange-400 px-4 text-[13px] font-black text-white shadow-[0_14px_34px_rgba(245,158,11,0.24)] transition hover:-translate-y-[1px]"
-            >
-              Book Meeting
-            </button>
-          ) : null
-        }
-      >
-        {error ? (
+      <AdminLayout active="meetings" title={titleForRole(effectiveRole)} hideHeader>
+        <MeetingsHeading
+          label={isEffectiveAdmin ? "Admin space" : isEffectiveSupervisor ? "Supervisor desk" : "Talent space"}
+          title={isEffectiveAdmin ? "Team " : "My "}
+          accent={canCreate ? "meetings" : "calendar"}
+          summary={
+            <>
+              <span className="sr-only">{subtitleForRole(effectiveRole)}</span>
+              <span className="meeting-heading-stats" aria-live="polite">
+                <MiniStat label="Total" value={stats.total} tone="amber" />
+                <MiniStat label="Upcoming" value={stats.upcoming} tone="emerald" />
+                <MiniStat label={currentMonth.toLocaleDateString(undefined, {month:"long"})} value={stats.thisMonth} tone="violet" />
+                <MiniStat label="Canceled" value={stats.conflicts} tone="rose" />
+              </span>
+            </>
+          }
+          onBook={canCreate ? startCreateMeeting : undefined}
+        />
+        {error && !dialogOpen ? (
           <div className="mb-4 rounded-[16px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] font-semibold text-red-700">
             {error}
           </div>
@@ -785,7 +804,7 @@ export default function MeetingsCalendarPage() {
 
         <div className="meetings-page">
         <section className="meetings-toolbar mb-4 flex min-w-0 flex-wrap items-center gap-2.5" data-admin={isEffectiveAdmin}>
-          {isEffectiveAdmin && <label className="meetings-filter-label"><span>Supervisor</span><select
+          {isEffectiveAdmin && <label className="meetings-filter-label"><ShieldCheck size={17}/><span>Supervisor</span><select
             value={selectedSupervisorFilter}
             onChange={(e) => setSelectedSupervisorFilter(e.target.value)}
             className="meetings-filter h-12 min-w-0 flex-1 rounded-2xl border border-slate-200/90 bg-white/90 px-4 text-[14px] font-bold text-slate-800 shadow-[0_10px_24px_rgba(15,23,42,0.05)] outline-none backdrop-blur focus:border-[#6d5efc]/24 focus:ring-4 focus:ring-[#6d5efc]/10 sm:w-[200px] sm:flex-none"
@@ -795,7 +814,7 @@ export default function MeetingsCalendarPage() {
               <option key={supervisor.id} value={supervisor.id}>{supervisor.name}</option>
             ))}
           </select></label>}
-          <label className="meetings-filter-label"><span>Board</span><select
+          <label className="meetings-filter-label"><Columns3 size={17}/><span>Board</span><select
             value={selectedBoardFilter}
             onChange={(e) => setSelectedBoardFilter(e.target.value)}
             className="meetings-filter h-12 min-w-0 flex-1 rounded-2xl border border-slate-200/90 bg-white/90 px-4 text-[14px] font-bold text-slate-800 shadow-[0_10px_24px_rgba(15,23,42,0.05)] outline-none backdrop-blur focus:border-[#6d5efc]/24 focus:ring-4 focus:ring-[#6d5efc]/10 sm:w-[200px] sm:flex-none"
@@ -805,19 +824,18 @@ export default function MeetingsCalendarPage() {
               <option key={board.id} value={board.id}>{board.name}</option>
             ))}
           </select></label>
-          {/* <div className="rounded-[14px] border border-slate-200 bg-white px-4 py-3 text-[13px] font-semibold text-slate-600">
-            {isEffectiveSupervisor ? "You can schedule, reschedule, cancel, and manage attendance for your boards." : isEffectiveAdmin ? "Admin sees all meeting attendance and outcomes." : "Update your RSVP so supervisors can plan around attendance."}
-          </div> */}
+
           <button
             type="button"
             onClick={() => {
               setCalendarEmail(email || "");
               setCalendarNotice("");
+              setError("");
               setShowCalendarLinker(true);
             }}
             className="meetings-calendar-button inline-flex h-12 items-center gap-3 rounded-2xl border border-slate-200/90 bg-white/90 px-4 text-[14px] font-black text-slate-700 shadow-[0_10px_24px_rgba(15,23,42,0.05)] backdrop-blur transition hover:border-slate-300 hover:bg-white max-[520px]:w-full max-[520px]:justify-center"
           >
-            <CalendarPlus size={16} aria-hidden="true" /><span>{calendarConnections.length ? "Calendar links" : "Connect calendar"}</span>
+            {calendarConnections.length ? <Link2 size={17}/> : <CalendarPlus size={17}/>}<span>{calendarConnections.length ? "Calendar links" : "Connect calendar"}</span>
             {calendarConnections.length ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-black text-emerald-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
@@ -825,36 +843,21 @@ export default function MeetingsCalendarPage() {
               </span>
             ) : null}
           </button>
-          <div className="meetings-stats ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5 rounded-2xl border border-slate-200/80 bg-white/70 p-1 shadow-[0_10px_24px_rgba(15,23,42,0.04)] backdrop-blur max-[1180px]:ml-0 max-[1180px]:justify-start max-[520px]:w-full">
-            <MiniStat label="Total" value={stats.total} tone="amber" />
-            <MiniStat label="Upcoming" value={stats.upcoming} tone="emerald" />
-            <MiniStat label="This month" value={stats.thisMonth} tone="violet" />
-            <MiniStat label="Canceled" value={stats.conflicts} tone="rose" />
-          </div>
-          {/* {canCreate ? (
-            <button
-              type="button"
-              onClick={startCreateMeeting}
-              className="h-11 rounded-[14px] border border-amber-300 bg-gradient-to-br from-amber-400 to-orange-400 px-4 text-[13px] font-black text-white shadow-[0_14px_34px_rgba(245,158,11,0.24)] transition hover:-translate-y-[1px]"
-            >
-              Book Meeting
-            </button>
-          ) : null} */}
         </section>
 
-        <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(620px,760px)_minmax(420px,1fr)]">
-          <div className="min-w-0 self-start rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_18px_40px_rgba(15,23,42,0.06)] xl:h-[612px] max-[520px]:rounded-[18px] max-[520px]:p-2.5">
+        <section className="meeting-planner">
+          <div className="month-sheet min-w-0 self-start rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_18px_40px_rgba(15,23,42,0.06)]  max-[520px]:rounded-[18px] max-[520px]:p-2.5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-[24px] font-black tracking-[-0.03em] text-slate-900 max-[520px]:text-[20px]">{monthLabel(currentMonth)}</div>
+              <div className="text-[24px] font-black tracking-[-0.03em] text-slate-900 max-[520px]:text-[20px]"><CalendarDays size={21}/>{monthLabel(currentMonth)}</div>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))} className="h-9 w-9 rounded-full border border-slate-200 bg-white text-lg font-black text-slate-700">‹</button>
+                <button type="button" onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))} className="h-9 w-9 rounded-full border border-slate-200 bg-white text-lg font-black text-slate-700" aria-label="Previous month"><ChevronLeft size={17}/></button>
                 <button type="button" onClick={() => {
                   const now = new Date();
                   setCurrentMonth(new Date(now.getFullYear(), now.getMonth(), 1));
                   setSelectedDate(toLocalDateInput(now));
                   setSelectedMeetingID(null);
                 }} className="h-9 rounded-full border border-slate-200 bg-white px-4 text-[12px] font-black text-slate-700">Today</button>
-                <button type="button" onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))} className="h-9 w-9 rounded-full border border-slate-200 bg-white text-lg font-black text-slate-700">›</button>
+                <button type="button" onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))} className="h-9 w-9 rounded-full border border-slate-200 bg-white text-lg font-black text-slate-700" aria-label="Next month"><ChevronRight size={17}/></button>
               </div>
             </div>
             <div className="mb-2 grid grid-cols-7 gap-2 max-[520px]:mb-1.5 max-[520px]:gap-1">
@@ -874,31 +877,30 @@ export default function MeetingsCalendarPage() {
                   return (
                     <button
                       key={key}
+                      aria-pressed={isCurrent}
+                      aria-current={key === toLocalDateInput(new Date()) ? "date" : undefined}
+                      aria-label={day.toDateString() + ", meetings " + dayMeetings.length}
                       type="button"
                       onClick={() => {
                         setSelectedDate(key);
                         setSelectedMeetingID(null);
                       }}
-                      className={[
-                        "flex h-[76px] min-w-0 flex-col rounded-[14px] border p-2 text-left transition",
-                        "max-[520px]:h-[50px] max-[520px]:rounded-[12px] max-[520px]:p-1.5",
-                        isCurrent ? "border-amber-300 bg-amber-50 shadow-[0_14px_34px_rgba(245,158,11,0.16)]" : "border-slate-200 bg-slate-50 hover:border-amber-200 hover:bg-white",
-                        isInMonth ? "text-slate-900" : "text-slate-400 opacity-70",
-                      ].join(" ")}
+                      className="meeting-day"
+                      data-outside={!isInMonth}
                     >
                       <div className="flex items-center justify-between gap-2 max-[520px]:gap-1">
                         <span className="text-[13px] font-black max-[520px]:text-[11px]">{day.getDate()}</span>
                         {dayMeetings.length ? <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-black text-white max-[520px]:px-1.5 max-[520px]:text-[8px]">{dayMeetings.length}</span> : null}
                       </div>
                       {dayMeetings.length ? (
-                        <div className="mt-auto min-w-0">
+                        <div className="day-signals">
                           <div className="flex flex-wrap gap-1" aria-hidden="true">
-                            {dayMeetings.slice(0, 5).map((meeting) => (
+                            {dayMeetings.slice(0, 4).map((meeting) => (
                               <span
                                 key={meeting.id}
                                 className={[
-                                  "h-1.5 w-4 rounded-full max-[520px]:h-1.5 max-[520px]:w-1.5",
-                                  meeting.status === "completed" ? "bg-emerald-500" : meeting.status === "canceled" ? "bg-rose-400" : "bg-amber-400",
+                                  "day-dot",
+                                  meeting.status === "completed" ? "bg-emerald-500" : meeting.status === "canceled" ? "bg-rose-400" : "bg-violet-500",
                                 ].join(" ")}
                               />
                             ))}
@@ -910,16 +912,22 @@ export default function MeetingsCalendarPage() {
                 })}
               </div>
             )}
+            <div className="meeting-key">
+              <span><i className="bg-violet-500"/>Scheduled</span>
+              <span><i className="bg-emerald-500"/>Completed</span>
+              <span><i className="bg-rose-400"/>Canceled</span>
+            </div>
           </div>
 
           <div className="min-w-0">
-            <div className="flex min-w-0 flex-col rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_18px_40px_rgba(15,23,42,0.06)] xl:h-[612px] max-[520px]:rounded-[18px]">
+            <div className="agenda-sheet flex min-w-0 flex-col rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_18px_40px_rgba(15,23,42,0.06)]  max-[520px]:rounded-[18px]">
               <div className="flex items-start justify-between gap-3 max-[520px]:flex-col">
                 <div className="min-w-0">
-                  <div className="text-[12px] font-black uppercase tracking-[0.14em] text-slate-400">Selected day</div>
+                  <div className="text-[12px] font-black uppercase tracking-[0.14em] text-slate-400"><CalendarClock size={15}/> Daily agenda · {selectedDayMeetings.length}</div>
                   <div className="mt-1 text-[22px] font-black tracking-[-0.03em] text-slate-900 max-[520px]:text-[18px]">{new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</div>
                 </div>
-                <input type="date" value={selectedDate} onChange={(e) => {
+                <input type="date" aria-label="Agenda date" value={selectedDate} onChange={(e) => {
+                  if (!e.target.value) return;
                   setSelectedDate(e.target.value);
                   setSelectedMeetingID(null);
                   setCurrentMonth(new Date(`${e.target.value}T00:00:00`));
@@ -928,22 +936,17 @@ export default function MeetingsCalendarPage() {
 
               <div className="mt-4 min-h-0 flex-1 space-y-3">
                 {selectedDayMeetings.length === 0 ? (
-                  <div className="rounded-[22px] border border-dashed border-slate-200 bg-[radial-gradient(circle_at_top,_rgba(148,163,184,0.1),_transparent_50%),#f8fafc] px-5 py-8 text-center">
-                    <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-slate-200 bg-white text-slate-400 shadow-sm">
-                      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
-                        <rect x="4" y="5" width="16" height="15" rx="3" stroke="currentColor" strokeWidth="2" />
-                        <path d="M8 3v4M16 3v4M4 9h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                      </svg>
-                    </div>
-                    <div className="mt-4 text-[16px] font-black text-slate-700">No meetings on this day</div>
-                    <div className="mt-1 text-[12px] font-semibold text-slate-500">{canCreate ? "Open Book Meeting to schedule one." : "Check another board or date."}</div>
+                  <div className="agenda-empty">
+                    <CalendarCheck2 size={32} aria-hidden/>
+                    <strong>{loading ? "Loading meetings…" : "No meetings on this day"}</strong>
+                    {!loading && (canCreate ? <button type="button" onClick={startCreateMeeting}><Plus size={16}/>Book for this date</button> : <span>Choose another date or board.</span>)}
                   </div>
                 ) : (
                   <div className="grid max-h-full gap-3 overflow-y-auto pr-1">
                     {selectedDayMeetings.map((meeting) => {
                       const meetingParticipants = participantsByMeeting[meeting.id] || [];
                       return (
-                        <button key={meeting.id} type="button" onClick={() => setSelectedMeetingID(meeting.id)} className={`grid w-full grid-cols-[74px_minmax(0,1fr)] gap-3 rounded-[18px] border p-3 text-left transition max-[520px]:grid-cols-1 ${selectedMeetingID === meeting.id ? "border-amber-300 bg-amber-50 shadow-[0_16px_32px_rgba(245,158,11,0.12)]" : `${meetingSurfaceClass(meeting.status)} hover:border-slate-300`}`}>
+                        <button key={meeting.id} data-state={meeting.status} type="button" onClick={() => setSelectedMeetingID(meeting.id)} className={`agenda-event grid w-full grid-cols-[82px_minmax(0,1fr)] gap-3 rounded-[18px] border p-3 text-left transition max-[520px]:grid-cols-1 ${selectedMeetingID === meeting.id ? "border-amber-300 bg-amber-50 shadow-[0_16px_32px_rgba(245,158,11,0.12)]" : `${meetingSurfaceClass(meeting.status)} hover:border-slate-300`}`}>
                           <div className="rounded-[14px] border border-slate-200 bg-white px-2 py-2 text-center shadow-sm max-[520px]:text-left">
                             <div className="text-[12px] font-black text-slate-900">{new Date(meeting.starts_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</div>
                             <div className="mt-1 text-[10px] font-black uppercase tracking-[0.08em] text-slate-400">{new Date(meeting.ends_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</div>
@@ -957,8 +960,8 @@ export default function MeetingsCalendarPage() {
                               <StatusPill status={meeting.status} />
                             </div>
                             <div className="mt-3 flex flex-wrap items-center gap-2">
-                              <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-black text-slate-600">{meeting.location || "No location"}</span>
-                              <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-black text-slate-600">{formatTimeRange(meeting.starts_at, meeting.ends_at)}</span>
+                              <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-black text-slate-600">{meeting.location === "Online" ? <Video size={14}/> : <MapPin size={14}/>}{meeting.location || "No location"}</span>
+                              <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-black text-slate-600"><Clock3 size={13}/>{Math.round((Date.parse(meeting.ends_at)-Date.parse(meeting.starts_at))/60000)} min</span>
                               <MeetingAvatarStack participants={meetingParticipants} avatarByLogin={avatarByLogin} />
                             </div>
                           </div>
@@ -977,12 +980,13 @@ export default function MeetingsCalendarPage() {
             <div role="dialog" aria-modal="true" aria-labelledby="calendar-link-title" className="meeting-calendar-linker w-full max-w-[640px] rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_30px_80px_rgba(15,23,42,0.35)] max-[520px]:rounded-[18px] max-[520px]:p-4" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div id="calendar-link-title" className="text-[24px] font-black tracking-[-0.03em] text-slate-900">Connect Calendar</div>
+                  <div id="calendar-link-title" className="text-[24px] font-black tracking-[-0.03em] text-slate-900"><span className="booking-title"><Link2 size={22}/>Connect <em>calendar</em></span></div>
                   <div className="mt-1 text-[13px] font-semibold text-slate-500">Connect your calendar to check availability and sync booked meetings.</div>
                 </div>
                 <button type="button" onClick={() => setShowCalendarLinker(false)} className="calendar-link-close" aria-label="Close calendar connections"><X size={18}/></button>
               </div>
 
+              {dialogError}
               <label className="mt-4 grid gap-1.5">
                 <span className="text-[12px] font-black uppercase tracking-[0.12em] text-slate-500">Calendar account email</span>
                 <input
@@ -1001,9 +1005,9 @@ export default function MeetingsCalendarPage() {
                   disabled={connectingProvider !== ""}
                   className="calendar-provider-card"
                 >
-                  <div className="text-[16px] font-black text-slate-900">Google Calendar</div>
+                  <div className="text-[16px] font-black text-slate-900"><CalendarDays size={19}/>Google Calendar</div>
                   <div className="mt-1 text-[12px] font-semibold text-slate-500">Sync meetings with your Google calendar.</div>
-                  <div className="mt-4 text-[12px] font-black text-amber-600">{connectingProvider === "google" ? "Opening Google..." : "Connect Google"}</div>
+                  <div className="mt-4 text-[12px] font-black text-amber-600">{connectingProvider === "google" ? "Opening Google..." : "Connect Google"} <ArrowUpRight size={15}/></div>
                 </button>
                 <button
                   type="button"
@@ -1011,9 +1015,9 @@ export default function MeetingsCalendarPage() {
                   disabled={connectingProvider !== ""}
                   className="calendar-provider-card"
                 >
-                  <div className="text-[16px] font-black text-slate-900">Outlook Calendar</div>
+                  <div className="text-[16px] font-black text-slate-900"><CalendarRange size={19}/>Outlook Calendar</div>
                   <div className="mt-1 text-[12px] font-semibold text-slate-500">Sync meetings with your Outlook calendar.</div>
-                  <div className="mt-4 text-[12px] font-black text-amber-600">{connectingProvider === "microsoft" ? "Opening Outlook..." : "Connect Outlook"}</div>
+                  <div className="mt-4 text-[12px] font-black text-amber-600">{connectingProvider === "microsoft" ? "Opening Outlook..." : "Connect Outlook"} <ArrowUpRight size={15}/></div>
                 </button>
               </div>
 
@@ -1070,6 +1074,7 @@ export default function MeetingsCalendarPage() {
                 </div>
               </div>
 
+              {dialogError}
               <div className="min-h-0 overflow-y-auto pr-1">
                 <div className="meeting-detail-summary grid overflow-hidden rounded-[16px] border border-slate-200 bg-white sm:grid-cols-4">
                   <SummaryCell label="Date" value={new Date(selectedMeeting.starts_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} />
@@ -1211,12 +1216,13 @@ export default function MeetingsCalendarPage() {
             <div role="dialog" aria-modal="true" aria-labelledby="meeting-composer-title" className="meeting-composer flex max-h-[calc(100dvh-32px)] w-full max-w-[760px] flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_30px_80px_rgba(15,23,42,0.35)] max-[520px]:max-h-[calc(100dvh-24px)] max-[520px]:rounded-[18px] max-[520px]:p-4" onClick={(e) => e.stopPropagation()}>
               <div className="mb-4 flex shrink-0 items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div id="meeting-composer-title" className="text-[24px] font-black tracking-[-0.03em] text-slate-900 max-[520px]:text-[20px]">{editingMeetingID ? "Reschedule meeting" : "Book a meeting"}</div>
+                  <div id="meeting-composer-title" className="text-[24px] font-black tracking-[-0.03em] text-slate-900 max-[520px]:text-[20px]"><BookingTitle editing={!!editingMeetingID} /></div>
                   <div className="mt-1 max-w-[360px] text-[13px] font-semibold text-slate-500 max-[520px]:text-[12px]">Room conflicts are blocked automatically and participants will sync from the board.</div>
                 </div>
                 <button type="button" onClick={closeComposer} className="meeting-composer-close" aria-label="Close meeting dialog"><X size={18}/></button>
               </div>
 
+              {dialogError}
               <form id="meeting-composer-form" className="meeting-composer-form grid min-h-0 gap-4 overflow-y-auto" onSubmit={submitMeeting}>
                 <div className="grid gap-4 md:grid-cols-2">
                   {isEffectiveAdmin ? (
@@ -1267,6 +1273,7 @@ export default function MeetingsCalendarPage() {
                     <input required type="time" value={form.end_time} onChange={(e) => setForm((prev) => ({ ...prev, end_time: e.target.value }))} className="h-12 w-full rounded-[14px] border border-slate-200 bg-slate-50 px-3 text-[13px] font-bold text-slate-800 outline-none focus:border-amber-300" />
                   </Field>
                 </div>
+                <Duration start={form.start_time} end={form.end_time} />
                 <Field label="Agenda / meeting notes">
                   <textarea value={form.notes} onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))} className="min-h-[96px] w-full rounded-[14px] border border-slate-200 bg-slate-50 px-3 py-3 text-[13px] font-semibold text-slate-800 outline-none focus:border-amber-300" placeholder="Topics to cover, preparation notes, or room setup details." />
                 </Field>
@@ -1319,7 +1326,7 @@ export default function MeetingsCalendarPage() {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="grid gap-1.5">
-      <span className="text-[12px] font-black uppercase tracking-[0.12em] text-slate-500">{label}</span>
+      <MeetingLabel label={label} />
       {children}
     </label>
   );
@@ -1337,7 +1344,7 @@ function MetaPill({ label, value }: { label: string; value: string }) {
 function SummaryCell({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 border-b border-slate-200 px-3 py-3 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
-      <div className="text-[10px] font-black uppercase tracking-[0.12em] text-slate-400">{label}</div>
+      <MeetingLabel label={label}/>
       <div className="mt-1 truncate text-[13px] font-black text-slate-800">{value}</div>
     </div>
   );
@@ -1404,93 +1411,4 @@ function meetingSurfaceClass(status: MeetingRow["status"]) {
     return "border-rose-300 bg-rose-50/40 text-slate-900";
   }
   return "border-slate-200 bg-white/95 text-slate-900 shadow-sm";
-}
-
-function MiniStat({ label, value, tone }: { label: string; value: number; tone: "amber" | "emerald" | "violet" | "rose" }) {
-  const toneClasses =
-    tone === "amber"
-      ? { shell: "text-amber-800 hover:bg-amber-50", icon: "bg-amber-600", text: "text-amber-800" }
-      : tone === "emerald"
-        ? { shell: "text-emerald-800 hover:bg-emerald-50", icon: "bg-emerald-600", text: "text-emerald-800" }
-        : tone === "violet"
-          ? { shell: "text-[#5b21b6] hover:bg-[#f7f5ff]", icon: "bg-[#6d5efc]", text: "text-[#5b21b6]" }
-          : { shell: "text-rose-800 hover:bg-rose-50", icon: "bg-rose-600", text: "text-rose-800" };
-
-  return (
-    <span
-      className={[
-        "meetings-mini-stat inline-flex h-10 min-w-[96px] items-center justify-center gap-2 rounded-[14px] px-2.5 transition",
-        toneClasses.shell,
-      ].join(" ")}
-      title={label}
-      data-stat={label.toLowerCase().replaceAll(" ", "-")}
-    >
-      <span className={["h-2.5 w-2.5 rounded-full", toneClasses.icon].join(" ")} />
-      <span className="flex items-baseline gap-1.5 leading-none">
-        <span className={["text-[16px] font-black", toneClasses.text].join(" ")}>{value}</span>
-        <span className="text-[10px] font-black uppercase tracking-[0.1em] text-slate-500">{label}</span>
-      </span>
-    </span>
-  );
-}
-
-function StatusPill({ status }: { status: MeetingRow["status"] }) {
-  const classes = status === "completed"
-    ? "border-emerald-200 bg-white text-emerald-700"
-    : status === "canceled"
-      ? "border-rose-200 bg-white text-rose-700"
-      : "border-slate-200 bg-white text-slate-700";
-  return <div className={`rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] ${classes}`}>{status}</div>;
-}
-
-function SelectField({
-  label,
-  value,
-  kind,
-  options,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  kind: "rsvp" | "attendance";
-  options: Array<[string, string]>;
-  disabled: boolean;
-  onChange: (value: string) => void;
-}) {
-  const toneClass =
-    kind === "rsvp"
-      ? value === "going"
-        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-        : value === "maybe"
-          ? "border-amber-200 bg-amber-50 text-amber-700"
-          : value === "cant"
-            ? "border-rose-200 bg-rose-50 text-rose-700"
-            : "border-slate-200 bg-slate-50 text-slate-600"
-      : value === "attended"
-        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-        : value === "late"
-          ? "border-amber-200 bg-amber-50 text-amber-700"
-          : value === "missed"
-            ? "border-rose-200 bg-rose-50 text-rose-700"
-            : "border-slate-200 bg-slate-50 text-slate-600";
-
-  return (
-    <label className="meeting-status-field grid gap-1.5">
-      <span className="text-[10px] font-black uppercase tracking-[0.08em] text-slate-400">{label}</span>
-      <div className={`meeting-status-select relative min-w-0 rounded-[10px] border transition ${toneClass}`}>
-        <select
-          value={value}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-11 w-full appearance-none rounded-[12px] bg-transparent pl-3 pr-9 text-[12px] font-black outline-none disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {options.map(([optionValue, labelText]) => <option key={optionValue} value={optionValue}>{labelText}</option>)}
-        </select>
-        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
-          <ChevronDownIcon />
-        </span>
-      </div>
-    </label>
-  );
 }

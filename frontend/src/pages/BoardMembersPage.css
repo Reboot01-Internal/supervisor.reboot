@@ -69,3 +69,45 @@
 .board-members-page :is(button,input,select):focus-visible{outline-color:#6d5efc}
 .admin-dark .members-empty{background:#30283b}.admin-dark .members-empty strong{color:#e6dced}
 @media(max-width:1050px){.members-workspace{grid-template-columns:1fr}}
+
+.members-nav,.members-summary,.members-summary>span {display:flex;align-items:center;gap:8px}
+.members-nav,.members-summary {flex-wrap:wrap}
+.members-summary {gap:8px 18px;overflow-wrap:anywhere}
+.members-summary svg {flex-shrink:0;color:#7863ea}
+.members-nav button:not(.workspace-primary) {border-radius:30px;font-size:13px;font-weight:600;padding-inline:16px}
+.members-workspace>div {min-width:0;--panel:#6149dd}
+.members-workspace>div+div {--panel:#09816f}
+.board-members-page .board-members-panel {border-radius:22px;overflow:hidden;padding:20px}
+.board-members-panel>div:first-child {
+ margin:-20px -20px 0;padding:18px 20px;
+ background:radial-gradient(color-mix(in srgb,var(--panel) 13%,transparent) 1px,transparent 1px) right top/16px 16px,
+ linear-gradient(100deg,var(--members-surface),color-mix(in srgb,var(--panel) 8%,var(--members-surface)))
+}
+.members-eyebrow,.members-panel-title svg {color:var(--panel)}
+.members-panel-title {font-size:20px;font-weight:700;letter-spacing:-.7px}
+.members-panel-title svg {box-sizing:content-box;background:color-mix(in srgb,var(--panel) 9%,transparent);padding:7px;border-radius:11px}
+.board-members-panel>div:first-child>span {color:var(--panel);background:var(--members-surface);padding:6px 10px;font-size:13px;border-radius:14px}
+.members-search-form .member-role-filter {position:relative;color:var(--panel);display:flex;align-items:center}
+.member-role-filter>svg {position:absolute;left:10px;pointer-events:none}
+.members-search-form .member-role-filter select {padding-left:31px;width:134px;background:var(--members-soft);color:var(--members-ink)}
+.board-members-page .members-selection-bar button {display:inline-flex;align-items:center;gap:5px;border-radius:22px}
+.board-members-page .members-selection-bar button:first-child:enabled {color:var(--panel)}
+.board-members-page .board-members-search {background:var(--members-surface)}
+.members-workspace .board-members-search svg {color:var(--panel);flex-shrink:0}
+.members-workspace .member-role {display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:550;padding:4px 9px;border-radius:20px;text-transform:capitalize;color:#6046cf;background:color-mix(in srgb,currentColor 9%, transparent)}
+.members-workspace .member-role[data-role=student] {color:#087962}
+.members-workspace .member-role:is([data-role=supervisor],[data-role=owner]),.owner-lock {color:#a66308}
+.owner-lock {flex-shrink:0}
+.board-members-page .members-scroll .board-member-row-card:has(input:checked) {border-color:#b0a2fa;background:#896aff10;border-radius:16px}
+.board-members-page .members-scroll .board-member-row-selected-remove:has(input:checked) {border-color:#f3a8be;background:#eb476212}
+.board-member-row-selected-remove input[type=checkbox] {accent-color:#d23860}
+.members-owner-note {padding:12px;background:var(--members-soft);border-radius:12px;color:var(--members-muted)}
+.admin-dark .members-workspace>div {--panel:#baaaff}
+.admin-dark .members-workspace>div+div {--panel:#67d8c6}
+.admin-dark .members-workspace .member-role {color:#dcd2ff}
+@media(max-width:600px){
+ .members-search-form .member-role-filter {flex:1}
+ .board-members-page .members-selection-bar button {padding-inline:7px;font-size:11px}
+ .board-members-page .board-members-panel {padding:14px}
+ .board-members-panel>div:first-child {margin:-14px -14px 0;padding:14px}
+}

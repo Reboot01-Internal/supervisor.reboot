@@ -1,5 +1,6 @@
+import { MeetingsHeading, MiniStat, StatusPill, SelectField, MeetingLabel, Duration, BookingTitle } from "./MeetingFields";
 import { useConfirm } from "../lib/useConfirm";
-import { Link2, Plus, LayoutDashboard, CalendarDays, Pencil, Trash2, X, CircleCheck, CircleSlash } from "lucide-react";
+import { Link2, Clock3, Video, MapPin, SlidersHorizontal, LayoutDashboard, CalendarDays, Pencil, Trash2, X, CircleCheck, CircleSlash } from "lucide-react";
 import "./MeetingComposer.css";
 import "./MeetingsTheme.css";
 import "./BoardMeetingsPage.css";
@@ -90,12 +91,6 @@ function formatMeetingRange(startISO: string, endISO: string) {
   const start = new Date(startISO);
   const end = new Date(endISO);
   return `${start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} - ${end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
-}
-
-function statusTone(status: MeetingRow["status"]) {
-  if (status === "completed") return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (status === "canceled") return "border-rose-200 bg-rose-50 text-rose-700";
-  return "border-amber-200 bg-amber-50 text-amber-700";
 }
 
 function rsvpTone(status: MeetingParticipant["rsvp_status"]) {
@@ -340,41 +335,28 @@ export default function BoardMeetingsPage() {
  if(!await confirm({title:'Delete meeting',message:`Delete "${m.title}"? This cannot be undone.`,confirmLabel:'Delete',danger:true}))return;
  setDeleting(true);setError('');try{await apiFetch('/admin/meetings/delete',{method:'POST',body:JSON.stringify({meeting_id:m.id})});await load();}catch(e){setError(errorMessage(e,'Failed to delete meeting'));}finally{setDeleting(false);}
  }
-  const pageTitle = board?.name ? `${board.name} Meetings` : `Board #${boardID} Meetings`;
-
   return (
-    <AdminLayout
-      active={isAdmin ? "boards" : "boards"}
-      title="Board meetings"
-      subtitle={pageTitle}
-      right={
-        <div className="board-meeting-actions flex flex-wrap items-center gap-2">
-          {canManage ? (
-            <button
-              type="button"
-              onClick={startCreateMeeting}
-              className="h-10 rounded-[14px] border border-amber-300 bg-gradient-to-br from-amber-400 to-orange-400 px-4 text-[13px] font-black text-white shadow-[0_14px_34px_rgba(245,158,11,0.24)] transition hover:-translate-y-[1px]"
-            >
-              <Plus size={16}/> Book Meeting
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => nav(`/admin/boards/${boardID}`)}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-extrabold text-slate-700 transition hover:bg-slate-50"
-          >
-            <LayoutDashboard size={15}/> Board
-          </button>
-          <button
-            type="button"
-            onClick={() => nav("/admin/meetings")}
-            className="h-10 rounded-xl border border-amber-200 bg-amber-50 px-3 text-[13px] font-extrabold text-amber-700 transition hover:bg-amber-100"
-          >
-            <CalendarDays size={15}/> Full calendar
-          </button>
-        </div>
-      }
-    >
+    <AdminLayout active="boards" title="Board meetings" hideHeader>
+      <MeetingsHeading
+        label={isAdmin ? "Admin space" : isSupervisor ? "Supervisor desk" : "Talent space"}
+        title="Board "
+        accent="meetings"
+        summary={
+          <>
+            <span className="meeting-board-name"><LayoutDashboard size={15}/>{board?.name || `Board #${boardID}`}</span>
+            <span className="meeting-heading-stats" aria-live="polite">
+              <MiniStat label="Total" value={meetings.length} tone="amber"/>
+              <MiniStat label="Scheduled" value={meetings.filter(m => m.status === "scheduled").length} tone="violet"/>
+              <MiniStat label="Completed" value={meetings.filter(m => m.status === "completed").length} tone="green"/>
+              <MiniStat label="Canceled" value={meetings.filter(m => m.status === "canceled").length} tone="rose"/>
+            </span>
+          </>
+        }
+        onBook={canManage ? startCreateMeeting : undefined}
+      >
+        <button type="button" onClick={() => nav(`/admin/boards/${boardID}`)}><LayoutDashboard size={16}/>Board</button>
+        <button type="button" onClick={() => nav("/admin/meetings")}><CalendarDays size={16}/>Full calendar</button>
+      </MeetingsHeading>
       <div className="board-meetings-content meetings-page">
       {error ? (
         <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
@@ -386,6 +368,12 @@ export default function BoardMeetingsPage() {
         <div className="text-sm font-semibold text-slate-500">Loading board meetings...</div>
       ) : (
         <div className="grid h-auto min-h-0 gap-4">
+          <div className="board-calendar-tools">
+            <button type="button" className="meetings-calendar-button inline-flex items-center gap-2"
+              onClick={() => nav("/admin/meetings", { state: { openCalendarLinker: true } })}>
+              <Link2 size={16}/>Connect calendar
+            </button>
+          </div>
           {meetings.length === 0 ? (
             <div className="rounded-[26px] border border-dashed border-slate-300 bg-[radial-gradient(circle_at_top,_rgba(245,158,11,0.12),_transparent_44%),#ffffff] px-6 py-16 text-center shadow-[0_16px_40px_rgba(15,23,42,0.05)] max-[520px]:px-4 max-[520px]:py-12">
               <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-600 shadow-sm">
@@ -398,27 +386,6 @@ export default function BoardMeetingsPage() {
             </div>
           ) : (
             <>
-              <div className="board-meetings-toolbar">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 text-[12px] font-black text-slate-700">
-                      <CalendarIcon size={14} />
-                      {meetings.length} {meetings.length===1?"Meeting":"Meetings"}
-                    </span>
-                    <span className="board-meeting-summary">{meetings.filter(m=>m.status==='scheduled').length} scheduled <span>·</span> {meetings.filter(m=>m.status==='completed').length} completed</span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => nav("/admin/meetings", { state: { openCalendarLinker: true } })}
-                    className="board-calendar-connect inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] font-extrabold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60 max-[520px]:w-full"
-                  >
-                    <Link2 size={16} />
-                    Connect Calendar
-                  </button>
-                </div>
-              </div>
-
               <div className="board-meetings-layout">
               <div className="board-meetings-timeline min-h-0 rounded-[22px] border border-slate-200 bg-white p-3 shadow-[0_16px_40px_rgba(15,23,42,0.06)] overflow-hidden">
                 <div className="mb-2 px-2 text-[12px] font-black uppercase tracking-[0.16em] text-slate-400">
@@ -445,16 +412,14 @@ export default function BoardMeetingsPage() {
                           <div className="truncate text-[15px] font-black text-slate-900">{meeting.title}</div>
                           <div className="mt-1 text-[12px] font-semibold text-slate-500">{formatMeetingDate(meeting.starts_at)}</div>
                         </div>
-                        <span className={`rounded-full border px-2.5 py-1 text-[11px] font-black capitalize ${statusTone(meeting.status)}`}>
-                          {meeting.status}
-                        </span>
+                        <StatusPill status={meeting.status}/>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
                         <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-black text-slate-700">
-                          {formatMeetingRange(meeting.starts_at, meeting.ends_at)}
+                          <Clock3 size={13}/>{formatMeetingRange(meeting.starts_at, meeting.ends_at)}
                         </span>
                         <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-black text-slate-700">
-                          {meeting.location || "No location"}
+                          {meeting.location === "Online" ? <Video size={14}/> : <MapPin size={14}/>}{meeting.location || "No location"}
                         </span>
                       </div>
                     </button>
@@ -467,7 +432,7 @@ export default function BoardMeetingsPage() {
                 <div role={showControls ? "dialog" : undefined} aria-modal={showControls || undefined} aria-label="Meeting details and controls" onClick={event => event.stopPropagation()} className="board-meetings-detail min-h-0 overflow-y-auto rounded-[22px] border border-slate-200 bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)] [scrollbar-width:thin]">
                   {showControls ? <>
                     <header className="board-modal-header">
-                      <div className="board-modal-badges"><span>{selectedMeeting.status}</span><span>{selectedMeeting.location || "Online"}</span></div>
+                      <div className="board-modal-badges"><StatusPill status={selectedMeeting.status}/><span>{selectedMeeting.location || "Online"}</span></div>
                       <div className="board-modal-icons">
                         {canManage && <><button aria-label="Edit meeting" onClick={() => { setShowControls(false); editMeeting(); }}><Pencil size={18}/></button><button aria-label="Delete meeting" className="danger" disabled={deleting} onClick={deleteMeeting}><Trash2 size={18}/></button></>}
                         <button autoFocus aria-label="Close meeting controls" onClick={() => setShowControls(false)}><X size={22}/></button>
@@ -482,27 +447,26 @@ export default function BoardMeetingsPage() {
                       <InfoCard label="Room" value={selectedMeeting.location || "Online"}/>
                     </div>
                     {selectedMeeting.notes && <TextCard title="Agenda / Notes" content={selectedMeeting.notes}/>}
-                  </> : <>                  <div className="flex flex-wrap items-start justify-between gap-4">
+                  </> : <>
+                  <div className="board-event-heading flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
                       <div className="text-[24px] font-black tracking-[-0.03em] text-slate-900">{selectedMeeting.title}</div>
                       <div className="mt-2 flex flex-wrap gap-2">
                         <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] font-black text-slate-700">
-                          {formatMeetingDate(selectedMeeting.starts_at)}
+                          <CalendarDays size={13}/>{formatMeetingDate(selectedMeeting.starts_at)}
                         </span>
                         <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] font-black text-slate-700">
-                          {formatMeetingRange(selectedMeeting.starts_at, selectedMeeting.ends_at)}
+                          <Clock3 size={13}/>{formatMeetingRange(selectedMeeting.starts_at, selectedMeeting.ends_at)}
                         </span>
                         <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] font-black text-slate-700">
-                          {selectedMeeting.location || "No location"}
+                          {selectedMeeting.location === "Online" ? <Video size={14}/> : <MapPin size={14}/>}{selectedMeeting.location || "No location"}
                         </span>
                       </div>
                     </div>
 
                     {showControls && <button autoFocus type="button" className="board-controls-close" aria-label="Close meeting controls" onClick={() => setShowControls(false)}><X size={18}/></button>}
-                    {canManage&&<div className="board-meeting-edit"><button type="button" onClick={() => openControls(selectedMeeting)}>Meeting controls</button><button type="button" onClick={() => { setShowControls(false); editMeeting(); }} disabled={deleting}><Pencil size={15}/>Edit</button><button type="button" onClick={deleteMeeting} disabled={deleting} className="danger"><Trash2 size={15}/>{deleting?'Deleting…':'Delete'}</button></div>}
-                    <span className={`rounded-full border px-3 py-1.5 text-[12px] font-black capitalize ${statusTone(selectedMeeting.status)}`}>
-                      {selectedMeeting.status}
-                    </span>
+                    {canManage&&<div className="board-meeting-edit"><button type="button" onClick={() => openControls(selectedMeeting)}><SlidersHorizontal size={15}/>Meeting controls</button><button type="button" onClick={() => { setShowControls(false); editMeeting(); }} disabled={deleting}><Pencil size={15}/>Edit</button><button type="button" onClick={deleteMeeting} disabled={deleting} className="danger"><Trash2 size={15}/>{deleting?'Deleting…':'Delete'}</button></div>}
+                    <StatusPill status={selectedMeeting.status}/>
                   </div>
 
                   <div className="board-meetings-meta">
@@ -530,7 +494,7 @@ export default function BoardMeetingsPage() {
                       <button type="button" className="danger" disabled={updating || selectedMeeting.status === "canceled"} onClick={() => void saveControls("canceled")}><CircleSlash size={20}/><span><strong>Cancel Meeting</strong><small>Mark it canceled so everyone sees the update.</small></span></button>
                     </div>
                     <label>Outcome notes<textarea value={outcome} onChange={event => setOutcome(event.target.value)} placeholder="Summary, action items, and follow-up decisions." /></label>
-                    <button type="button" className="board-controls-save" disabled={updating} onClick={() => void saveControls(selectedMeeting.status)}>{updating ? "Saving…" : "Save notes"}</button>
+                    <button type="button" className="board-controls-save meeting-save-notes" disabled={updating} onClick={() => void saveControls(selectedMeeting.status)}>{updating ? "Saving…" : "Save notes"}</button>
                   </section>}
                   <div className={showControls ? "board-modal-participants" : "mt-5"}>
                     <div className="mb-3 text-[13px] font-black uppercase tracking-[0.16em] text-slate-400">
@@ -569,8 +533,12 @@ export default function BoardMeetingsPage() {
 
                                 <div className="flex flex-wrap gap-2">
                                   {showControls && canManage ? <>
-                                    <label className="board-participant-field">RSVP<select disabled={updating} value={participant.rsvp_status} onChange={e => void saveParticipant(participant, "rsvp_status", e.target.value)}>{["pending", "going", "maybe", "cant"].map(value => <option key={value} value={value}>{value === "cant" ? "Can't attend" : value[0].toUpperCase() + value.slice(1)}</option>)}</select></label>
-                                    <label className="board-participant-field">Attendance<select disabled={updating} value={participant.attendance_status} onChange={e => void saveParticipant(participant, "attendance_status", e.target.value)}>{["pending", "attended", "late", "missed"].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select></label>
+                                    <SelectField label="RSVP" kind="rsvp" disabled={updating} value={participant.rsvp_status}
+                                      options={[["pending", "Pending"], ["going", "Going"], ["maybe", "Maybe"], ["cant", "Can’t attend"]]}
+                                      onChange={value => void saveParticipant(participant, "rsvp_status", value)}/>
+                                    <SelectField label="Attendance" kind="attendance" disabled={updating} value={participant.attendance_status}
+                                      options={[["pending", "Pending"], ["attended", "Attended"], ["late", "Late"], ["missed", "Missed"]]}
+                                      onChange={value => void saveParticipant(participant, "attendance_status", value)}/>
                                   </> : <><span className={`rounded-full border px-2.5 py-1 text-[11px] font-black ${rsvpTone(participant.rsvp_status)}`}>
                                     RSVP: {participant.rsvp_status}
                                   </span>
@@ -598,9 +566,9 @@ export default function BoardMeetingsPage() {
           <div role="dialog" aria-modal="true" aria-label={editing ? "Edit meeting" : "Book a meeting"} className="meeting-composer flex max-h-[calc(100dvh-32px)] w-full max-w-[760px] flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_30px_80px_rgba(15,23,42,0.35)] max-[520px]:max-h-[calc(100dvh-24px)] max-[520px]:rounded-[18px] max-[520px]:p-4" onClick={(e) => e.stopPropagation()}>
             <div className="meeting-composer-header mb-4 flex shrink-0 items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[24px] font-black tracking-[-0.03em] text-slate-900 max-[520px]:text-[20px]">{editing ? "Edit meeting" : "Book a meeting"}</div>
+                <div className="text-[24px] font-black tracking-[-0.03em] text-slate-900 max-[520px]:text-[20px]"><BookingTitle editing={!!editing} /></div>
                 <div className="mt-1 max-w-[430px] text-[13px] font-semibold text-slate-500 max-[520px]:text-[12px]">
-                  This will be added to {board?.name || "this board"} and participants will sync from the board.
+                  Participants sync from the board. Room conflicts are blocked automatically.
                 </div>
               </div>
               <button type="button" onClick={closeComposer} disabled={saving} aria-label="Close booking" className="meeting-composer-close h-10 shrink-0 rounded-[12px] border border-slate-200 bg-slate-50 px-3 text-[13px] font-black text-slate-700 disabled:opacity-60">
@@ -608,7 +576,8 @@ export default function BoardMeetingsPage() {
               </button>
             </div>
 
-            <form className="grid min-h-0 gap-4 overflow-y-auto pr-1" onSubmit={submitMeeting}>
+            {error && <p role="alert" className="meeting-error">{error}</p>}
+            <form className="meeting-composer-form grid min-h-0 gap-4 overflow-y-auto pr-1" onSubmit={submitMeeting}>
               <div className="rounded-[18px] border border-amber-200 bg-amber-50 px-4 py-3">
                 <div className="text-[11px] font-black uppercase tracking-[0.14em] text-amber-700">Board</div>
                 <div className="mt-1 truncate text-[15px] font-black text-slate-900">{board?.name || `Board #${boardID}`}</div>
@@ -624,7 +593,7 @@ export default function BoardMeetingsPage() {
                   </select>
                 </Field>
               </div>
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="meeting-composer-times">
                 <Field label="Date">
                   <input required type="date" value={form.date} onChange={(e) => setForm((prev) => ({ ...prev, date: e.target.value }))} className="h-12 w-full rounded-[14px] border border-slate-200 bg-slate-50 px-3 text-[13px] font-bold text-slate-800 outline-none focus:border-amber-300" />
                 </Field>
@@ -636,11 +605,12 @@ export default function BoardMeetingsPage() {
                 </Field>
               </div>
 
-              <Field label="Agenda / meeting notes">
+              <Duration start={form.start_time} end={form.end_time} />
+                <Field label="Agenda / meeting notes">
                 <textarea value={form.notes} onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))} className="min-h-[96px] w-full rounded-[14px] border border-slate-200 bg-slate-50 px-3 py-3 text-[13px] font-semibold text-slate-800 outline-none focus:border-amber-300" placeholder="Topics to cover, preparation notes, or room setup details." />
               </Field>
 
-              <div className="meeting-composer-footer flex justify-end gap-3 max-[520px]:sticky max-[520px]:bottom-0 max-[520px]:bg-white max-[520px]:py-2">
+              <div className="meeting-composer-actions meeting-composer-footer flex justify-end gap-3 max-[520px]:sticky max-[520px]:bottom-0 max-[520px]:bg-white max-[520px]:py-2">
                 <button type="button" className="meeting-composer-cancel" onClick={closeComposer}>Cancel</button>
                 <button type="submit" disabled={saving} className="meeting-composer-submit h-12 rounded-[14px] border border-amber-300 bg-gradient-to-br from-amber-400 to-orange-400 px-5 text-[13px] font-black text-white shadow-[0_16px_34px_rgba(245,158,11,0.24)] disabled:opacity-70 max-[520px]:w-full">
                   {saving ? "Saving..." : editing ? "Save changes" : "Create meeting"}
@@ -658,7 +628,7 @@ export default function BoardMeetingsPage() {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="grid gap-1.5">
-      <span className="text-[12px] font-black uppercase tracking-[0.12em] text-slate-500">{label}</span>
+      <MeetingLabel label={label} />
       {children}
     </label>
   );
@@ -667,7 +637,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function InfoCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="board-meetings-info">
-      <div className="text-[12px] font-black uppercase tracking-[0.16em] text-slate-400">{label}</div>
+      <MeetingLabel label={label}/>
       <div className="mt-2 text-[16px] font-black text-slate-900">{value}</div>
     </div>
   );
@@ -676,7 +646,7 @@ function InfoCard({ label, value }: { label: string; value: string }) {
 function TextCard({ title, content }: { title: string; content: string }) {
   return (
     <div className="board-meetings-note">
-      <div className="text-[12px] font-black uppercase tracking-[0.16em] text-slate-400">{title}</div>
+      <MeetingLabel label={title}/>
       <div className="mt-2 whitespace-pre-wrap text-[14px] font-semibold leading-6 text-slate-700">
         {content}
       </div>
