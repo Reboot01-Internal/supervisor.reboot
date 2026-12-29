@@ -1,14 +1,12 @@
 .monthly-winner {
+  position: relative;
   isolation: isolate;
   overflow: hidden;
-  max-width: 1260px;
-  width: calc(100% - 10%);
-  border-radius: 28px;
-  margin: clamp(48px, 8vw, 120px) auto;
-  padding: clamp(60px, 8vw, 118px) clamp(22px, 5vw, 72px);
-  color: #0f172a;
-  background: radial-gradient(ellipse at 80% 55%, #dfd5fa, transparent 65%), #eeebf8;
-  border: 1px solid #e4dcf3;
+  margin: clamp(44px, 6vw, 92px) auto clamp(68px, 8vw, 120px);
+  padding: clamp(100px, 10vw, 148px) 9% clamp(125px, 11vw, 160px);
+  color: #161732;
+  background: radial-gradient(#8d79c032 1px, transparent 1.2px) 0 0 / 19px 19px, #eeeafa;
+  clip-path: polygon(0 1%,14% 2%,19% 1.6%,36% 2.2%,54% .6%,68% 1.2%,85% 0,100% 1%,100% 99%,85% 98%,63% 100%,44% 98%,28% 99%,14% 98%,0 100%);
 }
 .monthly-winner-layout {
   position: relative;
@@ -19,18 +17,29 @@
   max-width: 1140px;
   margin-inline: auto;
 }
-.monthly-winner-date {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #674eb0;
-  font: 650 12px ui-monospace, monospace;
-  letter-spacing: .12em;
-  text-transform: uppercase;
+.winner-kicker {
+  display: block;
+  margin-bottom: clamp(46px, 5vw, 72px);
+  color: #6550a0;
+  font: 650 11px ui-monospace, monospace;
+  letter-spacing: .16em;
 }
+.monthly-winner svg:not(.lucide) {
+  position: absolute;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.winner-crown { width: .88em; left: -.45em; top: -.57em; transform: rotate(-21deg); color: #dc9222; }
+.monthly-winner h2 em { position: relative; font-weight: inherit; color: #6851e9; }
+.monthly-winner h2 em svg { width: 100%; left: 0; bottom: -.13em; color: #a78ada; }
 .tf-landing .monthly-winner h2 {
-  margin: 16px 0 20px;
-  font-size: clamp(40px, 5.8vw, 82px);
+  position: relative;
+  margin: 0 0 .55em;
+  font-size: clamp(40px, 6.35vw, 92px);
   font-weight: 750;
   letter-spacing: -.065em;
   line-height: .99;
@@ -43,38 +52,63 @@
 }
 .monthly-winner-story h3 { margin: 0 0 6px; color: #674eb0; font-size: 13px; font-weight: 700; }
 .monthly-winner-story p { margin: 0; color: #514664; font-size: clamp(15px, 1.6vw, 18px); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
-.monthly-winner-months { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
-.monthly-winner-months button { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #d4c6e8; background: #ffffff90; border-radius: 50%; color: #674eb0; }
-.monthly-winner-months button:hover:not(:disabled) { background: #fff; }
-.monthly-winner-months button:disabled { opacity: .45; }
+.monthly-winner-months { display: inline-flex; align-items: center; gap: 6px; margin: 24px 0 0 -12px; color: #473786; font-weight: 650; }
+.monthly-winner-months span { min-width: 9em; text-align: center; }
+.monthly-winner-months button { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.monthly-winner-months button:hover:not(:disabled) { color: #7653ff; transform: scale(1.2); }
+.monthly-winner-months button:disabled { opacity: .35; cursor: default; }
 .monthly-winner-frame {
   position: relative;
-  width: min(100%, 395px);
+  width: min(100%, 355px);
   margin: 0;
   justify-self: center;
-  padding: 9px;
-  border-radius: 16px;
+  padding: 13px 13px 25px;
+  border-radius: 4px;
   background: #fff;
   box-shadow: 0 22px 45px #55406e24;
-  transform: rotate(-3deg);
+  transform: rotate(4deg);
 }
-.monthly-winner-frame img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 9px; }
-.monthly-winner-frame figcaption { padding: 9px 12px; text-align: center; color: #5e487d; font-size: 20px; font-weight: 750; }
+.monthly-winner-frame img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 2px; }
+.monthly-winner-frame figcaption { overflow-wrap: anywhere; padding: 16px 8px 0; text-align: center; color: #5e487d; font-size: 20px; font-weight: 750; }
 .monthly-winner-light {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(ellipse at 76% 20%, #fff9, transparent 54%);
 }
-.monthly-winner-light::after {
+.monthly-winner-frame::before {
   content: "";
   position: absolute;
-  inset: 21% 4% 16% 40%;
-  border: 1px solid #a88cce4d;
-  border-radius: 50%;
-  transform: rotate(-20deg);
+  top: -16px;
+  left: 29%;
+  width: 42%;
+  height: 38px;
+  background: repeating-linear-gradient(115deg,#ffffff35 0 6px,transparent 6px 12px), #b6a1e7c9;
+  transform: rotate(-9deg);
+  clip-path: polygon(0 0,100% 0,98% 25%,100% 45%,98% 75%,100% 100%,0 100%,2% 78%,0 55%,2% 35%);
+  pointer-events: none;
 }
-.monthly-winner-celebrate { display: block; width: 100%; border-radius: 9px; cursor: pointer; }
+.winner-rays { width: 20%; top: -12%; right: -15%; color: #8061de; }
+.winner-star { width: 23%; bottom: 10%; left: -16%; color: #e19a25; }
+.winner-invite {
+  position: absolute;
+  top: calc(100% + 20px);
+  right: 28%;
+  color: #564094;
+  font: italic 21px/1.4 Georgia, serif;
+  white-space: nowrap;
+  transform: rotate(-9deg);
+}
+.winner-invite svg { width: 70px; left: 102%; bottom: 6px; stroke-width: 3 !important; }
+.monthly-winner-burst { z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .monthly-winner[data-revealed="true"] h2 em path { animation: winner-draw 1s .25s both; stroke-dasharray: 560; }
+  .winner-star { animation: winner-glint 3s ease-in-out infinite; }
+  .monthly-winner-frame:hover .winner-rays { animation: winner-glint .75s ease-in-out infinite; }
+}
+@keyframes winner-draw { from { stroke-dashoffset: 560; } }
+@keyframes winner-glint { 50% { transform: scale(1.13) rotate(-6deg); } }
+.monthly-winner-celebrate { display: block; width: 100%; border-radius: 2px; cursor: pointer; }
 .monthly-winner-confetti, .monthly-winner-burst { position: absolute; inset: 0; pointer-events: none; }
 .monthly-winner-confetti { left: 48%; }
 .monthly-winner-confetti span, .monthly-winner-burst span {
@@ -115,11 +149,14 @@
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .monthly-winner-frame { transition: transform .25s ease; }
-  .monthly-winner-frame:hover { transform: translateY(-4px) rotate(-1deg); }
+  .monthly-winner-frame:hover { transform: translateY(-4px) rotate(1deg); }
 }
 @media (max-width: 720px) {
   .monthly-winner-layout { grid-template-columns: 1fr; }
-  .monthly-winner-light::after { inset: 45% 5% 12% 5%; }
+  .monthly-winner-copy { text-align: center; }
+  .tf-landing .monthly-winner h2 { display: table; margin-inline: auto; font-size: clamp(42px, 12vw, 64px); }
+  .monthly-winner-story { text-align: left; margin: auto; }
+  .monthly-winner-months { margin: 12px 0 30px; }
   .monthly-winner-confetti { top: 32%; left: 0; }
-  .monthly-winner-frame { width: min(100%, 300px); justify-self: start; }
+  .monthly-winner-frame { width: min(78%, 300px); }
 }

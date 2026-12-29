@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { firstWinnerMonth, loadMonthlyWinner, winnerPortraitUrl, type MonthlyWinnerRecord } from "../lib/monthlyWinner";
 import "./MonthlyWinner.css";
 
@@ -20,11 +20,11 @@ const between = (min: number, max: number) => min + Math.random() * (max - min);
 
 function confettiBurst() {
   return Array.from({ length: 20 }, (_, index) => ({
-    left: between(3, 97),
-    top: between(2, 68),
+    left: between(0, 100),
+    top: between(0, 65),
     delay: between(0, 280),
     duration: between(850, 1550),
-    drift: between(-52, 52),
+    drift: between(-130, 130),
     fall: between(65, 155),
     spin: between(-320, 320),
     color: confettiColors[index % confettiColors.length],
@@ -82,26 +82,17 @@ export default function MonthlyWinner() {
           } as CSSProperties}/>
         ))}
       </div>
-      {bursts.map(({ id, pieces }) => <div key={id} className="monthly-winner-burst" aria-hidden="true">
-        {pieces.map((piece, index) => (
-          <span key={index} onAnimationEnd={index === pieces.length - 1 ? () => setBursts(active => active.filter(burst => burst.id !== id)) : undefined} style={{
-            left: `${piece.left}%`,
-            top: `${piece.top}%`,
-            width: piece.size,
-            height: piece.size * 1.6,
-            backgroundColor: piece.color,
-            animationDelay: `${piece.delay}ms`,
-            animationDuration: `${piece.duration}ms`,
-            "--burst-drift": `${piece.drift}px`,
-            "--burst-fall": `${piece.fall}px`,
-            "--burst-spin": `${piece.spin}deg`,
-          } as CSSProperties}/>
-        ))}
-      </div>)}
       <div className="monthly-winner-layout">
         <div className="monthly-winner-copy">
-          <div className="monthly-winner-date"><Trophy size={16} aria-hidden="true" /><span aria-live="polite">{month}</span></div>
-          <h2 id="monthly-winner-title">Winner of<br /> <em>the Month</em></h2>
+          <span className="winner-kicker">01 / REBOOT SPOTLIGHT</span>
+          <h2 id="monthly-winner-title">
+            <svg className="winner-crown" viewBox="0 0 84 60" aria-hidden="true">
+              <path d="M14 43 6 12 29 29 41 4 54 28 78 10 68 44 Q43 39 14 43 M17 51 Q41 47 65 52"/>
+            </svg>
+            Winner of<br/> <em>the Month<svg viewBox="0 0 360 28" aria-hidden="true">
+              <path d="M5 23 Q170 -5 354 14 Q246 10 174 23"/>
+            </svg></em>
+          </h2>
           {winner ? <div className="monthly-winner-story">
             <h3>Why they won</h3>
             <p>{winner.story}</p>
@@ -111,19 +102,44 @@ export default function MonthlyWinner() {
               onClick={() => setSelectedMonth(value => value === firstWinnerMonth ? value : shiftMonth(value, -1))}>
               <ChevronLeft size={20} aria-hidden="true"/>
             </button>
+            <span aria-live="polite">{month}</span>
             <button type="button" aria-label="Next month" onClick={() => setSelectedMonth(value => shiftMonth(value, 1))}>
               <ChevronRight size={20} aria-hidden="true"/>
             </button>
           </nav>
         </div>
         <figure key={month} className="monthly-winner-frame">
+          <svg className="winner-rays" viewBox="0 0 76 80" aria-hidden="true">
+            <path d="M6 39 24 5 M23 51 65 24 M33 68 69 67"/>
+          </svg>
+          <svg className="winner-star" viewBox="0 0 84 88" aria-hidden="true">
+            <path d="M4 53 Q35 49 34 17 Q39 49 67 51 Q37 55 36 84 Q32 55 4 53Z M64 4 L66 30 M53 19 L79 15"/>
+          </svg>
           <button type="button" className="monthly-winner-celebrate" aria-label={winner ? `Celebrate ${winner.name}` : "Celebrate with confetti"} onClick={() => {
             const nextBurst = { id: ++burstSequence.current, pieces: confettiBurst() };
             setBursts(active => [...active, nextBurst]);
           }}>
-            <img src={winner?.has_portrait ? winnerPortraitUrl(selectedMonth) : "/monthly-winner-trophy.webp"} alt={winner?.has_portrait ? `Portrait of ${winner.name}` : "Brushed brass star trophy"} width={960} height={1200} loading="lazy" decoding="async" />
+            <img src={winner?.has_portrait ? winnerPortraitUrl(selectedMonth) : "/monthly-winner-trophy.webp"} alt={winner?.has_portrait ? `Portrait of ${winner.name}` : "Brushed brass star trophy"} width={960} height={1200} loading="eager" />
+            <span className="winner-invite" aria-hidden="true">Tap to celebrate!
+              <svg viewBox="0 0 90 66"><path d="M5 56 C68 65 86 29 66 28 C45 27 55 51 80 7 M64 13 81 5 84 23"/></svg>
+            </span>
           </button>
-
+          {bursts.map(({ id, pieces }) => <div key={id} className="monthly-winner-burst" aria-hidden="true">
+            {pieces.map((piece, index) => (
+              <span key={index} onAnimationEnd={index === pieces.length - 1 ? () => setBursts(active => active.filter(burst => burst.id !== id)) : undefined} style={{
+                left: `${piece.left}%`,
+                top: `${piece.top}%`,
+                width: piece.size,
+                height: piece.size * 1.6,
+                backgroundColor: piece.color,
+                animationDelay: `${piece.delay}ms`,
+                animationDuration: `${piece.duration}ms`,
+                "--burst-drift": `${piece.drift}px`,
+                "--burst-fall": `${piece.fall}px`,
+                "--burst-spin": `${piece.spin}deg`,
+              } as CSSProperties}/>
+            ))}
+          </div>)}
           {winner && <figcaption>{winner.name}</figcaption>}
         </figure>
       </div>
