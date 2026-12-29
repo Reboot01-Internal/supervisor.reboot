@@ -61,9 +61,9 @@ export default function AttendanceRecords({memberID=0,self=false}:{memberID?:num
  </div>
  {error&&<div role="alert" className="attendance-error">{error}</div>}
  <div className="attendance-record-metrics" aria-live="polite">
- <div><strong>{data?data.daysWithRecords:"—"}</strong><span>Days with records</span></div>
- <div><strong>{data?hours(data.knownMinutes):"—"}</strong><span>Reported hours</span></div>
- <div><strong>{data?data.excludedDates:"—"}</strong><span>Incomplete days</span></div>
+ <div><strong><CalendarDays size={18}/>{data?data.daysWithRecords:"—"}</strong><span>Days with records</span></div>
+ <div><strong><Clock3 size={18}/>{data?hours(data.knownMinutes):"—"}</strong><span>Reported hours</span></div>
+ <div><strong><Siren size={18}/>{data?data.excludedDates:"—"}</strong><span>Incomplete days</span></div>
  </div>
  {alerts.length>0&&<section role="status" className="attendance-review-alert">
  <div className="attendance-review-heading"><span className="attendance-review-icon" aria-hidden="true"><Siren size={21}/></span><div><h4>{alerts.length} required {alerts.length===1?"date needs":"dates need"} attention</h4><p>Review attendance and required hours for the dates below.</p></div></div>
@@ -76,9 +76,10 @@ export default function AttendanceRecords({memberID=0,self=false}:{memberID?:num
  {cells.map(date=>{
   const target=requirements.get(date);const record=byDate.get(date);const inMonth=date.startsWith(month);const future=date>today;
   const label=record?(record.status==="incomplete"?"Incomplete":hours(record.minutes??0)):(future?"":data?"No record":"");
-  return <button key={date} disabled={!inMonth||!data||loading} aria-pressed={selected===date} aria-label={date+", "+(label||"Attendance not loaded")} onClick={()=>setSelected(date)}
+  const targetText = target ? (statusLabel[target.status || ""] || "Required") + (target.status === "away" ? "" : " · " + target.required_minutes/60 + "h") : "";
+  return <button key={date} disabled={!inMonth||!data||loading} aria-pressed={selected===date} aria-label={[date, targetText, label || (!data ? "Attendance not loaded" : "")].filter(Boolean).join(", ")} onClick={()=>setSelected(date)}
    className={["attendance-day",!inMonth?"is-outside":"",record?"is-"+record.status:"",selected===date?"is-selected":"",date===today?"is-today":""].join(" ")}>
-   <span>{Number(date.slice(-2))}</span>{inMonth&&target&&<em className={"attendance-target status-"+target.status}>{statusLabel[target.status||""]}{target.status!=="away"&&` · ${target.required_minutes/60}h`}</em>}<small>{inMonth?label:""}</small>{inMonth&&record&&<i aria-hidden="true"/>}
+   <span>{Number(date.slice(-2))}</span>{inMonth&&target&&<em className={"attendance-target status-"+target.status} title={targetText}><span>{targetText}</span><span className="compact-target">{target.status==="away"?"Away":target.required_minutes/60+"h"}</span></em>}<small>{inMonth?label:""}</small>{inMonth&&record&&<i aria-hidden="true"/>}
   </button>;
  })}
  </div>
@@ -87,7 +88,7 @@ export default function AttendanceRecords({memberID=0,self=false}:{memberID?:num
  <aside className="attendance-day-detail">
  <span className="attendance-day-eyebrow">SELECTED DAY</span>
  <h4>{new Date(selected+"T00:00:00Z").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"long",timeZone:"UTC"})}</h4>
- {requirement&&<div className={"attendance-target-detail status-"+requirement.status}><strong>{statusLabel[requirement.status||""]}</strong><p>{requirement.status==="away"?"No attendance requirement":`${requirement.required_minutes/60}h required`} · {requirement.recorded_minutes===null?"Hours unverified":hours(requirement.recorded_minutes)+" reported"}</p></div>}
+ {requirement&&<div className={"attendance-target-detail status-"+requirement.status}><strong>{statusLabel[requirement.status||""]}</strong><p>{requirement.status==="away"?"No attendance requirement":`${requirement.required_minutes/60}h required`} · {requirement.recorded_minutes==null?"Hours unverified":hours(requirement.recorded_minutes)+" reported"}</p></div>}
  {loading?<p role="status">Loading BioTime records…</p>:error?<p>Records could not be loaded. Sync again to retry.</p>:!day?<div className="attendance-day-empty"><CalendarDays size={24}/><p>{selected>today?"This date is in the future.":"No attendance record returned for this date."}</p></div>:<>
  <span className={day.status==="incomplete"?"attendance-badge attendance-incomplete":"attendance-badge"}>{day.status==="incomplete"?"Incomplete":"Recorded"}</span>
  <div className="attendance-day-hours"><Clock3 size={17}/><strong>{day.minutes===null?"Hours unavailable":hours(day.minutes)}</strong></div>
