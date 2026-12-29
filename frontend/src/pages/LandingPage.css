@@ -88,3 +88,78 @@
   .reboot-hero-photo .photo-star { width: 44px; right: -20px; }
 }
 .landing-hero .hero-copy > p { text-wrap: balance; }
+
+/* Meet the maker — a portrait and a note on ruled paper */
+.maker {
+  display: grid;
+  grid-template-columns: 38% 57%;
+  gap: 5%;
+  align-items: center;
+  width: min(84%, 1120px);
+  margin: 0 auto clamp(90px, 10vw, 145px);
+  padding-block: 32px;
+}
+.maker svg {
+  position: absolute;
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.maker-photo {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 12px 12px 24px;
+  background: white;
+  box-shadow: 0 16px 42px #32265921;
+  transform: rotate(-4deg);
+}
+.maker-photo img { display: block; width: 100%; aspect-ratio: 4/5; object-fit: cover; }
+.maker-clip { top: -6%; left: 11%; width: 12%; color: #a997fc; transform: rotate(16deg); filter: drop-shadow(2px 2px 1px #27134455); }
+.maker-rays { width: 18%; right: -12%; top: -9%; color: #eea532; }
+.maker-photo figcaption {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(7deg);
+  background: #ffebaa;
+  padding: .48em 1.25em;
+  color: #493728;
+  font: italic clamp(15px, 1.5vw, 21px) Georgia, serif;
+  box-shadow: 0 4px 8px #57431215;
+}
+.maker-letter {
+  --rule: 30px;
+  background: linear-gradient(90deg, transparent 7%, #e5b7ce 7%, #e5b7ce calc(7% + 1px), transparent 0),
+    repeating-linear-gradient(#fffefb 0 calc(var(--rule) - 1px), #e7e5f4 0 var(--rule));
+  color: #23203c;
+  padding: 44px 7% 40px 12%;
+  box-shadow: 0 14px 42px #4230600e, 0 1px 3px #42306012;
+  transform: rotate(1.4deg);
+}
+.maker-label { color: #6550a0; font: 650 11px ui-monospace, monospace; letter-spacing: .16em; }
+.tf-landing .maker h2 { font-size: clamp(32px, 4vw, 56px); font-weight: 750; letter-spacing: -.06em; margin: 20px 0 24px; }
+.maker-letter p { font-size: clamp(15px, 1.25vw, 17px); line-height: var(--rule); color: #4e5069; }
+.maker-letter p+p { margin-top: var(--rule); }
+.maker-signature { position: relative; width: fit-content; margin-top: 28px; font: italic 26px Georgia, serif; color: #493d89; }
+.maker-signature span { display: block; font: 12px var(--font-sans); color: #635f7c; margin-top: 5px; }
+.maker-signature svg { left: 105%; top: -5px; width: 44px; color: #8264e1; }
+@media (prefers-reduced-motion: no-preference) {
+  .maker.is-visible .maker-signature path { stroke-dasharray: 200; animation: maker-heart 1.15s .55s both; }
+  .maker-photo { transition: transform .45s ease; }
+  .maker-photo:hover { transform: rotate(-2deg) translateY(-5px); }
+  .maker-photo:hover .maker-rays { animation: maker-flash .8s ease-in-out infinite alternate; }
+}
+@keyframes maker-heart { from { stroke-dashoffset: 200; } }
+@keyframes maker-flash { to { translate: 4px -4px; rotate: 6deg; } }
+@media (max-width: 800px) {
+  .maker { grid-template-columns: 1fr; gap: 0; width: min(90%, 550px); }
+  .maker-photo { width: min(72%, 300px); margin: auto; }
+  .maker-letter { --rule: 26px; padding-top: 60px; margin-top: -16px; transform: rotate(1deg); }
+  .maker-signature { font-size: 22px; }
+  .maker-signature svg { width: 34px; }
+}

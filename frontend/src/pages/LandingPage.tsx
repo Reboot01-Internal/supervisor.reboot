@@ -48,7 +48,30 @@ export default function LandingPage(){
  <ProjectExperience/></section>
  <FlowMarquee/>
  <MonthlyWinner/>
- <section id="creator" className="landing-creator reveal-section"><div className="creator-photo"><img src="/reem-creator.png" alt="Reem Alhalwachi, creator of TaskFlow" loading="lazy"/><span className="photo-note">the human behind TaskFlow ↗</span><span className="creator-star">{'</>'}</span></div><div className="creator-copy"><span className="landing-eyebrow">02 / MADE WITH INTENTION</span><h2>Hi, I’m Reem.<br/><em>I built this for us.</em></h2><p>TaskFlow is my contribution to the Reboot community: a place to bring our projects, people, and progress together.</p><p>From the little details to the bigger picture, I’m building a workspace that feels good to use and keeps getting better with the people using it.</p><div className="creator-signature">Reem Alhalwachi <span>Creator of TaskFlow</span></div></div></section>
+ <section id="creator" className="maker reveal-section" aria-labelledby="maker-heading">
+   <figure className="maker-photo">
+     <img src="/reem-creator.png" alt="Reem Alhalwachi, creator of TaskFlow" loading="lazy"/>
+     <svg className="maker-clip" viewBox="0 0 50 108" aria-hidden="true">
+       <path d="M39 58V23C39 0 8 0 8 23V85C8 106 32 106 32 85V30C32 17 17 17 17 30V74"/>
+     </svg>
+     <svg className="maker-rays" viewBox="0 0 80 80" aria-hidden="true">
+       <path d="M8 48 23 8 M25 59 65 24 M36 73 74 66"/>
+     </svg>
+     <figcaption>the human behind TaskFlow</figcaption>
+   </figure>
+   <div className="maker-letter">
+     <span className="maker-label">02 / MEET THE MAKER</span>
+     <h2 id="maker-heading">Hi, I’m Reem.<br/><em>I built this for us.</em></h2>
+     <p>TaskFlow is my contribution to the Reboot community: a place to bring our projects, people, and progress together.</p>
+     <p>From the little details to the bigger picture, I’m building a workspace that feels good to use and keeps getting better with the people using it.</p>
+     <div className="maker-signature">Reem Alhalwachi
+       <svg viewBox="0 0 68 65" aria-hidden="true">
+         <path d="M31 57C23 44 -6 20 7 10C17 2 28 16 30 27C37 2 61 -1 62 15C64 29 42 47 26 59"/>
+       </svg>
+       <span>Creator of TaskFlow</span>
+     </div>
+   </div>
+ </section>
  <SupervisorTeam/>
  <section className="landing-finale reveal-section"><span className="landing-eyebrow">YOUR NEXT GREAT THING IS WAITING</span><h2>Ready. Set. <em>Flow.</em></h2><button className="landing-cta" onClick={()=>authenticated?window.location.assign(isAdmin?"/admin":"/dashboard"):setLogin(true)}>Enter your workspace <ArrowUpRight size={20}/></button><span className="finale-code" aria-hidden="true">{'{ }'}</span></section>
  <footer className="landing-footer"><span>TaskFlow. Built by Reem, for Reboot.</span><a href="#top">Back to the top ↑</a><span>© {new Date().getFullYear()} TaskFlow</span></footer>
