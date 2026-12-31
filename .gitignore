@@ -27,3 +27,6 @@ Thumbs.db
 # Claude
 .claude/
 .env
+
+# Local stipend encryption key
+*.iban-key

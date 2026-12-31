@@ -136,6 +136,8 @@ func main() {
 		ar.Get("/dashboard/supervisor-activity", api.AdminSupervisorActivity)
 		ar.Get("/reports/monthly", api.AdminMonthlyReport)
 		ar.Get("/reports/supervisor-support/cpr", api.AdminSupervisorSupportCPR)
+		ar.Get("/reports/supervisor-support/ibans", api.AdminStipendIBANs)
+		ar.Post("/reports/supervisor-support/ibans", api.AdminStipendIBANs)
 		ar.Get("/reports/supervisor-support/payments", api.AdminStipendPayments)
 		ar.Post("/reports/supervisor-support/payments", api.AdminStipendPayments)
 		ar.Get("/reports/piscine", api.MarkPiscineExclusion)
@@ -302,6 +304,7 @@ func runMigrations(conn *sql.DB) error {
 		"migrations/029_rust_achievements.sql",
 		"migrations/030_user_away_periods.sql",
 		"migrations/031_correct_haabbas_rust_credit.sql",
+		"migrations/032_supervisor_ibans.sql",
 		// "migrations/006_users_nickname_cohort.sql",
 	}
 

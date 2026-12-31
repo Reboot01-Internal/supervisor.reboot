@@ -12,6 +12,8 @@ import './SupervisorSupportExport.css';
 type Supervisor = { supervisor_user_id: number; full_name: string; nickname: string };
 type PaymentFilter = 'all' | 'paid' | 'unpaid';
 type ReportAction = 'download' | 'approve' | 'both';
+type StoredIBAN = { id: number; iban: string; revision: number };
+const ibanPath = '/admin/reports/supervisor-support/ibans';
 type SavedDetails = Record<number, PaymentDetails>;
 const blankDetails = { cpr: '', iban: '' };
 
@@ -30,7 +32,11 @@ export default function SupervisorSupportExport({
   const [selected, setSelected] = useState<number[]>([]);
   const [details, setDetails] = useState<SavedDetails>({});
   const [savedDetails, setSavedDetails] = useState<SavedDetails>({});
-  const [busy, setBusy] = useState(false);
+  const revisions = useRef<Record<number, number>>({});
+  const [legacy, setLegacy] = useState<number[]>([]);
+  const [ready, setReady] = useState(false);
+  const [working, setBusy] = useState(false);
+  const busy = working || !ready;
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all');
@@ -42,13 +48,13 @@ export default function SupervisorSupportExport({
   const changedDetails = people.flatMap(({ supervisor_user_id: id }) => {
     const current = normalizePaymentDetails(details[id] ?? blankDetails);
     const saved = normalizePaymentDetails(savedDetails[id] ?? blankDetails);
-    return current.cpr === saved.cpr && current.iban === saved.iban ? [] : [{ id, ...current }];
+    return !legacy.includes(id) && current.cpr === saved.cpr && current.iban === saved.iban ? [] : [{ id, ...current }];
   });
   const monthLabel = new Date(`${month}-01T12:00:00Z`).toLocaleDateString('en-GB', {
     month: 'long', year: 'numeric', timeZone: 'Asia/Bahrain',
   });
 
-  function open() {
+  async function open() {
     lookupSession.current?.abort();
     lookupSession.current = new AbortController();
     pendingLookups.current.clear();
@@ -56,16 +62,46 @@ export default function SupervisorSupportExport({
     setPaymentFilter('all');
     setSelected([]);
     setError('');
-    setNotice('');
-    try {
-      const saved = readSavedDetails();
-      setDetails(saved);
-      setSavedDetails(saved);
-    } catch {
-      setDetails({});
-      setSavedDetails({});
-    }
+    const { signal } = lookupSession.current;
+    setReady(false);
+    setLegacy([]);
+    setDetails({});
+    setSavedDetails({});
+    setNotice('Loading supervisor IBANs…');
     dialogRef.current?.showModal();
+    try {
+      const rows: StoredIBAN[] = await apiFetch(ibanPath, {
+        headers: { Authorization: `Bearer ${jwt}` }, signal, cache: 'no-store',
+      });
+      if (signal.aborted) return;
+      const local = readSavedDetails();
+      const saved: SavedDetails = {};
+      const drafts: SavedDetails = {};
+      const pending: number[] = [];
+      const remote = new Map(rows.map(row => [row.id, row]));
+      revisions.current = {};
+      for (const { supervisor_user_id: id } of people) {
+        const row = remote.get(id);
+        revisions.current[id] = row?.revision ?? 0;
+        saved[id] = { cpr: local[id]?.cpr ?? '', iban: row?.iban ?? '' };
+        drafts[id] = saved[id];
+        if (!row && local[id]?.iban) {
+          drafts[id] = { ...saved[id], iban: local[id].iban };
+          pending.push(id);
+        }
+      }
+      setLegacy(pending);
+      setSavedDetails(saved);
+      setDetails(drafts);
+      setNotice(pending.length
+        ? `Review ${pending.length} IBAN${pending.length === 1 ? '' : 's'} from this browser, then choose Save to store them across devices.`
+        : '');
+      setReady(true);
+    } catch {
+      if (signal.aborted) return;
+      setNotice('');
+      setError('Could not load payment details. Close and reopen the report to retry.');
+    }
   }
 
   async function fillCPR(id: number) {
@@ -136,25 +172,41 @@ export default function SupervisorSupportExport({
     return JSON.parse(localStorage.getItem(storageKey) || '{}') ?? {};
   }
 
-  function persistDetails(entries: (PaymentDetails & { id: number })[]) {
-    const saved = readSavedDetails();
-    for (const { id, cpr, iban } of entries) saved[id] = { cpr, iban };
-    localStorage.setItem(storageKey, JSON.stringify(saved));
-    setSavedDetails(current => {
-      const next = { ...current };
-      for (const { id, cpr, iban } of entries) next[id] = { cpr, iban };
-      return next;
-    });
+  async function persistDetails(entries: (PaymentDetails & { id: number })[]) {
+    const changes = entries
+      .filter(({ id, iban }) => iban !== (savedDetails[id]?.iban ?? ''))
+      .map(({ id, iban }) => ({ id, iban, revision: revisions.current[id] }));
+    if (changes.length) {
+      await apiFetch(ibanPath, {
+        method: 'POST', headers: { Authorization: `Bearer ${jwt}` },
+        body: JSON.stringify(changes),
+      });
+      for (const { id } of changes) revisions.current[id]++;
+    }
+    const next = { ...savedDetails };
+    for (const { id, cpr, iban } of entries) next[id] = { cpr, iban };
+    setSavedDetails(next);
+    try {
+      const local = readSavedDetails();
+      for (const { id, cpr } of entries) local[id] = { cpr, iban: '' };
+      localStorage.setItem(storageKey, JSON.stringify(local));
+      setLegacy(ids => ids.filter(id => !entries.some(entry => entry.id === id)));
+    } catch {
+      setError('IBANs are saved, but this browser could not update its local CPR records.');
+    }
   }
 
-  function saveChanges() {
+  async function saveChanges() {
     setError('');
     setNotice('');
+    setBusy(true);
     try {
-      persistDetails(changedDetails);
-      setNotice('Payment details saved in this browser.');
-    } catch {
-      setError('Could not save payment details in this browser. Try again.');
+      await persistDetails(changedDetails);
+      setNotice('Payment details saved.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not save payment details. Try again.');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -180,7 +232,7 @@ export default function SupervisorSupportExport({
           return;
         }
         blob = await prepareSupportDownload(month, recipients);
-        persistDetails(recipients);
+        await persistDetails(recipients);
       }
       if (shouldApprove && idsToApprove.length) {
         await apiFetch(paymentsPath, {
@@ -216,13 +268,13 @@ export default function SupervisorSupportExport({
 
   return <>
     <button type="button" disabled={disabled || !people.length} onClick={open}><FileText size={15}/> HR stipend report</button>
-    <dialog className="support-export-dialog" ref={dialogRef} aria-labelledby="support-export-title" onClose={() => lookupSession.current?.abort()} onCancel={event => { if (busy) event.preventDefault(); }}>
+    <dialog className="support-export-dialog" ref={dialogRef} aria-labelledby="support-export-title" onClose={() => { lookupSession.current?.abort(); setDetails({}); setSavedDetails({}); setReady(false); }} onCancel={event => { if (working) event.preventDefault(); }}>
       <form onSubmit={event => event.preventDefault()}>
         <header>
           <h2 id="support-export-title">Supervisor Support Program</h2>
           <p>{monthLabel} · BHD {monthlyStipend.toFixed(3)} per supervisor</p>
         </header>
-        <p>Select supervisors to download the Word report or mark them as paid for this month. Save keeps CPR and IBAN changes in this browser.</p>
+        <p>Select supervisors to download the Word report or mark them as paid for this month. Save updates IBANs across devices. Downloads also save selected IBANs. CPR numbers stay in this browser.</p>
         <label className="support-export-import">Import details from a previous Word report
           <input type="file" accept=".docx" disabled={busy} onChange={importDetails}/>
         </label>
@@ -256,7 +308,7 @@ export default function SupervisorSupportExport({
                   <Banknote size={15} aria-hidden="true"/>{paid.includes(id) ? 'Paid' : 'Unpaid'}
                 </span>}
               </label>
-              {checked && <div className="support-export-fields">
+              {(checked || legacy.includes(id)) && <div className="support-export-fields">
                 <label>CPR number<input aria-label={`CPR number for ${name}`} inputMode="numeric" autoComplete="off" disabled={busy} value={payment.cpr}
                   onChange={event => {
                     const cpr = event.currentTarget.value;
@@ -274,7 +326,7 @@ export default function SupervisorSupportExport({
         {error && <p role="alert">{error}</p>}
         <footer>
           <span>{selectedPeople.length} selected · BHD {(selectedPeople.length * monthlyStipend).toFixed(3)}</span>
-          <button type="button" disabled={busy} onClick={() => dialogRef.current?.close()}>Cancel</button>
+          <button type="button" disabled={working} onClick={() => dialogRef.current?.close()}>Cancel</button>
           <button type="button" disabled={busy || !changedDetails.length} onClick={saveChanges}><Save size={15}/> Save</button>
           <button type="button" disabled={busy || !selectedPeople.length} onClick={() => void runAction('download')}><Download size={15}/> Download</button>
           <button type="button" disabled={busy || !paid || !selectedPeople.some(person => !paid.includes(person.supervisor_user_id))} onClick={() => void runAction('approve')}><Banknote size={15}/> Approve</button>
