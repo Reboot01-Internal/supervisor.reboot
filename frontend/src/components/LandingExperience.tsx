@@ -1,7 +1,7 @@
 import rebootPhoto from "../reboot.JPG";
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import "./TeamShowcase.css";
-import { ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 // Curated public team, independent of workspace accounts.
 export const landingTeam = [
   {
@@ -116,22 +116,12 @@ export function ProjectExperience(){
 }
 export function SupervisorTeam(){
  const [selected,setSelected]=useState(0);
- const root=useRef<HTMLElement>(null);
- const person=landingTeam[selected];
- const select=(index:number)=>setSelected((index+landingTeam.length)%landingTeam.length);
- useEffect(()=>{
-  let frame=0;
-  const update=()=>{
-   frame=0;if(!root.current)return;
-   const rect=root.current.getBoundingClientRect();
-   const progress=Math.max(0,Math.min(1,(window.innerHeight-rect.top)/(window.innerHeight*.8)));
-   root.current.style.setProperty('--team-enter',String(progress));
-  };
-  const schedule=()=>{if(!frame)frame=requestAnimationFrame(update)};
-  window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);update();
-  return()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule)};
- },[]);
- return <section ref={root} id="team" className="team-showcase" aria-labelledby="team-title">
+ const touch = useRef<{x:number; y:number} | null>(null);
+ const count = landingTeam.length;
+ const person = landingTeam[selected];
+ const [first, ...last] = person.name.split(" ");
+ const move = (step:number) => setSelected(index => (index + step + count) % count);
+ return <section id="team" className="team-showcase" aria-labelledby="team-title">
   <header className="team-showcase-heading"><span className="landing-eyebrow">03 / THE PEOPLE BEHIND THE PROGRESS</span><h2 id="team-title">Big on ideas.<br/><em>Bigger on <span className="team-people">people.
     <svg viewBox="0 0 200 22" aria-hidden="true"><path d="M4 17 Q94 0 196 8 Q151 8 105 17"/></svg>
   </span></em></h2><p>No one builds alone. Meet the supervisors and tech team helping the Reboot community find its next step.</p></header>
@@ -139,21 +129,51 @@ export function SupervisorTeam(){
    <figure><img src="/team/reboot-group-01.webp" alt="Ten Reboot team members posing together around a sofa" width={1600} height={1201} loading="lazy" decoding="async"/></figure>
    <figure><img src="/team/reboot-group-02.webp" alt="Four Reboot team members standing together for a group portrait" width={1600} height={1201} loading="lazy" decoding="async"/></figure>
   </div>
-  <div className="team-stage">
-   <div className="team-stage-type" aria-hidden="true">TOGETHER.</div>
-   <div className="team-feature" aria-live="polite" aria-atomic="true">
-    <span className="team-feature-index">THE REBOOT COLLECTIVE <b>{String(selected+1).padStart(2,'0')} / {landingTeam.length}</b></span>
-    <div key={person.username} className="team-feature-copy"><span className="team-feature-group">{person.group==='head'?'LEADERSHIP':person.group==='tech'?'TECH TEAM':'SUPERVISORS'}</span><h3>{person.name}</h3><p>{person.role}</p></div>
-    <div className="team-stage-controls"><button type="button" aria-label="Previous team member" onClick={()=>select(selected-1)}><ArrowRight size={20} style={{transform:'rotate(180deg)'}}/></button><span>Find your people</span><button type="button" aria-label="Next team member" onClick={()=>select(selected+1)}><ArrowRight size={20}/></button></div>
-   </div>
-   <div className="team-portrait-stage">
-    <div className="team-orbit-line" aria-hidden="true"/><span className="team-portrait-brace" aria-hidden="true">{'{ }'}</span>
-    <button type="button" className="team-wing wing-left" onClick={()=>select(selected-1)} aria-label={`Meet ${landingTeam[(selected+landingTeam.length-1)%landingTeam.length].name}`}><img src={landingTeam[(selected+landingTeam.length-1)%landingTeam.length].photo} alt=""/><span>PREVIOUS ↖</span></button>
-    <figure className="team-feature-portrait" key={person.username}><img src={person.photo} alt={person.name}/><figcaption><span>{person.role}</span><b>{String(selected+1).padStart(2,'0')}</b></figcaption></figure>
-    <button type="button" className="team-wing wing-right" onClick={()=>select(selected+1)} aria-label={`Meet ${landingTeam[(selected+1)%landingTeam.length].name}`}><img src={landingTeam[(selected+1)%landingTeam.length].photo} alt=""/><span>NEXT ↗</span></button>
-   </div>
+  <div className="team-reel" role="group" aria-label="Team film reel"
+    onKeyDown={event => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      move(event.key === "ArrowRight" ? 1 : -1);
+    }}>
+    <div className="reel-copy">
+      <div aria-live="polite" aria-atomic="true">
+        <small>REBOOT　/　FRAME {String(selected+1).padStart(2,"0")} OF {count}</small>
+        <h3>{first} <span>{last.join(" ")}.</span></h3>
+        <p>{person.role}</p>
+      </div>
+      <div className="reel-controls">
+        <button type="button" aria-label="Previous team member" onClick={()=>move(-1)}><ArrowLeft size={21}/></button>
+        <button type="button" aria-label="Next team member" onClick={()=>move(1)}><ArrowRight size={21}/></button>
+      </div>
+    </div>
+    <div className="reel-strip"
+      onTouchStart={event=>{
+        const point = event.touches[0];
+        touch.current = event.touches.length === 1 ? {x:point.clientX,y:point.clientY} : null;
+      }}
+      onTouchEnd={event=>{
+        const start = touch.current;
+        touch.current = null;
+        if (!start) return;
+        const point = event.changedTouches[0];
+        const dx = point.clientX - start.x;
+        if (Math.abs(dx)>40 && Math.abs(dx)>Math.abs(point.clientY-start.y)) {
+          move(dx<0 ? 1 : -1);
+        }
+      }}>
+      <div className="reel-window">
+        {[-1,0,1,2,3,4].map(offset=>{
+          const member = landingTeam[(selected+offset+count)%count];
+          return <button type="button" key={member.username} aria-label={member.name}
+            aria-pressed={offset===0} tabIndex={-1} aria-hidden={offset<0 || offset===4}
+            style={{transform: `translateX(${offset*100}%)`}}
+            onClick={()=>move(offset)}>
+            <img src={member.photo} alt="" draggable={false} loading="lazy"/>
+          </button>;
+        })}
+      </div>
+      <span aria-hidden="true">pick a frame ↗</span>
+    </div>
   </div>
-  <div className="team-roster-heading"><span>DIFFERENT STRENGTHS. ONE TEAM.</span><span>CHOOSE A FACE. MEET YOUR TEAM. ↙</span></div>
-  <div className="team-roster" aria-label="Choose a team member">{landingTeam.map((member,i)=><button type="button" key={member.username} className={selected===i?'selected':''} aria-pressed={selected===i} onClick={()=>select(i)} onKeyDown={event=>{if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();const next=(i+(event.key==='ArrowRight'?1:-1)+landingTeam.length)%landingTeam.length;select(next);const buttons=event.currentTarget.parentElement?.querySelectorAll('button');buttons?.[next]?.focus();}}}><span className="roster-photo"><img src={member.photo} alt="" loading="lazy"/><span>{String(i+1).padStart(2,'0')}</span></span><strong>{member.name}</strong><small>{member.role}</small></button>)}</div>
  </section>
 }

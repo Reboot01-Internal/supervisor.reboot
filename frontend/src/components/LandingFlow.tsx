@@ -38,7 +38,19 @@ export function LandingFlow() {
   {['</>','[ ]',';','</>','{ }','/','[ ]',';'].map((symbol,i)=><span key={i} className="flow-symbol" style={{top:`${7+i*12}%`,left:i%2?'92%':'2%',animationDelay:`${-i*1.7}s`}}>{symbol}</span>)}
  </div>
 }
-export function FlowMarquee(){
- const content=<><span>MADE OF PROJECTS & SHARED PROGRESS</span><b>{'</>'}</b><span>BUILT TOGETHER</span><b>[ ]</b><span>A LITTLE STRUCTURE. A LOT OF POSSIBILITY.</span><b>;</b><span>FIND YOUR FLOW</span><b>{'</>'}</b></>;
- return <div className="landing-strip flow-marquee"><div className="flow-marquee-track"><div>{content}</div><div aria-hidden="true">{content}</div></div></div>
+export function FlowMarquee() {
+ const content = <>
+   <span>Built <i>together.</i></span>
+   <span>A little structure. <i>A lot of possibility.</i></span>
+   <span>Find your <i>flow.</i></span>
+   <span>Made of projects &amp; <i>shared progress.</i></span>
+ </>;
+ return (
+   <div className="landing-strip flow-marquee">
+     <div className="flow-marquee-track">
+       <div>{content}</div>
+       <div aria-hidden="true">{content}</div>
+     </div>
+   </div>
+ );
 }
