@@ -1,4 +1,3 @@
-import rebootPhoto from "../reboot.JPG";
 import { useState, useRef } from "react";
 import "./TeamShowcase.css";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -103,17 +102,6 @@ export const landingTeam = [
     "group": "supervisor"
   }
 ];
-export function ProjectExperience(){
- return <figure className="reboot-hero-photo">
- <div className="reboot-photo-halo" aria-hidden="true"/>
- <span className="reboot-photo-symbol photo-code" aria-hidden="true">{'</>'}</span>
- <div className="reboot-photo-frame"><img src={rebootPhoto} alt="Reboot community members working together around a laptop" fetchPriority="high"/></div>
- <figcaption><span>REBOOT × TASKFLOW</span><strong>Learning happens together.</strong></figcaption>
- <svg className="reboot-photo-symbol photo-star" viewBox="0 0 72 72" aria-hidden="true">
-   <path d="M5 38 Q30 36 33 6 Q34 35 58 37 Q36 39 32 65 Q30 42 5 38Z M57 5 L56 22 M49 14 L65 13"/>
- </svg>
- </figure>
-}
 export function SupervisorTeam(){
  const [selected,setSelected]=useState(0);
  const touch = useRef<{x:number; y:number} | null>(null);
@@ -125,10 +113,6 @@ export function SupervisorTeam(){
   <header className="team-showcase-heading"><span className="landing-eyebrow">03 / THE PEOPLE BEHIND THE PROGRESS</span><h2 id="team-title">Big on ideas.<br/><em>Bigger on <span className="team-people">people.
     <svg viewBox="0 0 200 22" aria-hidden="true"><path d="M4 17 Q94 0 196 8 Q151 8 105 17"/></svg>
   </span></em></h2><p>No one builds alone. Meet the supervisors and tech team helping the Reboot community find its next step.</p></header>
-  <div className="team-group-portraits" aria-label="Reboot team group portraits">
-   <figure><img src="/team/reboot-group-01.webp" alt="Ten Reboot team members posing together around a sofa" width={1600} height={1201} loading="lazy" decoding="async"/></figure>
-   <figure><img src="/team/reboot-group-02.webp" alt="Four Reboot team members standing together for a group portrait" width={1600} height={1201} loading="lazy" decoding="async"/></figure>
-  </div>
   <div className="team-reel" role="group" aria-label="Team film reel"
     onKeyDown={event => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { ArrowUpRight, ArrowDown } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
-import { ProjectExperience, SupervisorTeam } from "../components/LandingExperience";
+import { SupervisorTeam } from "../components/LandingExperience";
 import { LandingFlow, FlowMarquee } from "../components/LandingFlow";
 import MonthlyWinner from "../components/MonthlyWinner";
 import LandingLogin from "../components/LandingLogin";
@@ -44,8 +44,15 @@ export default function LandingPage(){
  <div className="hero-copy"><span className="landing-eyebrow"><span/>BUILT FOR THE REBOOT COMMUNITY</span><h1>Big ideas.<br/>Bold moves.<br/><em>Find your <span className="flow-word">flow.
  <svg viewBox="0 0 160 20" aria-hidden="true">
    <path d="M4 15 Q64 -1 156 6 Q99 7 61 16" />
- </svg></span></em></h1><p>Your people. Your projects. Your next big thing.<br/>Work through Reboot projects with support at every step.</p><button className="landing-cta" onClick={()=>authenticated?window.location.assign(isAdmin?"/admin":"/dashboard"):setLogin(true)}>Let’s get building <ArrowUpRight size={20}/></button><a className="hero-scroll" href="#explore"><ArrowDown size={14}/> Take a look around</a></div>
- <ProjectExperience/></section>
+ </svg></span></em></h1><p>Your people. Your projects. Your next big thing.<br/>Work through Reboot projects with support at every step.</p>
+ <div className="hero-actions"><button className="landing-cta" onClick={()=>authenticated?window.location.assign(isAdmin?"/admin":"/dashboard"):setLogin(true)}>Let’s get building <ArrowUpRight size={20}/></button><a className="hero-scroll" href="#explore"><ArrowDown size={14}/> Take a look around</a></div></div>
+ <figure className="hero-print">
+   <img src="/team/reboot-group-01.webp" alt="Ten Reboot team members gathered around a sofa" width={1600} height={1201} fetchPriority="high"/>
+ </figure>
+ <figure className="hero-print">
+   <img src="/team/reboot-group-02.webp" alt="Four Reboot team members standing together" width={1600} height={1201} fetchPriority="high"/>
+ </figure>
+ </section>
  <FlowMarquee/>
  <MonthlyWinner/>
  <section id="creator" className="maker reveal-section" aria-labelledby="maker-heading">
